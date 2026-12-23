@@ -733,7 +733,10 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             .Select((editor, index) => new
             {
                 sn = index + 1,
-                productName = editor.Product.Text?.Trim() ?? string.Empty,
+                productName = _saleProductNames.FirstOrDefault(name =>
+                    string.Equals(name, editor.Product.Text?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    ?? editor.Product.Text?.Trim()
+                    ?? string.Empty,
                 carton = editor.Carton.IsChecked,
                 cartonQty = editor.Carton.IsChecked ? ParseNumber(editor.CartonQuantity.Text) : 0,
                 packsPerCarton = editor.Carton.IsChecked ? editor.PacksPerCarton : 0,
