@@ -27,7 +27,7 @@
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource Gray200}}" />
     </Style>
 
-    <Style TargetType="Button">
+    <Style TargetType="Button" BasedOn="{StaticResource ThemeButtonBase}">
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
         <Setter Property="FontSize" Value="{DynamicResource AppDefaultFontSize}"/>

@@ -172,6 +172,9 @@ public partial class Login : ContentView
         }
     }
 
+    private async void OnSubmitClicked(object? sender, EventArgs args) =>
+        await SubmitAsync();
+
     private async Task SendVerificationCodeAsync()
     {
         if (!IsValidEmail(Email))

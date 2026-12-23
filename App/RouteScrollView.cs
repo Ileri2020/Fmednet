@@ -37,6 +37,7 @@ public sealed class RouteScrollView : ScrollView
         if (ReferenceEquals(_route, route)) return;
         if (_route is not null) _route.PropertyChanged -= OnRouteChanged;
         _route = route;
+        BackgroundColor = Colors.Transparent;
         route.PropertyChanged += OnRouteChanged;
         UpdateSize();
     }

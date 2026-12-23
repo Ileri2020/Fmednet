@@ -44,10 +44,12 @@ public static class AppEnvironment
     public const string PersonalEmail = "adepojuololade2020@gmail.com";
     public static string PersonalEmailUri => $"mailto:{PersonalEmail}?subject={Uri.EscapeDataString($"Hello from {Name}")}";
     public const string DefaultAvatarUrl = "https://res.cloudinary.com/dc5khnuiu/image/upload/v1752627019/uxokaq0djttd7gsslwj9.png";
-    public const string LogoAsset = "futuremed_icon.svg";
-    public const string LightLogoAsset = LogoAsset;
-    public const string DarkLogoAsset = LogoAsset;
-    public const string SymbolLogoAsset = LogoAsset;
+    public static string LogoAsset => OperatingSystem.IsWindows()
+        ? "futuremed_icon.scale-100.png"
+        : "futuremed_icon.png";
+    public static string LightLogoAsset => LogoAsset;
+    public static string DarkLogoAsset => LogoAsset;
+    public static string SymbolLogoAsset => LogoAsset;
     public const string LogoUrl = Origin + "/futuremed-icon.svg";
     public const string SettingsStoragePrefix = "app.settings";
     public const string RegularFontFamily = "OpenSansRegular";
@@ -71,7 +73,7 @@ public static class AppEnvironment
         new() { Name = "Email", Uri = SupportEmailUri, IconData = SocialIconPaths.Email }
     };
 
-    public const bool EnableDesktopDefaultStaffAccount = true;
+    public const bool EnableDesktopDefaultStaffAccount = false;
     public const string DesktopStaffId = "000000000000000000000001";
     public static string DesktopStaffName => $"{Name} Desktop Staff";
     public static string DesktopStaffEmail => $"desktop.staff@{AppSlug}.local";

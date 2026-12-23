@@ -4,7 +4,6 @@ using EEE.ClientApp.Pages;
 using EEE.Components.Utility;
 using Microsoft.Extensions.DependencyInjection;
 #if WINDOWS
-using Microsoft.UI;
 using Microsoft.UI.Windowing;
 #endif
 
@@ -18,6 +17,9 @@ public partial class App : Application
 		AppSettings.Apply(this);
 		_services = services;
 		AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+#if WINDOWS
+		AppSettings.Changed += OnAppSettingsChanged;
+#endif
 	}
 
 	private readonly IServiceProvider _services;
@@ -57,6 +59,7 @@ public partial class App : Application
 		var nativeWindow = window.Handler?.PlatformView as Microsoft.UI.Xaml.Window
 			?? throw new InvalidOperationException("The Windows native window is unavailable.");
 		nativeWindow.ExtendsContentIntoTitleBar = false;
+		nativeWindow.Activated += (_, _) => ApplyTitleBarTheme(window);
 		var appWindow = nativeWindow.AppWindow;
 		var presenter = appWindow.Presenter as OverlappedPresenter;
 		if (presenter is null)
@@ -69,13 +72,54 @@ public partial class App : Application
 		presenter.IsResizable = true;
 		presenter.IsMinimizable = true;
 		presenter.IsMaximizable = true;
+		ApplyTitleBarTheme(window);
+	}
+
+	private void OnAppSettingsChanged(object? sender, EventArgs args)
+	{
+		foreach (var window in Windows)
+			ApplyTitleBarTheme(window);
+	}
+
+	private static void ApplyTitleBarTheme(Window window)
+	{
+		if (window.Handler?.PlatformView is not Microsoft.UI.Xaml.Window nativeWindow)
+			return;
+
+		var appWindow = nativeWindow.AppWindow;
 		if (AppWindowTitleBar.IsCustomizationSupported())
 		{
-			appWindow.TitleBar.ButtonForegroundColor = Microsoft.UI.Colors.Black;
-			appWindow.TitleBar.ButtonInactiveForegroundColor = Microsoft.UI.Colors.Gray;
-			appWindow.TitleBar.ButtonHoverForegroundColor = Microsoft.UI.Colors.Black;
-			appWindow.TitleBar.ButtonPressedForegroundColor = Microsoft.UI.Colors.Black;
+			var application = Application.Current ?? throw new InvalidOperationException("The application is unavailable.");
+			var isDark = application.UserAppTheme == AppTheme.Dark
+				|| (application.UserAppTheme == AppTheme.Unspecified && application.RequestedTheme == AppTheme.Dark);
+			string ThemeKey(string name) => $"Theme{name}{(isDark ? "Dark" : "Light")}";
+			var foreground = ToWindowsColor((Color)application.Resources[ThemeKey("Foreground")]);
+			var background = ToWindowsColor((Color)application.Resources[ThemeKey("Primary")]);
+			var primaryForeground = ToWindowsColor((Color)application.Resources[ThemeKey("PrimaryForeground")]);
+			var hoverBackground = ToWindowsColor((Color)application.Resources[ThemeKey("AccentSecondary")]);
+			var hoverForeground = foreground;
+			var secondary = ToWindowsColor((Color)application.Resources[ThemeKey("Secondary")]);
+			var secondaryForeground = ToWindowsColor((Color)application.Resources[ThemeKey("SecondaryForeground")]);
+
+			appWindow.TitleBar.BackgroundColor = background;
+			appWindow.TitleBar.ForegroundColor = primaryForeground;
+			appWindow.TitleBar.InactiveBackgroundColor = background;
+			appWindow.TitleBar.InactiveForegroundColor = primaryForeground;
+			appWindow.TitleBar.ButtonBackgroundColor = background;
+			appWindow.TitleBar.ButtonForegroundColor = primaryForeground;
+			appWindow.TitleBar.ButtonHoverBackgroundColor = hoverBackground;
+			appWindow.TitleBar.ButtonHoverForegroundColor = hoverForeground;
+			appWindow.TitleBar.ButtonPressedBackgroundColor = secondary;
+			appWindow.TitleBar.ButtonPressedForegroundColor = secondaryForeground;
+			appWindow.TitleBar.ButtonInactiveBackgroundColor = background;
+			appWindow.TitleBar.ButtonInactiveForegroundColor = primaryForeground;
 		}
 	}
+
+	private static global::Windows.UI.Color ToWindowsColor(Color color) => global::Windows.UI.Color.FromArgb(
+		(byte)Math.Round(color.Alpha * 255),
+		(byte)Math.Round(color.Red * 255),
+		(byte)Math.Round(color.Green * 255),
+		(byte)Math.Round(color.Blue * 255));
 #endif
 }

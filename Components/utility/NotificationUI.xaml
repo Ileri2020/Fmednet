@@ -7,7 +7,7 @@
     <VerticalStackLayout Spacing="8">
         <HorizontalStackLayout Spacing="6">
             <Button Text="🔔" FontSize="18" WidthRequest="38" HeightRequest="38" Padding="0"
-                    BackgroundColor="Transparent"
+                    BackgroundColor="{StaticResource ThemeTransparent}"
                     TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
                     IsVisible="{Binding IsCompactButtonVisible, Source={x:Reference Root}}"
                     Command="{Binding OpenChatCommand, Source={x:Reference Root}}"

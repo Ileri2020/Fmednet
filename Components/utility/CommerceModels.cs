@@ -217,6 +217,4 @@ public sealed class CommerceConcern
     public string Category { get; set; } = string.Empty;
     public string IconText { get; set; } = string.Empty;
     public string IconSource { get; set; } = string.Empty;
-    public Color IconBackground { get; set; } = Color.FromArgb("#EAF5EE");
-    public Color IconColor { get; set; } = Color.FromArgb("#0073E6");
 }

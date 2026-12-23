@@ -38,14 +38,14 @@
                                      HorizontalOptions="Center">
                     <Label Text="{Binding AuthPromptText, Source={x:Reference AccountRoot}}"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-                    <ui:ResponsiveGrid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing3}"
-                                       CompactBreakpoint="{StaticResource TWBreakpointMd}"
-                                       SmallBreakpoint="{StaticResource TWBreakpointMd}" UseWindowWidthForBreakpoints="True">
-                        <ui:Button Text="Log in" Variant="Outline"
-                                   Command="{Binding OpenLoginCommand, Source={x:Reference AccountRoot}}" />
-                        <ui:Button Grid.Column="1" Text="Create account"
-                                   Command="{Binding OpenSignupCommand, Source={x:Reference AccountRoot}}" />
-                    </ui:ResponsiveGrid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing3}">
+                        <Button Text="Log in"
+                                Style="{StaticResource ThemeButtonOutline}"
+                                Clicked="OnLoginChoiceClicked" />
+                        <Button Grid.Column="1" Text="Create account"
+                                Style="{StaticResource ThemeButtonPrimary}"
+                                Clicked="OnSignupChoiceClicked" />
+                    </Grid>
                 </VerticalStackLayout>
 
                 <VerticalStackLayout IsVisible="{Binding IsAuthFormOpen, Source={x:Reference AccountRoot}}"

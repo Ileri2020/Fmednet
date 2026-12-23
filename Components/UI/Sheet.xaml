@@ -7,11 +7,11 @@
              IsVisible="False"
              InputTransparent="True">
     <Grid ZIndex="100">
-        <BoxView x:Name="SheetBackdrop" BackgroundColor="Black" Opacity="0" />
+        <BoxView x:Name="SheetBackdrop" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}" Opacity="0" />
         <Button Text="" BackgroundColor="{StaticResource ThemeTransparent}" Clicked="OnBackdropClicked" />
         <Border x:Name="SheetPanel"
                 Padding="24"
-                Stroke="Transparent"
+                Stroke="{StaticResource ThemeTransparent}"
                 StrokeThickness="0"
                 StrokeShape="RoundRectangle 16"
                 Shadow="{StaticResource TWShadowLg}"

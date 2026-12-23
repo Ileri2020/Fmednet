@@ -84,7 +84,7 @@
                             </Label>
                             <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
                                 <Label Text="★★★★★" FontSize="16" CharacterSpacing="-0.5"
-                                       TextColor="#FACC15" />
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeAccentSecondaryLight}, Dark={StaticResource ThemeAccentSecondaryDark}}" />
                                 <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
                                        VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
@@ -178,7 +178,7 @@
                             </Label>
                             <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
                                 <Label Text="★★★★★" FontSize="16" CharacterSpacing="-0.5"
-                                       TextColor="#FACC15" />
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeAccentSecondaryLight}, Dark={StaticResource ThemeAccentSecondaryDark}}" />
                                 <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
                                        VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />

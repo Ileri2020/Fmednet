@@ -30,7 +30,7 @@
                         <VerticalStackLayout Spacing="{StaticResource TWSpacing2}" HorizontalOptions="Fill" VerticalOptions="Center">
                             <Border WidthRequest="48" HeightRequest="48" HorizontalOptions="Center" Padding="12"
                                     StrokeThickness="0" StrokeShape="RoundRectangle 16"
-                                    BackgroundColor="{Binding IconBackground}">
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMintLight}, Dark={StaticResource ThemeMintDark}}">
                                 <Image Source="{Binding IconSource}" WidthRequest="26" HeightRequest="26" Aspect="AspectFit" />
                             </Border>
                             <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center"

@@ -59,6 +59,8 @@ public partial class RootLayout : ContentView
                 if (bindable is RootLayout layout && newValue is bool isOpen)
                     layout.UpdateDrawerState(isOpen);
             });
+    public static readonly BindableProperty IsSignupOpenProperty =
+        BindableProperty.Create(nameof(IsSignupOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay);
     public static readonly BindableProperty IsCompactLayoutProperty =
         BindableProperty.Create(nameof(IsCompactLayout), typeof(bool), typeof(RootLayout), false,
             propertyChanged: (bindable, oldValue, newValue) =>
@@ -162,15 +164,17 @@ public partial class RootLayout : ContentView
             DesktopDataModeState.SetMode(nextMode);
             EEE.AppShell.Current?.RefreshCurrentRoute();
         });
-        LoginCommand = new Command(async () =>
+        LoginCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            await NavigateToAsync("/login");
+            SignupDrawer.IsOpen = false;
+            LoginDrawer.IsOpen = true;
         });
-        SignupCommand = new Command(async () =>
+        SignupCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            await NavigateToAsync("/signup");
+            LoginDrawer.IsOpen = false;
+            IsSignupOpen = true;
         });
         AccountCommand = new Command(async () =>
         {
@@ -201,6 +205,23 @@ public partial class RootLayout : ContentView
         });
 
         InitializeComponent();
+        LoginDrawer.LoginSucceeded += (_, user) => CommerceSessionState.CurrentUser = user;
+        LoginDrawer.SignUpRequested += (_, _) =>
+        {
+            LoginDrawer.IsOpen = false;
+            IsSignupOpen = true;
+        };
+        SignupDrawer.LoginRequested += (_, _) =>
+        {
+            IsSignupOpen = false;
+            LoginDrawer.IsOpen = true;
+        };
+        SignupDrawer.SignupSucceeded += (_, _) =>
+        {
+            IsSignupOpen = false;
+            ShowNotification("Account created", "Your account is ready. Sign in to continue.");
+            LoginDrawer.IsOpen = true;
+        };
         UpdatePageContentWidth();
         UpdateDrawerState(false);
         _headerCartClient = new CartClient
@@ -404,6 +425,7 @@ public partial class RootLayout : ContentView
     public bool ShowDrawerQuickFind => !IsInventoryPage(CurrentPath);
     public bool IsCartOpen { get => (bool)GetValue(IsCartOpenProperty); set => SetValue(IsCartOpenProperty, value); }
     public bool IsDrawerOpen { get => (bool)GetValue(IsDrawerOpenProperty); set => SetValue(IsDrawerOpenProperty, value); }
+    public bool IsSignupOpen { get => (bool)GetValue(IsSignupOpenProperty); set => SetValue(IsSignupOpenProperty, value); }
     public bool IsCompactLayout { get => (bool)GetValue(IsCompactLayoutProperty); set => SetValue(IsCompactLayoutProperty, value); }
     public bool IsProductEditOpen { get => (bool)GetValue(IsProductEditOpenProperty); set => SetValue(IsProductEditOpenProperty, value); }
     public string EditProductName { get => (string)GetValue(EditProductNameProperty); set => SetValue(EditProductNameProperty, value); }
@@ -1182,7 +1204,7 @@ public partial class RootLayout : ContentView
             "/store" => "nav_store",
             "/about" => "nav_about",
             "/contact" => "nav_contact",
-            "/pharmacist" => "nav_contact",
+            "/pharmacist" => "nav_pharmacist",
             "/blog" => "nav_blog",
             "/account" => "nav_account",
             "/cart" => "nav_cart",

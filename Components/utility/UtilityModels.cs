@@ -112,7 +112,7 @@ public static class NavigationIconSource
 #if WINDOWS
         return $"{assetName}.scale-100.png";
 #else
-        return $"{assetName}.svg";
+        return $"{assetName}.png";
 #endif
     }
 }

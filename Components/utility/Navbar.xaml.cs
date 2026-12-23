@@ -52,7 +52,7 @@ public partial class Navbar : ContentView
             return;
         Grid.SetRow(SearchPresenter, IsCompact ? 1 : 0);
         Grid.SetColumn(SearchPresenter, IsCompact ? 0 : 1);
-        Grid.SetColumnSpan(SearchPresenter, IsCompact ? 4 : 1);
+        Grid.SetColumnSpan(SearchPresenter, IsCompact ? 5 : 1);
         SearchPresenter.Margin = IsCompact
             ? new Thickness(TailwindScale.Space(4), 0, TailwindScale.Space(4), TailwindScale.Space(2.5))
             : new Thickness(TailwindScale.Space(2), 0);

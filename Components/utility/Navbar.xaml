@@ -18,6 +18,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
@@ -38,14 +39,15 @@
                              HorizontalOptions="End"
                              VerticalOptions="Center" />
 
-                <!-- Column 2: Actions Content (Cart, etc.) -->
-                <HorizontalStackLayout Grid.Column="3" Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
-                    <ContentView Content="{Binding ActionsContent, Source={x:Reference Root}}"
-                                 VerticalOptions="Center" />
-                    <ContentView Content="{Binding SideNavigation, Source={x:Reference Root}}"
-                                 IsVisible="{Binding IsCompact, Source={x:Reference Root}}"
-                                 VerticalOptions="Center" />
-                </HorizontalStackLayout>
+                <ContentView Grid.Column="3"
+                             Content="{Binding ActionsContent, Source={x:Reference Root}}"
+                             VerticalOptions="Center" />
+
+                <!-- Keep the drawer trigger after all other navbar actions. -->
+                <ContentView Grid.Column="4"
+                             Content="{Binding SideNavigation, Source={x:Reference Root}}"
+                             IsVisible="{Binding IsCompact, Source={x:Reference Root}}"
+                             VerticalOptions="Center" />
             </Grid>
 
             <ContentView Content="{Binding BannerContent, Source={x:Reference Root}}" />

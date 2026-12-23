@@ -58,6 +58,7 @@ public static class UtilityComponentExports
             [nameof(SearchInput)] = typeof(SearchInput),
             [nameof(Sidenav)] = typeof(Sidenav),
             [nameof(Signup)] = typeof(Signup),
+            [nameof(SignupPopup)] = typeof(SignupPopup),
             [nameof(SignupForm)] = typeof(SignupForm),
             [nameof(Similar)] = typeof(Similar),
             [nameof(SnapPrescription)] = typeof(SnapPrescription),

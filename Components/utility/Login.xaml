@@ -30,11 +30,14 @@
                       Text="{Binding Email, Source={x:Reference Root}, Mode=TwoWay}" />
             <ui:Input Placeholder="Password" IsPassword="True"
                       Text="{Binding Password, Source={x:Reference Root}, Mode=TwoWay}" />
-            <ui:Button Text="{Binding SubmitText, Source={x:Reference Root}}"
-                       Command="{Binding SubmitCommand, Source={x:Reference Root}}"
-                       IsEnabled="{Binding CanSubmit, Source={x:Reference Root}}" />
-            <ui:Button Text="Continue with Google" Variant="Outline" IsEnabled="False" />
-            <ui:Button Text="Continue with Facebook" Variant="Outline" IsEnabled="False" />
+            <Button Text="{Binding SubmitText, Source={x:Reference Root}}"
+                    Style="{StaticResource ThemeButtonPrimary}"
+                    IsEnabled="{Binding CanSubmit, Source={x:Reference Root}}"
+                    Clicked="OnSubmitClicked" />
+            <Label Text="Social sign-in is not available yet."
+                   FontSize="{StaticResource TWTextXs}"
+                   HorizontalTextAlignment="Center"
+                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
             <ui:Button Text="Don't have an account? Sign up" Variant="Ghost"
                        Command="{Binding SignUpCommand, Source={x:Reference Root}}" />
         </VerticalStackLayout>

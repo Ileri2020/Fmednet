@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using EEE.Components.Utility;
+using TailwindScale = EEE.Components.UI.TailwindScale;
 
 namespace EEE.ClientApp.Pages;
 
@@ -217,7 +218,7 @@ public partial class DesktopSyncPage : RoutedView
         {
             Padding = 12,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Stroke = Colors.Gray,
+            Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Gray),
             Content = content,
         };
     }
@@ -398,7 +399,7 @@ public partial class DesktopSyncPage : RoutedView
             {
                 Padding = 12,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                Stroke = Colors.Orange,
+                Stroke = TailwindScale.ThemeColor("ThemeWarningBorderLight", "ThemeWarningBorderDark", Colors.Orange),
                 Content = card,
             });
         }

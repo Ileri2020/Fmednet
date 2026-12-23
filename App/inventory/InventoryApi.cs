@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EEE.Components.Utility;
 
 namespace EEE.ClientApp.Pages;
@@ -8,12 +9,125 @@ namespace EEE.ClientApp.Pages;
 internal static class InventoryApi
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private const string PendingSalesModel = "pendingInventorySale";
+
+    public static bool IsOfflineDesktopMode
+    {
+        get
+        {
+#if WINDOWS
+            return DesktopDataModeState.Mode == DesktopDataMode.Offline;
+#else
+            return false;
+#endif
+        }
+    }
 
     public static async Task<T> GetAsync<T>(string baseUrl, string path, CancellationToken cancellationToken = default)
     {
         using var response = await UtilityApi.SendAsync(HttpMethod.Get, UtilityApi.CreateUri(baseUrl, path), (object?)null, cancellationToken);
         return await EEE.Components.Utility.UtilityApi.ReadJsonAsync<T>(response.Content, JsonOptions, cancellationToken)
             ?? throw new JsonException($"The inventory endpoint returned an empty response for '{path}'.");
+    }
+
+    public static async Task<T?> GetOfflineCachedOrDefaultAsync<T>(string baseUrl, string path)
+    {
+        try
+        {
+            return await GetAsync<T>(baseUrl, path);
+        }
+        catch (InvalidOperationException) when (IsOfflineDesktopMode)
+        {
+            return default;
+        }
+    }
+
+    public static async Task<List<InventoryProductSnapshot>> GetImportedProductSnapshotsAsync()
+    {
+#if WINDOWS
+        var records = await DesktopSyncDatabase.GetModelRecordsAsync("product");
+        var products = new List<InventoryProductSnapshot>();
+        foreach (var record in records)
+        {
+            if (record.SyncState == "deleted" || record.BaseJson is null)
+                continue;
+
+            using var baseline = JsonDocument.Parse(record.BaseJson);
+            if (ReadString(baseline.RootElement, "id") != record.RecordId)
+                continue;
+
+            using var current = JsonDocument.Parse(record.CurrentJson);
+            if (ReadString(current.RootElement, "id") != record.RecordId)
+                continue;
+
+            var name = ReadString(current.RootElement, "name")?.Trim();
+            if (string.IsNullOrWhiteSpace(name))
+                continue;
+
+            products.Add(new InventoryProductSnapshot
+            {
+                Id = record.RecordId,
+                Name = name,
+                Price = ReadNumber(current.RootElement, "price"),
+                Barcode = ReadString(current.RootElement, "barcode"),
+            });
+        }
+        return products;
+#else
+        return [];
+#endif
+    }
+
+    public static async Task<string> QueueOfflineSaleAsync(object payload)
+    {
+#if WINDOWS
+        if (!IsOfflineDesktopMode)
+            throw new InvalidOperationException("Offline sales can only be queued while Desktop is in Offline mode.");
+
+        var sale = JsonNode.Parse(JsonSerializer.Serialize(payload, JsonOptions)) as JsonObject
+            ?? throw new JsonException("The offline sale payload must be a JSON object.");
+        if (sale["sections"] is not JsonArray { Count: > 0 })
+            throw new InvalidOperationException("An offline sale must contain at least one product section.");
+
+        var localSaleId = Guid.NewGuid().ToString("N");
+        sale["localSaleId"] = localSaleId;
+        await DesktopSyncDatabase.SaveAsync(new DesktopSyncRecord
+        {
+            ModelName = PendingSalesModel,
+            RecordId = localSaleId,
+            CurrentJson = sale.ToJsonString(JsonOptions),
+            SyncState = "dirty",
+        });
+        return localSaleId;
+#else
+        throw new InvalidOperationException("Offline sale recording is available in the Windows desktop app only.");
+#endif
+    }
+
+    public static async Task<int> SyncPendingSalesAsync(string baseUrl)
+    {
+#if WINDOWS
+        if (IsOfflineDesktopMode)
+            return 0;
+
+        var pendingSales = await DesktopSyncDatabase.GetModelRecordsAsync(PendingSalesModel);
+        foreach (var pending in pendingSales)
+        {
+            var sale = JsonNode.Parse(pending.CurrentJson) as JsonObject
+                ?? throw new JsonException($"The saved offline sale '{pending.RecordId}' is invalid.");
+            sale["localSaleId"] = pending.RecordId;
+            using var response = await UtilityApi.SendAsync(
+                HttpMethod.Post,
+                UtilityApi.CreateUri(baseUrl, "api/inventory/sales/sync"),
+                sale,
+                useLocalData: false);
+            response.EnsureSuccessStatusCode();
+            await DesktopSyncDatabase.DeleteModelRecordAsync(PendingSalesModel, pending.RecordId);
+        }
+        return pendingSales.Count;
+#else
+        return 0;
+#endif
     }
 
     public static async Task<T> SendAsync<T>(
@@ -40,6 +154,32 @@ internal static class InventoryApi
 
     public static string DateText(DateTime? date) => date?.ToLocalTime().ToString("MMM d, yyyy") ?? "—";
     public static string MoneyText(double? amount) => $"₦{amount.GetValueOrDefault():N0}";
+
+    private static string? ReadString(JsonElement record, string propertyName) =>
+        record.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
+    private static double? ReadNumber(JsonElement record, string propertyName)
+    {
+        if (!record.TryGetProperty(propertyName, out var value))
+            return null;
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number))
+            return number;
+        return value.ValueKind == JsonValueKind.String
+            && double.TryParse(value.GetString(), System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out number)
+                ? number
+                : null;
+    }
+}
+
+internal sealed class InventoryProductSnapshot
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public double? Price { get; set; }
+    public string? Barcode { get; set; }
 }
 
 public sealed class InventorySaleRecord

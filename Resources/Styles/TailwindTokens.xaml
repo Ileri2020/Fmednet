@@ -80,6 +80,7 @@
     <x:Double x:Key="TWSize60">240</x:Double>
     <x:Double x:Key="TWSize72">288</x:Double>
     <x:Double x:Key="TWMinWidthSm">320</x:Double>
+    <x:Double x:Key="TWMaxWidthSm">384</x:Double>
     <x:Double x:Key="TWMaxWidthProse">672</x:Double>
     <x:Double x:Key="TWMaxWidth3Xl">768</x:Double>
     <x:Double x:Key="TWMaxWidthSearch">440</x:Double>
@@ -200,9 +201,9 @@
     <Thickness x:Key="TWPadding80">320</Thickness>
     <Thickness x:Key="TWPadding96">384</Thickness>
     <Thickness x:Key="TWButtonPadding">14,10</Thickness>
-    <Shadow x:Key="TWShadowSm" Brush="#330D1726" Offset="0,1" Radius="2" Opacity="0.18" />
-    <Shadow x:Key="TWShadowMd" Brush="#330D1726" Offset="0,4" Radius="8" Opacity="0.2" />
-    <Shadow x:Key="TWShadowLg" Brush="#440D1726" Offset="0,10" Radius="18" Opacity="0.24" />
+    <Shadow x:Key="TWShadowSm" Brush="{StaticResource ThemeShadowLight}" Offset="0,1" Radius="2" Opacity="0.18" />
+    <Shadow x:Key="TWShadowMd" Brush="{StaticResource ThemeShadowLight}" Offset="0,4" Radius="8" Opacity="0.2" />
+    <Shadow x:Key="TWShadowLg" Brush="{StaticResource ThemeShadowLight}" Offset="0,10" Radius="18" Opacity="0.24" />
 
     <Style x:Key="TWLabelXs" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextXs}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>
     <Style x:Key="TWLabelSm" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextSm}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>

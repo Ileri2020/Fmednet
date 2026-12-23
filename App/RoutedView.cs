@@ -3,6 +3,17 @@ namespace EEE.ClientApp;
 // A route body hosted by the persistent app page. Dialogs belong to that page.
 public class RoutedView : ContentView
 {
+    public RoutedView()
+    {
+        Loaded += (_, _) =>
+        {
+            BackgroundColor = Colors.Transparent;
+            EEE.Components.UI.TailwindStyle.SetClasses(
+                this,
+                "bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20");
+        };
+    }
+
     public string? Title { get; set; }
 
     private static Page Host => AppShell.Current

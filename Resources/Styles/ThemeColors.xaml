@@ -68,8 +68,16 @@
     <Color x:Key="ThemeVisionDark">#A5B4FC</Color>
     <Color x:Key="ThemePrimaryTintLight">#26000000</Color>
     <Color x:Key="ThemePrimaryTintDark">#26FFFFFF</Color>
+    <Color x:Key="ThemeShadowLight">#330D1726</Color>
+    <Color x:Key="ThemeShadowDark">#66000000</Color>
+    <Color x:Key="ThemeResizeHandleLight">#D1D5DB</Color>
+    <Color x:Key="ThemeResizeHandleDark">#475569</Color>
 
-    <Style x:Key="ThemeButtonPrimary" TargetType="Button">
+    <Style x:Key="ThemeButtonBase" TargetType="Button">
+        <Setter Property="HorizontalOptions" Value="Fill" />
+        <Setter Property="MaximumWidthRequest" Value="384" />
+    </Style>
+    <Style x:Key="ThemeButtonPrimary" TargetType="Button" BasedOn="{StaticResource ThemeButtonBase}">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
         <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
@@ -83,7 +91,7 @@
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
-    <Style x:Key="ThemeButtonSecondary" TargetType="Button">
+    <Style x:Key="ThemeButtonSecondary" TargetType="Button" BasedOn="{StaticResource ThemeButtonBase}">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeSecondaryForegroundLight}, Dark={StaticResource ThemeSecondaryForegroundDark}}" />
         <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
@@ -92,7 +100,7 @@
         <Setter Property="Padding" Value="16,10" />
         <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
-    <Style x:Key="ThemeButtonOutline" TargetType="Button">
+    <Style x:Key="ThemeButtonOutline" TargetType="Button" BasedOn="{StaticResource ThemeButtonBase}">
         <Setter Property="BackgroundColor" Value="{StaticResource ThemeTransparent}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
         <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" />
@@ -101,7 +109,7 @@
         <Setter Property="Padding" Value="16,10" />
         <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
-    <Style x:Key="ThemeButtonGhost" TargetType="Button">
+    <Style x:Key="ThemeButtonGhost" TargetType="Button" BasedOn="{StaticResource ThemeButtonBase}">
         <Setter Property="BackgroundColor" Value="{StaticResource ThemeTransparent}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
         <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
@@ -110,7 +118,7 @@
         <Setter Property="Padding" Value="16,10" />
         <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
-    <Style x:Key="ThemeButtonDestructive" TargetType="Button">
+    <Style x:Key="ThemeButtonDestructive" TargetType="Button" BasedOn="{StaticResource ThemeButtonBase}">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
         <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
@@ -119,7 +127,7 @@
         <Setter Property="Padding" Value="16,10" />
         <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
-    <Style x:Key="ThemeButtonLink" TargetType="Button">
+    <Style x:Key="ThemeButtonLink" TargetType="Button" BasedOn="{StaticResource ThemeButtonBase}">
         <Setter Property="BackgroundColor" Value="{StaticResource ThemeTransparent}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
         <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />

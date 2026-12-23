@@ -24,7 +24,7 @@ public class Progress : ContentView
     public Progress() => Content = _bar;
     public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
 }
-public class Separator : BoxView { public Separator() { HeightRequest = 1; HorizontalOptions = LayoutOptions.Fill; Color = Color.FromArgb("#E5E7EB"); } }
+public class Separator : BoxView { public Separator() { HeightRequest = 1; HorizontalOptions = LayoutOptions.Fill; Color = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Transparent); } }
 public class Skeleton : SkeletonPlaceholder { }
 public class Toast : ContentView
 {

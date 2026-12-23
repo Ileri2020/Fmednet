@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using EEE.Components.Utility;
 using AutocompleteEntry = EEE.Components.UI.AutocompleteEntry;
+using TailwindScale = EEE.Components.UI.TailwindScale;
 
 namespace EEE.ClientApp.Pages;
 
@@ -46,6 +47,7 @@ public partial class SalesPage : RoutedView
     private bool _isSaved;
     private bool _isSubmitting;
     private bool _catalogLoaded;
+    private bool _isUpdatingProductSearch;
 
     public SalesPage()
     {
@@ -136,7 +138,8 @@ public partial class SalesPage : RoutedView
         _productAutocomplete.SuggestionSelected += (_, name) => SelectProduct(name);
         _productAutocomplete.Input.TextChanged += (_, args) =>
         {
-            if (_selectedProduct is not null
+            if (!_isUpdatingProductSearch
+                && _selectedProduct is not null
                 && !string.Equals(args.NewTextValue?.Trim(), _selectedProduct, StringComparison.OrdinalIgnoreCase))
             {
                 _selectedProduct = null;
@@ -172,6 +175,8 @@ public partial class SalesPage : RoutedView
         _remainingStockText = CreateLabel(string.Empty, 13);
         _quantityEntry = CreateEntry("1", Keyboard.Numeric);
         _quantityEntry.HorizontalTextAlignment = TextAlignment.Center;
+        _quantityEntry.HeightRequest = 40;
+        _quantityEntry.Margin = 0;
         _quantityEntry.TextChanged += (_, _) => UpdateSelectedProductCard();
         _quantityEntry.Completed += (_, _) => NormalizeQuantity();
         _remainingStockButton = CreateActionButton(_showRemainingStock ? "Hide stock" : "Show stock", () =>
@@ -182,36 +187,67 @@ public partial class SalesPage : RoutedView
             return Task.CompletedTask;
         }, outline: true);
         _addToSalesButton = CreateActionButton("Add to sales list", AddSelectedProductToOrder);
+        var decreaseQuantity = CreateActionButton("−", () => AdjustQuantity(-1), outline: true);
+        decreaseQuantity.WidthRequest = 36;
+        decreaseQuantity.MinimumWidthRequest = 32;
+        decreaseQuantity.Padding = 0;
+        decreaseQuantity.Margin = 0;
         var quantityControls = new Grid
         {
             ColumnDefinitions =
             [
-                new ColumnDefinition(44),
+                new ColumnDefinition(36),
                 new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(44)
+                new ColumnDefinition(36)
             ],
-            ColumnSpacing = 8
+            ColumnSpacing = 4,
+            HorizontalOptions = LayoutOptions.Fill
         };
-        quantityControls.Children.Add(CreateActionButton("−", () => AdjustQuantity(-1), outline: true));
+        quantityControls.Children.Add(decreaseQuantity);
         Grid.SetColumn(_quantityEntry, 1);
         quantityControls.Children.Add(_quantityEntry);
         var increaseQuantity = CreateActionButton("+", () => AdjustQuantity(1), outline: true);
+        increaseQuantity.WidthRequest = 36;
+        increaseQuantity.MinimumWidthRequest = 32;
+        increaseQuantity.Padding = 0;
+        increaseQuantity.Margin = 0;
         Grid.SetColumn(increaseQuantity, 2);
         quantityControls.Children.Add(increaseQuantity);
 
+        var priceAndQuantityRow = new Grid
+        {
+            ColumnDefinitions =
+            [
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(new GridLength(2, GridUnitType.Star)),
+                new ColumnDefinition(GridLength.Star)
+            ],
+            ColumnSpacing = 12
+        };
+        priceAndQuantityRow.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children = { CreateLabel("Unit sale price", 12), _selectedUnitPrice }
+        }, 0);
+        priceAndQuantityRow.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children = { CreateLabel("Quantity", 12, true), quantityControls }
+        }, 1);
+        priceAndQuantityRow.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            HorizontalOptions = LayoutOptions.End,
+            Children = { CreateLabel("Total price", 12, true), _selectedTotalPrice }
+        }, 2);
         var selectedLayout = new VerticalStackLayout
         {
-            Spacing = 12,
+            Spacing = 10,
             Children =
             {
                 CreateLabel("Selected product", 12, true),
                 _selectedProductName,
-                CreateLabel("Unit sale price", 12),
-                _selectedUnitPrice,
-                CreateLabel("Quantity", 12, true),
-                quantityControls,
-                CreateLabel("Total price", 12, true),
-                _selectedTotalPrice,
+                priceAndQuantityRow,
                 new HorizontalStackLayout
                 {
                     Spacing = 8,
@@ -231,24 +267,87 @@ public partial class SalesPage : RoutedView
         _catalogLoaded = false;
         try
         {
-            var catalogTask = InventoryApi.GetAsync<InventorySalesCatalog>(
-                PageLayout.ApiBaseUrl, "api/inventory/sales/catalog");
-            var productsTask = InventoryApi.GetAsync<List<SalesCatalogProduct>>(
-                PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
-            var availabilityTask = InventoryApi.GetAsync<List<SalesAvailabilityItem>>(
-                PageLayout.ApiBaseUrl, "api/inventory/products/availability");
-            var customersTask = InventoryApi.GetAsync<List<string>>(
-                PageLayout.ApiBaseUrl, "api/inventory/customers");
-            await Task.WhenAll(catalogTask, productsTask, availabilityTask, customersTask);
+            var syncStatus = string.Empty;
+            if (!InventoryApi.IsOfflineDesktopMode)
+            {
+                try
+                {
+                    var syncedCount = await InventoryApi.SyncPendingSalesAsync(PageLayout.ApiBaseUrl);
+                    if (syncedCount > 0)
+                        syncStatus = $"Synced {syncedCount} offline sale(s).";
+                }
+                catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+                {
+                    syncStatus = $"Pending offline sales could not sync: {exception.Message}";
+                }
+            }
 
-            var catalog = await catalogTask;
-            var products = await productsTask;
+            InventorySalesCatalog catalog;
+            List<SalesCatalogProduct> products;
+            List<SalesAvailabilityItem> availability;
+            List<string> customers;
+            List<InventoryProductSnapshot> importedProducts = [];
+            var missingOfflineCache = false;
+            if (InventoryApi.IsOfflineDesktopMode)
+            {
+                importedProducts = await InventoryApi.GetImportedProductSnapshotsAsync();
+                if (importedProducts.Count == 0)
+                    throw new InvalidOperationException("No server-imported products are available locally. Go online and sync the Products database before recording offline sales.");
+
+                var catalogTask = InventoryApi.GetOfflineCachedOrDefaultAsync<InventorySalesCatalog>(
+                    PageLayout.ApiBaseUrl, "api/inventory/sales/catalog");
+                var productsTask = InventoryApi.GetOfflineCachedOrDefaultAsync<List<SalesCatalogProduct>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
+                var availabilityTask = InventoryApi.GetOfflineCachedOrDefaultAsync<List<SalesAvailabilityItem>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/products/availability");
+                var customersTask = InventoryApi.GetOfflineCachedOrDefaultAsync<List<string>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/customers");
+                await Task.WhenAll(catalogTask, productsTask, availabilityTask, customersTask);
+
+                catalog = catalogTask.Result ?? new InventorySalesCatalog();
+                products = productsTask.Result ?? importedProducts.Select(product => new SalesCatalogProduct
+                {
+                    Name = product.Name,
+                    Price = product.Price.GetValueOrDefault(),
+                    Barcode = product.Barcode
+                }).ToList();
+                availability = availabilityTask.Result ?? [];
+                customers = customersTask.Result ?? [];
+                missingOfflineCache = catalogTask.Result is null
+                    || productsTask.Result is null
+                    || availabilityTask.Result is null
+                    || customersTask.Result is null;
+            }
+            else
+            {
+                var catalogTask = InventoryApi.GetAsync<InventorySalesCatalog>(
+                    PageLayout.ApiBaseUrl, "api/inventory/sales/catalog");
+                var productsTask = InventoryApi.GetAsync<List<SalesCatalogProduct>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
+                var availabilityTask = InventoryApi.GetAsync<List<SalesAvailabilityItem>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/products/availability");
+                var customersTask = InventoryApi.GetAsync<List<string>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/customers");
+                await Task.WhenAll(catalogTask, productsTask, availabilityTask, customersTask);
+                catalog = catalogTask.Result;
+                products = productsTask.Result;
+                availability = availabilityTask.Result;
+                customers = customersTask.Result;
+            }
+
+            var importedNames = importedProducts.Select(product => product.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             _productNames = catalog.ProductNames
                 .Concat(products.Select(product => product.Name))
                 .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Where(name => !InventoryApi.IsOfflineDesktopMode || importedNames.Contains(name.Trim()))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            if (InventoryApi.IsOfflineDesktopMode && _productNames.Count == 0)
+                _productNames = importedProducts.Select(product => product.Name)
+                    .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
             _stockPricing.Clear();
             foreach (var (name, pricing) in catalog.StockPricing)
                 _stockPricing[name.Trim()] = pricing;
@@ -268,16 +367,35 @@ public partial class SalesPage : RoutedView
                 if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
                     names.Add(name);
             }
+            if (InventoryApi.IsOfflineDesktopMode)
+            {
+                foreach (var product in importedProducts)
+                {
+                    if (!_catalogPrices.ContainsKey(product.Name))
+                        _catalogPrices[product.Name] = product.Price.GetValueOrDefault();
+                    var barcode = product.Barcode?.Trim();
+                    if (string.IsNullOrEmpty(barcode))
+                        continue;
+                    if (!_barcodeProducts.TryGetValue(barcode, out var names))
+                        _barcodeProducts[barcode] = names = [];
+                    if (!names.Contains(product.Name, StringComparer.OrdinalIgnoreCase))
+                        names.Add(product.Name);
+                }
+            }
             _availability.Clear();
-            foreach (var item in await availabilityTask)
+            foreach (var item in availability)
                 _availability[item.ProductName.Trim()] = item;
-            _customerNames = (await customersTask)
+            _customerNames = customers
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             _productAutocomplete?.SetSuggestions(_productNames);
             _catalogLoaded = true;
             UpdateSelectedProductCard();
+            if (missingOfflineCache)
+                AddStatus("Offline catalog details are incomplete; locally synced products are available, with cached pricing and stock shown where available.");
+            if (!string.IsNullOrWhiteSpace(syncStatus))
+                AddStatus(syncStatus);
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
@@ -307,11 +425,26 @@ public partial class SalesPage : RoutedView
         _selectedProduct = canonical;
         _productAutocomplete?.DismissOptions();
         _productAutocomplete?.Input.Unfocus();
-        if (_productAutocomplete is not null)
-            _productAutocomplete.Input.Text = canonical;
+        SetProductSearchText(string.Empty);
         if (_quantityEntry is not null)
             _quantityEntry.Text = "1";
         UpdateSelectedProductCard();
+    }
+
+    private void SetProductSearchText(string value)
+    {
+        if (_productAutocomplete is null)
+            return;
+
+        _isUpdatingProductSearch = true;
+        try
+        {
+            _productAutocomplete.Input.Text = value;
+        }
+        finally
+        {
+            _isUpdatingProductSearch = false;
+        }
     }
 
     private void UpdateSelectedProductCard()
@@ -319,6 +452,14 @@ public partial class SalesPage : RoutedView
         if (_selectedProductCard is null)
             return;
         var hasProduct = !string.IsNullOrWhiteSpace(_selectedProduct);
+        if (hasProduct && !Workspace.Children.Contains(_selectedProductCard))
+        {
+            var receiptIndex = _receiptCard is null ? -1 : Workspace.Children.IndexOf(_receiptCard);
+            if (receiptIndex >= 0)
+                Workspace.Children.Insert(receiptIndex, _selectedProductCard);
+            else
+                Workspace.Children.Add(_selectedProductCard);
+        }
         _selectedProductCard.IsVisible = hasProduct;
         if (!hasProduct)
             return;
@@ -380,6 +521,13 @@ public partial class SalesPage : RoutedView
             existing.Quantity += quantity;
         }
 
+        _selectedProduct = null;
+        SetProductSearchText(string.Empty);
+        if (_selectedProductCard is not null)
+        {
+            Workspace.Children.Remove(_selectedProductCard);
+            _selectedProductCard.IsVisible = false;
+        }
         _quantityEntry!.Text = "1";
         EnsureReceiptCard();
         RefreshReceiptTable();
@@ -606,7 +754,8 @@ public partial class SalesPage : RoutedView
 
         _isSubmitting = _isSaving = true;
         UpdateOrderControls();
-        SetOrderStatus("Saving sale to the online database…");
+        var isOffline = InventoryApi.IsOfflineDesktopMode;
+        SetOrderStatus(isOffline ? "Saving sale on this device…" : "Saving sale to the online database…");
         var payload = new
         {
             date = new { date = (_saleDate?.Date ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
@@ -633,11 +782,35 @@ public partial class SalesPage : RoutedView
 
         try
         {
-            var saved = await InventoryApi.SendAsync<SalesSaveResult>(
-                PageLayout.ApiBaseUrl, HttpMethod.Post, "api/inventory/sales", payload);
-            _savedReceiptNumber = string.IsNullOrWhiteSpace(saved.Id)
+            string savedId;
+            if (isOffline)
+            {
+                var offlinePayload = new
+                {
+                    date = payload.date,
+                    sections = new[]
+                    {
+                        new
+                        {
+                            rows = payload.rows,
+                            customerName = payload.customerName,
+                            paymentMethod = payload.paymentMethod,
+                            cashPaid = payload.cashPaid,
+                            posPayment = payload.posPayment,
+                            change = payload.change
+                        }
+                    }
+                };
+                savedId = await InventoryApi.QueueOfflineSaleAsync(offlinePayload);
+            }
+            else
+            {
+                savedId = (await InventoryApi.SendAsync<SalesSaveResult>(
+                    PageLayout.ApiBaseUrl, HttpMethod.Post, "api/inventory/sales", payload)).Id;
+            }
+            _savedReceiptNumber = string.IsNullOrWhiteSpace(savedId)
                 ? $"FM-{DateTimeOffset.Now:yyyyMMddHHmmssfff}"
-                : $"FM-{saved.Id[^Math.Min(8, saved.Id.Length)..].ToUpperInvariant()}";
+                : $"FM-{savedId[^Math.Min(8, savedId.Length)..].ToUpperInvariant()}";
             _isSaved = true;
             foreach (var item in _orderItems)
             {
@@ -645,7 +818,9 @@ public partial class SalesPage : RoutedView
                     available.AvailablePieces -= item.Quantity;
             }
             RefreshReceiptTable();
-            SetOrderStatus($"Sale saved successfully. Receipt {_savedReceiptNumber}.");
+            SetOrderStatus(isOffline
+                ? $"Sale saved on this device and will sync when online. Receipt {_savedReceiptNumber}."
+                : $"Sale saved successfully. Receipt {_savedReceiptNumber}.");
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
@@ -875,36 +1050,41 @@ public partial class SalesPage : RoutedView
                 .Append("<small>").Append(row.Quantity.ToString(CultureInfo.InvariantCulture)).Append(" pcs</small></td><td>")
                 .Append(Money(row.UnitPrice)).Append("</td><td>").Append(Money(row.Total)).Append("</td></tr>");
         }
-        var customer = Encode(string.IsNullOrWhiteSpace(customerName) ? "Walk-in customer" : customerName);
+        var customerMarkup = string.IsNullOrWhiteSpace(customerName)
+            ? string.Empty
+            : $"<div class=\"customer\">Customer: {Encode(customerName.Trim())}</div>";
         var balance = Math.Max(0, total - cashPaid - posPayment + change);
         return $$$"""
             <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
             <title>{{{Encode(AppEnvironment.Name)}}} receipt</title>
             <style>
-            *{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#142238;font:13px/1.45 Arial,sans-serif}
-            article{width:80mm;max-width:100%;margin:10px auto;padding:4mm;background:#fff;border:1px solid #dce3eb}
-            header{text-align:center;padding-bottom:7px;border-bottom:1px dashed #aab5c3}
-            header img{display:block;width:42mm;max-width:100%;height:auto;margin:0 auto 4px}
-            header p{margin:2px 0;color:#65758b;font-size:9px}
+            *{box-sizing:border-box}body{margin:0;background:{{{TailwindScale.ThemeHex("ThemeMutedLight")}}};color:{{{TailwindScale.ThemeHex("ThemeForegroundLight")}}};font:13px/1.45 Arial,sans-serif}
+            article{width:80mm;max-width:100%;margin:10px auto;padding:4mm;background:{{{TailwindScale.ThemeHex("ThemeSurfaceLight")}}};border:1px solid {{{TailwindScale.ThemeHex("ThemeBorderLight")}}}}
+            header{padding-bottom:7px;border-bottom:1px dashed {{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}}}
+            .brand{display:flex;align-items:center;justify-content:center;gap:3mm}
+            .brand img{display:block;width:9mm;height:9mm;object-fit:contain}
+            .brand-name{font-size:13px;font-weight:700;color:{{{TailwindScale.ThemeHex("ThemeAccentLight")}}}}
             .meta{display:flex;justify-content:space-between;margin:8px 0;font-size:10px}
-            .customer{padding:6px;background:#f3f8fc;border-radius:5px;font-weight:bold}
+            .customer{margin:7px 0;padding:4px 6px;background:{{{TailwindScale.ThemeHex("ThemeFeatureTileLight")}}};border-radius:5px;font-size:9px;font-weight:600;overflow-wrap:anywhere}
             table{width:100%;margin-top:8px;border-collapse:collapse;font-size:10px}
-            th,td{padding:5px 2px;border-bottom:1px solid #edf0f4;text-align:left}th:last-child,td:last-child{text-align:right}
-            small{display:block;color:#718096}.total{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;font-weight:bold}
-            footer{margin-top:10px;padding-top:7px;border-top:1px dashed #aab5c3;text-align:center;color:#64748b;font-size:9px}
-            @page{size:80mm auto;margin:0}@media print{body{background:#fff}.receipt{margin:0;border:0}}
+            th,td{padding:5px 2px;border-bottom:1px solid {{{TailwindScale.ThemeHex("ThemeBorderLight")}}};text-align:left}th:last-child,td:last-child{text-align:right}
+            small{display:block;color:{{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}}}.total{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;font-weight:bold}
+            footer{margin-top:10px;padding-top:7px;border-top:1px dashed {{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}};text-align:center;color:{{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}};font-size:8px}
+            footer p{margin:2px 0}
+            @page{size:80mm auto;margin:0}@media print{body{background:{{{TailwindScale.ThemeHex("ThemeBackgroundLight")}}}}.receipt{margin:0;border:0}}
             </style></head><body><article class="receipt">
-            <header><img src="{{{Encode(AppEnvironment.LogoUrl)}}}" alt="{{{Encode(AppEnvironment.Name)}}}">
-            <p>{{{Encode(AppEnvironment.PharmacyAddress)}}}</p>
-            <p>{{{Encode(AppEnvironment.SupportPhoneDisplay)}}} · {{{Encode(AppEnvironment.SecondarySupportPhoneDisplay)}}}</p>
-            <p>{{{Encode(AppEnvironment.DisplayDomain)}}}</p></header>
+            <header><div class="brand"><img src="{{{Encode(AppEnvironment.LogoUrl)}}}" alt="">
+            <strong class="brand-name">{{{Encode(AppEnvironment.Name)}}}</strong></div></header>
             <div class="meta"><span>Receipt {{{Encode(receiptNumber)}}}</span><span>{{{Encode(date)}}}</span></div>
-            <div class="customer">Customer: {{{customer}}}</div>
+            {{{customerMarkup}}}
             <table><thead><tr><th>Product</th><th>Price</th><th>Total</th></tr></thead><tbody>{{{rowMarkup}}}</tbody></table>
             <div class="total"><span>Total</span><span>{{{Money(total)}}}</span></div>
             <p>Cash: {{{Money(cashPaid)}}} · POS: {{{Money(posPayment)}}}</p>
             <p>Change: {{{Money(change)}}} · Balance due: {{{Money(balance)}}}</p>
-            <footer>Thank you for patronizing {{{Encode(AppEnvironment.Name)}}}.</footer>
+            <footer><p>{{{Encode(AppEnvironment.PharmacyAddress)}}}</p>
+            <p>{{{Encode(AppEnvironment.SupportPhoneDisplay)}}} · {{{Encode(AppEnvironment.SecondarySupportPhoneDisplay)}}}</p>
+            <p>{{{Encode(AppEnvironment.DisplayDomain)}}}</p>
+            <p>Thank you for patronizing {{{Encode(AppEnvironment.Name)}}}.</p></footer>
             </article></body></html>
             """;
     }
@@ -977,11 +1157,14 @@ public partial class SalesPage : RoutedView
         border.Stroke = borderStroke;
         border.Shadow = new Shadow
         {
-            Brush = new SolidColorBrush(Color.FromArgb("#220D1726")),
+            Brush = new SolidColorBrush(TailwindScale.ThemeColor("ThemeShadowLight", "ThemeShadowDark", Colors.Transparent)),
             Radius = 10,
             Offset = new Point(0, 4),
             Opacity = 1
         };
+        EEE.Components.UI.TailwindStyle.SetClasses(
+            border,
+            "rounded-2xl border border-accent/20 bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20 shadow-md shadow-accent/20");
         return border;
     }
 

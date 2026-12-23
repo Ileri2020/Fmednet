@@ -46,4 +46,14 @@ public static class TailwindScale
             return color;
         return fallback;
     }
+
+    public static string ThemeHex(string key)
+    {
+        if (Application.Current?.Resources.TryGetValue(key, out var value) != true || value is not Color color)
+            throw new InvalidOperationException($"Theme color resource '{key}' is not available.");
+
+        var rgb = $"{(byte)Math.Round(color.Red * 255):X2}{(byte)Math.Round(color.Green * 255):X2}{(byte)Math.Round(color.Blue * 255):X2}";
+        var alpha = (byte)Math.Round(color.Alpha * 255);
+        return alpha == byte.MaxValue ? $"#{rgb}" : $"#{rgb}{alpha:X2}";
+    }
 }

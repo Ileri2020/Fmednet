@@ -762,9 +762,9 @@ public static class TailwindStyle
                 {
                     var (radius, offsetY, fallback) = shadowSize switch
                     {
-                        "shadow-sm" => (2f, 1f, Color.FromArgb("#330D1726")),
-                        "shadow-lg" => (18f, 10f, Color.FromArgb("#440D1726")),
-                        _ => (8f, 4f, Color.FromArgb("#330D1726"))
+                        "shadow-sm" => (2f, 1f, TailwindScale.ThemeColor("ThemeShadowLight", "ThemeShadowDark", Colors.Transparent)),
+                        "shadow-lg" => (18f, 10f, TailwindScale.ThemeColor("ThemeShadowLight", "ThemeShadowDark", Colors.Transparent)),
+                        _ => (8f, 4f, TailwindScale.ThemeColor("ThemeShadowLight", "ThemeShadowDark", Colors.Transparent))
                     };
                     var shadowColor = shadowColorToken is not null
                         && TryResolveThemeColor(shadowColorToken[7..], isDark, out var resolvedShadow)

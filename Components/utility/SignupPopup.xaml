@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.SignupPopup"
+             x:Name="Root"
+             IsVisible="{Binding IsOpen, Source={x:Reference Root}}"
+             InputTransparent="{Binding IsClosed, Source={x:Reference Root}}">
+    <Grid>
+        <ui:Dialog Title="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='Create an account with {0}'}"
+                   IsOpen="{Binding IsOpen, Source={x:Reference Root}, Mode=TwoWay}"
+                   IsVisible="{Binding IsDesktop, Source={x:Reference Root}}">
+            <ui:Dialog.BodyContent>
+                <ScrollView MaximumHeightRequest="680">
+                    <utility:Signup x:Name="DesktopSignup"
+                                    ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}" />
+                </ScrollView>
+            </ui:Dialog.BodyContent>
+        </ui:Dialog>
+        <ui:Sheet Title="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='Create an account with {0}'}"
+                  IsOpen="{Binding IsOpen, Source={x:Reference Root}, Mode=TwoWay}"
+                  IsVisible="{Binding IsMobile, Source={x:Reference Root}}">
+            <ui:Sheet.BodyContent>
+                <ScrollView MaximumHeightRequest="680">
+                    <utility:Signup x:Name="MobileSignup"
+                                    ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}" />
+                </ScrollView>
+            </ui:Sheet.BodyContent>
+        </ui:Sheet>
+    </Grid>
+</ContentView>

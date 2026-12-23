@@ -13,7 +13,7 @@ public class SkeletonPlaceholder : BoxView
         var resourceKey = Application.Current?.RequestedTheme == AppTheme.Dark ? "ThemeMutedDark" : "ThemeMutedLight";
         Color = Application.Current?.Resources.TryGetValue(resourceKey, out var value) == true && value is Color themeColor
             ? themeColor
-            : Color.FromArgb("#E7EDF4");
+            : TailwindScale.ThemeColor("ThemeMutedLight", "ThemeMutedDark", Colors.Transparent);
         CornerRadius = 10;
         IsVisible = IsActive;
     }

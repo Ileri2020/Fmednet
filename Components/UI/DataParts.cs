@@ -12,7 +12,7 @@ public class Chart : ContentView
 {
     public static readonly BindableProperty ValuesProperty=BindableProperty.Create(nameof(Values),typeof(IList<double>),typeof(Chart),defaultValueCreator:_=>new List<double>(),propertyChanged:(b,o,n)=>((Chart)b).Refresh());
     public static readonly BindableProperty KindProperty=BindableProperty.Create(nameof(Kind),typeof(ChartKind),typeof(Chart),ChartKind.Bar,propertyChanged:(b,o,n)=>((Chart)b).Refresh());
-    public static readonly BindableProperty SeriesColorProperty=BindableProperty.Create(nameof(SeriesColor),typeof(Color),typeof(Chart),Color.FromArgb("#168A62"),propertyChanged:(b,o,n)=>((Chart)b).Refresh());
+    public static readonly BindableProperty SeriesColorProperty=BindableProperty.Create(nameof(SeriesColor),typeof(Color),typeof(Chart),defaultValueCreator:_=>TailwindScale.ThemeColor("ThemePrimaryLight","ThemePrimaryDark",Colors.Transparent),propertyChanged:(b,o,n)=>((Chart)b).Refresh());
     private readonly Surface _surface=new();
     public Chart(){Content=_surface;_surface.Owner=this;}
     public IList<double> Values {get=>(IList<double>)GetValue(ValuesProperty);set=>SetValue(ValuesProperty,value);}
@@ -23,7 +23,7 @@ public class Chart : ContentView
     {
         public Chart? Owner {get;set;}
         public Surface(){Drawable=this;}
-        public void Draw(ICanvas c,RectF r){var chart=Owner;if(chart is null||chart.Values.Count==0)return;var v=chart.Values;var max=Math.Max(1,v.Max());float l=30,t=8,w=Math.Max(1,r.Width-36),h=Math.Max(1,r.Height-20);c.StrokeSize=1;c.StrokeColor=Color.FromArgb("#E5E7EB");for(int row=0;row<=4;row++){float y=t+h*row/4f;c.DrawLine(l,y,l+w,y);if(row<4)c.DrawString(((int)(max*(4-row)/4)).ToString(),0,y-7,l-4,14,HorizontalAlignment.Right,VerticalAlignment.Center);}
+        public void Draw(ICanvas c,RectF r){var chart=Owner;if(chart is null||chart.Values.Count==0)return;var v=chart.Values;var max=Math.Max(1,v.Max());float l=30,t=8,w=Math.Max(1,r.Width-36),h=Math.Max(1,r.Height-20);c.StrokeSize=1;c.StrokeColor=TailwindScale.ThemeColor("ThemeBorderLight","ThemeBorderDark",Colors.Transparent);for(int row=0;row<=4;row++){float y=t+h*row/4f;c.DrawLine(l,y,l+w,y);if(row<4)c.DrawString(((int)(max*(4-row)/4)).ToString(),0,y-7,l-4,14,HorizontalAlignment.Right,VerticalAlignment.Center);}
             if(chart.Kind==ChartKind.Bar){c.FillColor=chart.SeriesColor;float slot=w/v.Count;for(int i=0;i<v.Count;i++){float bh=(float)(h*v[i]/max);c.FillRoundedRectangle(l+i*slot+slot*.18f,t+h-bh,slot*.64f,bh,3);}return;}
             var points=new PointF[v.Count];for(int i=0;i<v.Count;i++)points[i]=new PointF(l+i*w/Math.Max(1,v.Count-1),t+h-(float)(h*v[i]/max));
             var area=new PathF();area.MoveTo(points[0].X,t+h);area.LineTo(points[0].X,points[0].Y);for(int i=1;i<points.Length;i++)area.LineTo(points[i].X,points[i].Y);area.LineTo(points[^1].X,t+h);area.Close();c.FillColor=chart.SeriesColor.WithAlpha(.16f);c.FillPath(area);
@@ -40,7 +40,7 @@ public class Calendar : ContentView
 }
 public class ResizablePanelGroup : Grid { }
 public class ResizablePanel : ContentView { }
-public class ResizableHandle : BoxView { public ResizableHandle(){WidthRequest=4;BackgroundColor=Color.FromArgb("#D1D5DB");} }
+public class ResizableHandle : BoxView { public ResizableHandle(){WidthRequest=4;BackgroundColor=TailwindScale.ThemeColor("ThemeResizeHandleLight","ThemeResizeHandleDark",Colors.Transparent);} }
 public class ScrollArea : ScrollView { }
 public class CommandPalette : ContentView
 {

@@ -12,7 +12,9 @@ public partial class LoginPopup : ContentView
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(LoginPopup), string.Empty);
     public static readonly BindableProperty IsAuthenticatedProperty = BindableProperty.Create(nameof(IsAuthenticated), typeof(bool), typeof(LoginPopup), false, propertyChanged: OnAuthStateChanged);
     public static readonly BindableProperty AuthenticationStateKnownProperty = BindableProperty.Create(nameof(AuthenticationStateKnown), typeof(bool), typeof(LoginPopup), false, propertyChanged: OnAuthStateChanged);
-    public static readonly BindableProperty IsOpenProperty = BindableProperty.Create(nameof(IsOpen), typeof(bool), typeof(LoginPopup), false, BindingMode.TwoWay);
+    public static readonly BindableProperty IsOpenProperty = BindableProperty.Create(
+        nameof(IsOpen), typeof(bool), typeof(LoginPopup), false, BindingMode.TwoWay,
+        propertyChanged: (bindable, _, _) => ((LoginPopup)bindable).OnPropertyChanged(nameof(IsClosed)));
     public static readonly BindableProperty DelayProperty = BindableProperty.Create(nameof(Delay), typeof(TimeSpan), typeof(LoginPopup), TimeSpan.FromMinutes(1), propertyChanged: OnDelayChanged);
     public static readonly BindableProperty IsDesktopProperty = BindableProperty.Create(nameof(IsDesktop), typeof(bool), typeof(LoginPopup), DeviceInfo.Current.Idiom == DeviceIdiom.Desktop);
     public static readonly BindableProperty IsMobileProperty = BindableProperty.Create(nameof(IsMobile), typeof(bool), typeof(LoginPopup), DeviceInfo.Current.Idiom != DeviceIdiom.Desktop);
@@ -34,9 +36,10 @@ public partial class LoginPopup : ContentView
     public bool IsAuthenticated { get => (bool)GetValue(IsAuthenticatedProperty); set => SetValue(IsAuthenticatedProperty, value); }
     public bool AuthenticationStateKnown { get => (bool)GetValue(AuthenticationStateKnownProperty); set => SetValue(AuthenticationStateKnownProperty, value); }
     public bool IsOpen { get => (bool)GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
+    public bool IsClosed => !IsOpen;
     public TimeSpan Delay { get => (TimeSpan)GetValue(DelayProperty); set => SetValue(DelayProperty, value); }
-    public bool IsDesktop { get => (bool)GetValue(IsDesktopProperty); private set => SetValue(IsDesktopProperty, value); }
-    public bool IsMobile { get => (bool)GetValue(IsMobileProperty); private set => SetValue(IsMobileProperty, value); }
+    public bool IsDesktop { get => (bool)GetValue(IsDesktopProperty); set => SetValue(IsDesktopProperty, value); }
+    public bool IsMobile { get => (bool)GetValue(IsMobileProperty); set => SetValue(IsMobileProperty, value); }
     public ICommand ShowCommand { get; }
     public ICommand CloseCommand { get; }
     public event Action<object?, CommerceChatUser>? LoginSucceeded;

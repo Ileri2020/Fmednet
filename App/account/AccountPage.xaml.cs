@@ -548,6 +548,12 @@ public partial class AccountPage : RoutedView
         IsAuthFormOpen = true;
     }
 
+    private void OnLoginChoiceClicked(object? sender, EventArgs args) =>
+        OpenLoginCommand.Execute(null);
+
+    private void OnSignupChoiceClicked(object? sender, EventArgs args) =>
+        OpenSignupCommand.Execute(null);
+
     private void SetStatus(string message)
     {
         StatusMessage = message;

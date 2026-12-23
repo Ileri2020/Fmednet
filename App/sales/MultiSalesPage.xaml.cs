@@ -342,14 +342,68 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         _stockPricing.Clear();
         try
         {
-            var catalog = await InventoryApi.GetAsync<InventorySalesCatalog>(PageLayout.ApiBaseUrl, "api/inventory/sales/catalog");
+            var syncStatus = string.Empty;
+            if (!InventoryApi.IsOfflineDesktopMode)
+            {
+                try
+                {
+                    var syncedCount = await InventoryApi.SyncPendingSalesAsync(PageLayout.ApiBaseUrl);
+                    if (syncedCount > 0)
+                        syncStatus = $"Synced {syncedCount} offline sale(s).";
+                }
+                catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+                {
+                    syncStatus = $"Pending offline sales could not sync: {exception.Message}";
+                }
+            }
+
+            List<InventoryProductSnapshot> importedProducts = [];
+            InventorySalesCatalog catalog;
+            var missingOfflineCatalog = false;
+            if (InventoryApi.IsOfflineDesktopMode)
+            {
+                importedProducts = await InventoryApi.GetImportedProductSnapshotsAsync();
+                if (importedProducts.Count == 0)
+                    throw new InvalidOperationException("No server-imported products are available locally. Go online and sync the Products database before recording offline sales.");
+
+                var cachedCatalog = await InventoryApi.GetOfflineCachedOrDefaultAsync<InventorySalesCatalog>(
+                    PageLayout.ApiBaseUrl, "api/inventory/sales/catalog");
+                catalog = cachedCatalog ?? new InventorySalesCatalog();
+                missingOfflineCatalog = cachedCatalog is null;
+            }
+            else
+            {
+                catalog = await InventoryApi.GetAsync<InventorySalesCatalog>(
+                    PageLayout.ApiBaseUrl, "api/inventory/sales/catalog");
+            }
+
+            var importedNames = importedProducts.Select(product => product.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             _saleProductNames = catalog.ProductNames
                 .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Where(name => !InventoryApi.IsOfflineDesktopMode || importedNames.Contains(name.Trim()))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            if (InventoryApi.IsOfflineDesktopMode && _saleProductNames.Count == 0)
+                _saleProductNames = importedProducts.Select(product => product.Name)
+                    .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
             foreach (var (name, pricing) in catalog.StockPricing)
                 _stockPricing[name.Trim()] = pricing;
+            if (InventoryApi.IsOfflineDesktopMode)
+            {
+                foreach (var product in importedProducts)
+                {
+                    if (product.Price.HasValue && !_stockPricing.ContainsKey(product.Name))
+                    {
+                        _stockPricing[product.Name] = new InventorySalePricing
+                        {
+                            PcsSalesPrice = product.Price,
+                        };
+                    }
+                }
+            }
             foreach (var editor in _lineEditors)
             {
                 editor.ProductAutocomplete.SetSuggestions(_saleProductNames);
@@ -358,6 +412,10 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             _saleCatalogLoaded = _saleProductNames.Count > 0;
             if (!_saleCatalogLoaded)
                 AddMessage("The product catalog returned no products. Sales cannot be saved until it is available.", true);
+            if (missingOfflineCatalog)
+                AddMessage("Offline sales are limited to products synced from the database; local catalog pricing is used where available.");
+            if (!string.IsNullOrWhiteSpace(syncStatus))
+                AddMessage(syncStatus);
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
@@ -741,8 +799,20 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 date,
                 sections = new[] { section }
             };
-            var path = editId is null ? "api/inventory/sales" : $"api/inventory/sales/{Uri.EscapeDataString(editId)}";
-            await InventoryApi.SendAsync(PageLayout.ApiBaseUrl, editId is null ? HttpMethod.Post : HttpMethod.Put, path, request);
+            var isOffline = InventoryApi.IsOfflineDesktopMode;
+            string? localSaleId = null;
+            if (isOffline)
+            {
+                if (editId is not null)
+                    throw new InvalidOperationException("Existing sales cannot be edited while offline.");
+                localSaleId = await InventoryApi.QueueOfflineSaleAsync(request);
+            }
+            else
+            {
+                await InventoryApi.SyncPendingSalesAsync(PageLayout.ApiBaseUrl);
+                var path = editId is null ? "api/inventory/sales" : $"api/inventory/sales/{Uri.EscapeDataString(editId)}";
+                await InventoryApi.SendAsync(PageLayout.ApiBaseUrl, editId is null ? HttpMethod.Post : HttpMethod.Put, path, request);
+            }
             var destination = _rangeTo.HasValue
                 ? $"/multisales/{_selectedDate:yyyy-MM-dd}_to_{_rangeTo.Value:yyyy-MM-dd}"
                 : $"/multisales/daily?date={_selectedDate:yyyy-MM-dd}";
@@ -753,7 +823,9 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 row.total)).ToList();
             _afterReceiptNavigation = destination;
             ShowReceiptPreview(
-                $"HC-{DateTimeOffset.Now:yyyyMMddHHmmssfff}",
+                localSaleId is null
+                    ? $"HC-{DateTimeOffset.Now:yyyyMMddHHmmssfff}"
+                    : $"FM-{localSaleId[^Math.Min(8, localSaleId.Length)..].ToUpperInvariant()}",
                 customerName?.Trim() ?? string.Empty,
                 InventoryApi.DateText(_selectedDate),
                 receiptRows,
@@ -901,13 +973,13 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>{{{Encode(AppEnvironment.Name)}}} receipt - {{{displayCustomer}}}</title>
                 <style>
-                *{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#142238;font:13px/1.45 Arial,Helvetica,sans-serif}
-                .receipt{width:80mm;max-width:100%;margin:10px auto;padding:4mm;background:#fff;border:1px solid #dce3eb;box-shadow:0 8px 20px #15253a18}
-                .brand{text-align:center;padding-bottom:6px;border-bottom:1px dashed #aab5c3}.brand-logo{display:block;width:42mm;max-width:100%;height:auto;margin:0 auto 3px}.brand p{margin:1px 0;color:#65758b;font-size:8px;line-height:1.25}.brand .tagline{font-size:8px;letter-spacing:1px;text-transform:uppercase}.brand a{color:#075b9f;text-decoration:none}
-                .meta{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:7px 0;font-size:10px}.meta div:last-child{text-align:right}.muted{color:#6a788b}.meta strong{display:block;color:#17263a;font-size:10px}
-                .customer{margin:6px 0 7px;padding:5px 7px;border-radius:6px;background:#f3f8fc;font-size:10px}.customer strong{display:block;margin-top:1px;font-size:11px}
-                table{width:100%;border-collapse:collapse;font-size:9px}th{padding:3px 2px;border-bottom:1px solid #dce3eb;color:#6a788b;text-align:left;font-size:8px;text-transform:uppercase;letter-spacing:.3px}td{padding:4px 2px;border-bottom:1px solid #edf0f4;vertical-align:top}th:last-child,td:last-child{text-align:right;white-space:nowrap}.product{font-weight:700;color:#17263a}.qty{display:block;margin-top:1px;color:#718096;font-size:8px}.totals{margin:6px 0 0;font-size:9px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:1px}.totals div{display:flex;justify-content:space-between;gap:5px;padding:1px 0}.totals .grand{grid-column:1/-1;margin-top:2px;padding-top:4px;border-top:1px solid #dce3eb;color:#075b9f;font-size:12px;font-weight:800}.thanks{margin-top:8px;padding-top:6px;border-top:1px dashed #aab5c3;text-align:center;color:#64748b;font-size:8px}.thanks strong{display:block;margin-bottom:1px;color:#075b9f;font-size:10px}
-                @page{size:80mm auto;margin:0}@media print{html,body{background:#fff;width:80mm;height:auto;min-height:0;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.receipt{width:80mm;max-width:100%;height:auto;min-height:0;margin:0 auto;padding:2mm;border:0;box-shadow:none;overflow:visible}}
+                *{box-sizing:border-box}body{margin:0;background:{{{TailwindScale.ThemeHex("ThemeMutedLight")}}};color:{{{TailwindScale.ThemeHex("ThemeForegroundLight")}}};font:13px/1.45 Arial,Helvetica,sans-serif}
+                .receipt{width:80mm;max-width:100%;margin:10px auto;padding:4mm;background:{{{TailwindScale.ThemeHex("ThemeSurfaceLight")}}};border:1px solid {{{TailwindScale.ThemeHex("ThemeBorderLight")}}};box-shadow:0 8px 20px {{{TailwindScale.ThemeHex("ThemeShadowLight")}}}}
+                .brand{text-align:center;padding-bottom:6px;border-bottom:1px dashed {{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}}}.brand-logo{display:block;width:42mm;max-width:100%;height:auto;margin:0 auto 3px}.brand p{margin:1px 0;color:{{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}};font-size:8px;line-height:1.25}.brand .tagline{font-size:8px;letter-spacing:1px;text-transform:uppercase}.brand a{color:{{{TailwindScale.ThemeHex("ThemePrimaryLight")}}};text-decoration:none}
+                .meta{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:7px 0;font-size:10px}.meta div:last-child{text-align:right}.muted{color:{{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}}}.meta strong{display:block;color:{{{TailwindScale.ThemeHex("ThemeForegroundLight")}}};font-size:10px}
+                .customer{margin:6px 0 7px;padding:5px 7px;border-radius:6px;background:{{{TailwindScale.ThemeHex("ThemeFeatureTileLight")}}};font-size:10px}.customer strong{display:block;margin-top:1px;font-size:11px}
+                table{width:100%;border-collapse:collapse;font-size:9px}th{padding:3px 2px;border-bottom:1px solid {{{TailwindScale.ThemeHex("ThemeBorderLight")}}};color:{{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}};text-align:left;font-size:8px;text-transform:uppercase;letter-spacing:.3px}td{padding:4px 2px;border-bottom:1px solid {{{TailwindScale.ThemeHex("ThemeBorderLight")}}};vertical-align:top}th:last-child,td:last-child{text-align:right;white-space:nowrap}.product{font-weight:700;color:{{{TailwindScale.ThemeHex("ThemeForegroundLight")}}}}.qty{display:block;margin-top:1px;color:{{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}};font-size:8px}.totals{margin:6px 0 0;font-size:9px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:1px}.totals div{display:flex;justify-content:space-between;gap:5px;padding:1px 0}.totals .grand{grid-column:1/-1;margin-top:2px;padding-top:4px;border-top:1px solid {{{TailwindScale.ThemeHex("ThemeBorderLight")}}};color:{{{TailwindScale.ThemeHex("ThemePrimaryLight")}}};font-size:12px;font-weight:800}.thanks{margin-top:8px;padding-top:6px;border-top:1px dashed {{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}};text-align:center;color:{{{TailwindScale.ThemeHex("ThemeMutedForegroundLight")}}};font-size:8px}.thanks strong{display:block;margin-bottom:1px;color:{{{TailwindScale.ThemeHex("ThemePrimaryLight")}}};font-size:10px}
+                @page{size:80mm auto;margin:0}@media print{html,body{background:{{{TailwindScale.ThemeHex("ThemeBackgroundLight")}}};width:80mm;height:auto;min-height:0;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.receipt{width:80mm;max-width:100%;height:auto;min-height:0;margin:0 auto;padding:2mm;border:0;box-shadow:none;overflow:visible}}
                 </style></head><body><article class="receipt">
                 <header class="brand"><img class="brand-logo" src="{{{Encode(AppEnvironment.LogoUrl)}}}" alt="{{{Encode(AppEnvironment.Name)}}}"><p class="tagline">Pharmacy · Sales receipt</p><p>{{{Encode(AppEnvironment.PharmacyAddress)}}}</p><p>Tel: {{{Encode(AppEnvironment.SupportPhoneDisplay)}}} · {{{Encode(AppEnvironment.SecondarySupportPhoneDisplay)}}}</p><p><a href="{{{Encode(AppEnvironment.Url)}}}">{{{Encode(AppEnvironment.DisplayDomain)}}}</a></p></header>
                 <section class="meta"><div><span class="muted">Receipt</span><strong>{{{Encode(receiptNumber)}}}</strong></div><div><span class="muted">Date</span><strong>{{{Encode(date)}}}</strong></div></section>
