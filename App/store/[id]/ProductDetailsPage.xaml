@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.ClientApp.Pages.ProductDetailsPage"
+             x:Name="ProductRoot"
+             Title="Product"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/products">
+        <app:RouteScrollView>
+            <VerticalStackLayout Padding="0" Spacing="{StaticResource TWSpacing6}"
+                                 HorizontalOptions="Center"
+                                 ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-8 md:px-8 md:py-16">
+                <utility:GlobalSearch ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
+                                      UseOnlineData="True"
+                                      Placeholder="Search medicines and healthcare products" />
+                <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference ProductRoot}}"
+                                   IsVisible="{Binding IsLoading, Source={x:Reference ProductRoot}}"
+                                   Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                <Label Text="{Binding StatusMessage, Source={x:Reference ProductRoot}}"
+                       IsVisible="{Binding HasStatus, Source={x:Reference ProductRoot}}"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                <ui:TailwindGrid Gap="{StaticResource TWSpacing3}" RowGap="{StaticResource TWSpacing8}"
+                                 ui:TailwindStyle.Classes="grid-cols-1 lg:grid-cols-2 gap-8">
+                <VerticalStackLayout Grid.Column="0" Spacing="{StaticResource TWSpacing3}">
+                <Grid x:Name="ProductImagePanel" ColumnDefinitions="Auto,*,Auto" RowDefinitions="*,Auto"
+                      HeightRequest="{StaticResource TWSize96}"
+                      IsVisible="{Binding HasImages, Source={x:Reference ProductRoot}}">
+                    <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Padding="{StaticResource TWPadding4}"
+                            Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                            StrokeShape="RoundRectangle 18"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                        <ui:CachedImage Source="{Binding CurrentProductImageUrl, Source={x:Reference ProductRoot}}"
+                                        Aspect="AspectFit" />
+                    </Border>
+                    <ui:Button Grid.Column="0" Grid.Row="0" Text="‹" Variant="Outline"
+                               VerticalOptions="Center" IsVisible="{Binding HasMultipleImages, Source={x:Reference ProductRoot}}"
+                               SemanticProperties.Description="Previous product image"
+                               Command="{Binding PreviousImageCommand, Source={x:Reference ProductRoot}}" />
+                    <ui:Button Grid.Column="2" Grid.Row="0" Text="›" Variant="Outline"
+                               VerticalOptions="Center" IsVisible="{Binding HasMultipleImages, Source={x:Reference ProductRoot}}"
+                               SemanticProperties.Description="Next product image"
+                               Command="{Binding NextImageCommand, Source={x:Reference ProductRoot}}" />
+                    <Label Grid.Column="1" Grid.Row="1" Text="{Binding ProductImagePositionText, Source={x:Reference ProductRoot}}"
+                           HorizontalOptions="End" Margin="8" Padding="6,2"
+                           BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                           IsVisible="{Binding HasMultipleImages, Source={x:Reference ProductRoot}}" />
+                </Grid>
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1" Spacing="{StaticResource TWSpacing4}">
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
+                    <Label Text="{Binding Product.Brand.Name, Source={x:Reference ProductRoot}}"
+                           FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                    <Label Text="{Binding Product.Name, Source={x:Reference ProductRoot}}"
+                           FontSize="{StaticResource TWText3Xl}" FontAttributes="Bold"
+                           ui:ResponsiveTypography.MediumFontSize="{StaticResource TWText5Xl}"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label Text="{Binding ProductPriceText, Source={x:Reference ProductRoot}}"
+                           FontSize="{StaticResource TWText3Xl}" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label Text="{Binding DescriptionText, Source={x:Reference ProductRoot}}"
+                           MaxLines="{Binding DescriptionMaxLines, Source={x:Reference ProductRoot}}"
+                           LineBreakMode="TailTruncation"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    <ui:Button Text="{Binding DescriptionToggleText, Source={x:Reference ProductRoot}}"
+                               Variant="Ghost"
+                               IsVisible="{Binding HasLongDescription, Source={x:Reference ProductRoot}}"
+                               Command="{Binding ToggleDescriptionCommand, Source={x:Reference ProductRoot}}" />
+                </VerticalStackLayout>
+                <Border IsVisible="{Binding IsControlledMedicine, Source={x:Reference ProductRoot}}"
+                        Padding="{StaticResource TWPadding3}"
+                        StrokeThickness="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeMutedDark}}"
+                        StrokeShape="RoundRectangle 10">
+                    <Label Text="This medicine is controlled or prescription-only. Ordering requires verification by a pharmacy representative."
+                           FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" />
+                </Border>
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing1_5}" IsVisible="{Binding HasBulkPrices, Source={x:Reference ProductRoot}}">
+                    <Label Text="Choose pack size" FontAttributes="Bold" />
+                    <Picker ItemsSource="{Binding BulkPriceNames, Source={x:Reference ProductRoot}}"
+                            SelectedIndex="{Binding SelectedBulkPriceIndex, Source={x:Reference ProductRoot}}" />
+                    <Label Text="{Binding BulkPriceText, Source={x:Reference ProductRoot}}"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                </VerticalStackLayout>
+                <Border Padding="{StaticResource TWPadding3_5}"
+                        StrokeThickness="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeMutedDark}}">
+                    <ui:TailwindGrid Gap="{StaticResource TWSpacing3}" RowGap="{StaticResource TWSpacing2_5}"
+                                     ui:TailwindStyle.Classes="grid-cols-2 lg:grid-cols-4 gap-4">
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}">
+                            <Label Text="Form" FontSize="{StaticResource TWTextXs}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <Label Text="{Binding Product.Form, Source={x:Reference ProductRoot}}" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="{StaticResource TWSpacing0_5}">
+                            <Label Text="Pack size" FontSize="{StaticResource TWTextXs}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <Label Text="{Binding Product.NumberPcs, Source={x:Reference ProductRoot}}" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource TWSpacing0_5}">
+                            <Label Text="Weight" FontSize="{StaticResource TWTextXs}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <Label Text="{Binding Product.Weight, Source={x:Reference ProductRoot}}" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="{StaticResource TWSpacing0_5}">
+                            <Label Text="Classification" FontSize="{StaticResource TWTextXs}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <Label Text="{Binding Product.RegulatoryClassification, Source={x:Reference ProductRoot}}" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                    </ui:TailwindGrid>
+                </Border>
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing2}" IsVisible="{Binding HasIngredients, Source={x:Reference ProductRoot}}">
+                    <Label Text="Active ingredients" FontSize="{StaticResource TWTextLg}" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <FlexLayout BindableLayout.ItemsSource="{Binding Product.ActiveIngredients, Source={x:Reference ProductRoot}}"
+                                Wrap="Wrap" Direction="Row">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <ui:Badge Text="{Binding Name}" Margin="3" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+                <Grid x:Name="ActionGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource TWSpacing2_5}" RowSpacing="{StaticResource TWSpacing2}">
+                    <ui:Button Text="Add to cart"
+                               IsVisible="{Binding CanAddToCart, Source={x:Reference ProductRoot}}"
+                               Command="{Binding AddToCartCommand, Source={x:Reference ProductRoot}}" />
+                    <ui:Button Grid.Row="{Binding WhatsAppButtonRow, Source={x:Reference ProductRoot}}"
+                               Grid.Column="{Binding WhatsAppButtonColumn, Source={x:Reference ProductRoot}}"
+                               Grid.ColumnSpan="{Binding WhatsAppButtonColumnSpan, Source={x:Reference ProductRoot}}"
+                               Text="{Binding WhatsAppButtonText, Source={x:Reference ProductRoot}}"
+                               Variant="Outline"
+                               Command="{Binding WhatsAppCommand, Source={x:Reference ProductRoot}}" />
+                </Grid>
+                </VerticalStackLayout>
+                </ui:TailwindGrid>
+                <utility:PriceFeedback ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
+                                       ProductId="{Binding Product.Id, Source={x:Reference ProductRoot}}"
+                                       ProductName="{Binding Product.Name, Source={x:Reference ProductRoot}}"
+                                       UserId="{Binding CurrentUserId, Source={x:Reference ProductRoot}}" />
+                <ui:TailwindGrid Gap="{StaticResource TWSpacing3}"
+                                 ui:TailwindStyle.Classes="grid-cols-1 md:grid-cols-2 gap-3">
+                    <ui:Card Title="Authenticity guaranteed" Subtitle="Genuine products from trusted suppliers." />
+                    <ui:Card Grid.Column="1" Title="Fast delivery" Subtitle="Delivery options at checkout." />
+                </ui:TailwindGrid>
+                <utility:ProductReviews x:Name="Reviews"
+                                        ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
+                                        ProductId="{Binding Product.Id, Source={x:Reference ProductRoot}}"
+                                        UserId="{Binding CurrentUserId, Source={x:Reference ProductRoot}}" />
+                <utility:Similar x:Name="SimilarProducts"
+                                 Title="Similar Products"
+                                 UserRole="visitor" />
+            </VerticalStackLayout>
+        </app:RouteScrollView>
+    </app:RouteLayout>
+</app:RoutedView>

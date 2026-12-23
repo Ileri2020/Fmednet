@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<utility:DeferredContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.CommonMedications"
+             x:Name="Root">
+    <VerticalStackLayout Padding="16,48" Spacing="{StaticResource TWSpacing3}"
+                         MaximumWidthRequest="1280" HorizontalOptions="Fill">
+        <VerticalStackLayout Spacing="12">
+            <VerticalStackLayout>
+                <Label Text="Our Curated Selection" FontSize="12" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                <Label Text="Featured Products" FontSize="26" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+            </VerticalStackLayout>
+            <FlexLayout Direction="Row" Wrap="Wrap" AlignItems="Center">
+            <ui:Button Text="Explore All Featured  →" Variant="Ghost"
+                       Command="{Binding ExploreCommand, Source={x:Reference Root}}" />
+            <ui:Button Text="Manage Deals Carousel" Variant="Outline"
+                       IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
+                       Command="{Binding OpenManagementCommand, Source={x:Reference Root}}" />
+            <ui:Button Text="Refresh" Variant="Outline"
+                       IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
+                       Command="{Binding RefreshCommand, Source={x:Reference Root}}" />
+            </FlexLayout>
+        </VerticalStackLayout>
+        <HorizontalStackLayout IsVisible="{Binding ShowSkeleton, Source={x:Reference Root}}" Spacing="12" Padding="16,0"
+                               HorizontalOptions="Fill">
+            <Border WidthRequest="220" HeightRequest="500" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="190" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="18" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="24" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="36" IsActive="True"/></VerticalStackLayout></Border>
+            <Border WidthRequest="220" HeightRequest="500" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="190" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="18" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="24" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="36" IsActive="True"/></VerticalStackLayout></Border>
+            <Border WidthRequest="220" HeightRequest="500" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="190" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="18" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="24" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="36" IsActive="True"/></VerticalStackLayout></Border>
+        </HorizontalStackLayout>
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <ui:AutoPlayCarousel x:Name="ProductsCarousel" ItemsSource="{Binding Products, Source={x:Reference Root}}"
+                             IsVisible="{Binding HasProducts, Source={x:Reference Root}}"
+                             HeightRequest="500"
+                             HorizontalOptions="Fill"
+                             MediumColumns="3" LargeColumns="4" ExtraLargeColumns="5" TwoXlColumns="5"
+                             AutoPlayIntervalSeconds="3.5"
+                             HorizontalScrollBarVisibility="Never">
+            <ui:AutoPlayCarousel.ItemsLayout>
+                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="10" />
+            </ui:AutoPlayCarousel.ItemsLayout>
+            <ui:AutoPlayCarousel.ItemTemplate>
+                <DataTemplate>
+                    <Grid WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference ProductsCarousel}}">
+                        <utility:ProductCard Product="{Binding CardProduct}"
+                                             ApiBaseUrl="{Binding Source={x:Reference Root}, Path=ApiBaseUrl}"
+                                             UserRole="customer"
+                                             IsAdmin="{Binding Source={x:Reference Root}, Path=IsAdmin}" />
+                        <ui:Button Text="{Binding FeaturedButtonText}"
+                                   Variant="Outline"
+                                   HorizontalOptions="Start" VerticalOptions="Start"
+                                   Margin="6,44,0,0" Padding="8,4"
+                                   IsVisible="{Binding Source={x:Reference Root}, Path=IsAdmin}"
+                                   Command="{Binding Source={x:Reference Root}, Path=ToggleFeaturedCommand}"
+                                   CommandParameter="{Binding Product}" />
+                    </Grid>
+                </DataTemplate>
+            </ui:AutoPlayCarousel.ItemTemplate>
+        </ui:AutoPlayCarousel>
+    </VerticalStackLayout>
+</utility:DeferredContentView>

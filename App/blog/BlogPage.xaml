@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.ClientApp.Pages.BlogPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/blog" IsFullBleedContent="True">
+        <app:RouteScrollView x:Name="BlogScroll" VerticalScrollBarVisibility="Always">
+            <VerticalStackLayout Padding="0" Spacing="32" HorizontalOptions="Center"
+                                 ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-10 md:px-8">
+                <VerticalStackLayout Spacing="12" HorizontalOptions="Center"
+                                     ui:TailwindStyle.Classes="w-full max-w-2xl mx-auto mb-8">
+                    <Label Text="Clinical Insights" FontSize="{StaticResource TWText4Xl}" FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           ui:ResponsiveTypography.SmallFontSize="{StaticResource TWText5Xl}"
+                           ui:ResponsiveTypography.MediumFontSize="{StaticResource TWText6Xl}"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                    <Label Text="Professional knowledge base for pharmaceutical updates, clinical research, and healthcare wellness strategies."
+                           HorizontalTextAlignment="Center" FontSize="{StaticResource TWTextBase}"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </VerticalStackLayout>
+
+                <ui:ResponsiveGrid x:Name="BlogColumns" ColumnDefinitions="*,3*" ColumnSpacing="{StaticResource TWSpacing12}"
+                                   CompactBreakpoint="{StaticResource TWBreakpointLg}" UseWindowWidthForBreakpoints="True">
+                    <Border x:Name="CategoryPanel" Grid.Column="0" Padding="16" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                            StrokeShape="RoundRectangle 24" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                            VerticalOptions="Start">
+                        <VerticalStackLayout Spacing="16">
+                            <Label Text="Categories" FontSize="{StaticResource TWTextLg}" FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <ScrollView x:Name="CategoryScroller" Orientation="Vertical" HeightRequest="260" HorizontalScrollBarVisibility="Never" VerticalScrollBarVisibility="Never">
+                                <Grid>
+                                    <VerticalStackLayout x:Name="CategoryButtons" Spacing="8" />
+                                    <HorizontalStackLayout x:Name="CompactCategoryButtons" Spacing="8" IsVisible="False" />
+                                </Grid>
+                            </ScrollView>
+                            <utility:PostButton x:Name="PostPublisher" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <utility:Posts x:Name="PostList" Grid.Column="1" Category="General" VerticalOptions="Start" />
+                </ui:ResponsiveGrid>
+            </VerticalStackLayout>
+        </app:RouteScrollView>
+    </app:RouteLayout>
+</app:RoutedView>

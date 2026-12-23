@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.Similar"
+             x:Name="Root">
+    <VerticalStackLayout Spacing="10" IsVisible="{Binding HasProducts, Source={x:Reference Root}}"
+                         ui:TailwindStyle.Classes="w-full max-w-[600px] lg:max-w-[850px] xl:max-w-[1000px] mx-auto mt-10">
+        <Label Text="{Binding Title, Source={x:Reference Root}}" FontSize="20" FontAttributes="Bold"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+        <CollectionView x:Name="ProductsCarousel" ItemsSource="{Binding Items, Source={x:Reference Root}}" HeightRequest="380">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="12" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <utility:ProductCard WidthRequest="{Binding Source={x:Reference Root}, Path=ItemWidth}"
+                                         Product="{Binding .}"
+                                         UserRole="{Binding Source={x:Reference Root}, Path=UserRole}" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </VerticalStackLayout>
+</ContentView>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.ClientApp.Pages.CountPage"
+             Title="Stock count"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/count" IsFullBleedContent="True">
+        <app:RouteScrollView>
+            <VerticalStackLayout x:Name="Workspace" Padding="0" Spacing="{StaticResource TWSpacing3}"
+                                 HorizontalOptions="Center"
+                                 ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-6 md:px-8 md:py-8" />
+        </app:RouteScrollView>
+    </app:RouteLayout>
+</app:RoutedView>

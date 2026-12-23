@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.Components.Utility.Navbar"
+             x:Name="Root">
+    <Border Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+            StrokeThickness="0,0,0,1"
+            Padding="0"
+            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+        <VerticalStackLayout x:Name="HeaderStack" Spacing="0" Padding="0">
+            <Grid x:Name="HeaderGrid" RowDefinitions="Auto,Auto"
+                  Padding="0"
+                  ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
+                  ColumnSpacing="{StaticResource TWSpacing3}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
+                    <ContentView Content="{Binding BrandContent, Source={x:Reference Root}}"
+                                 VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <ContentView x:Name="SearchPresenter" Grid.Row="0" Grid.Column="1"
+                             Content="{Binding SearchContent, Source={x:Reference Root}}"
+                             IsVisible="{Binding IsSearchVisible, Source={x:Reference Root}}"
+                             MaximumWidthRequest="{StaticResource TWMaxWidthSearch}" MinimumWidthRequest="0"
+                             HorizontalOptions="Fill" VerticalOptions="Center" />
+
+                <!-- Desktop navigation -->
+                <ContentView Grid.Column="2"
+                             Content="{Binding NavigationContent, Source={x:Reference Root}}"
+                             IsVisible="{Binding IsDesktop, Source={x:Reference Root}}"
+                             HorizontalOptions="End"
+                             VerticalOptions="Center" />
+
+                <!-- Column 2: Actions Content (Cart, etc.) -->
+                <HorizontalStackLayout Grid.Column="3" Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
+                    <ContentView Content="{Binding ActionsContent, Source={x:Reference Root}}"
+                                 VerticalOptions="Center" />
+                    <ContentView Content="{Binding SideNavigation, Source={x:Reference Root}}"
+                                 IsVisible="{Binding IsCompact, Source={x:Reference Root}}"
+                                 VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Grid>
+
+            <ContentView Content="{Binding BannerContent, Source={x:Reference Root}}" />
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

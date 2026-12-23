@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.Components.Utility.ConcernGrid"
+             x:Name="Root">
+    <VerticalStackLayout Spacing="{StaticResource TWSpacing2_5}" Padding="{StaticResource TWSpacing4}"
+                         ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-12 md:py-16">
+        <Label Text="Shop by Health Concern" FontSize="{StaticResource TWText2Xl}" FontAttributes="Bold" HorizontalTextAlignment="Center"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+        <Label Text="Find exactly what you need for your specific wellness goals" HorizontalTextAlignment="Center"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+        <ui:TailwindFlexLayout Direction="Row"
+                    Wrap="Wrap"
+                    Justify="Center"
+                    Gap="{StaticResource TWSpacing4}"
+                    ui:TailwindStyle.Classes="flex-row flex-wrap justify-center gap-4"
+                    BindableLayout.ItemsSource="{Binding Concerns, Source={x:Reference Root}}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate>
+                    <Border WidthRequest="{Binding Source={x:Reference Root}, Path=CardWidth}"
+                            MaximumWidthRequest="300"
+                            HeightRequest="112"
+                            Margin="0"
+                            Padding="{StaticResource TWSpacing3}"
+                            HorizontalOptions="Center"
+                            Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                            StrokeShape="RoundRectangle 14"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing2}" HorizontalOptions="Fill" VerticalOptions="Center">
+                            <Border WidthRequest="48" HeightRequest="48" HorizontalOptions="Center" Padding="12"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                                    BackgroundColor="{Binding IconBackground}">
+                                <Image Source="{Binding IconSource}" WidthRequest="26" HeightRequest="26" Aspect="AspectFit" />
+                            </Border>
+                            <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                        </VerticalStackLayout>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=SelectCommand}"
+                                                  CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+                    </Border>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </ui:TailwindFlexLayout>
+    </VerticalStackLayout>
+</ContentView>
+

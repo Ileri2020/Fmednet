@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.ClientApp.Pages.SettingsPage"
+             x:Name="SettingsRoot"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/settings">
+        <app:RouteScrollView>
+            <VerticalStackLayout Padding="{StaticResource TWPadding4}" Spacing="{StaticResource TWSpacing4}"
+                                 HorizontalOptions="Center" MaximumWidthRequest="760">
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing1}">
+                    <Label Text="Settings" FontSize="{StaticResource TWText3Xl}" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label Text="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='Personalize how {0} looks and remembers your session.'}"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </VerticalStackLayout>
+
+                <ui:Card CardPadding="{StaticResource TWPadding4}">
+                    <ui:Card.BodyContent>
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                            <Label Text="Appearance" FontSize="{StaticResource TWTextLg}" FontAttributes="Bold" />
+                            <Label Text="Default theme" />
+                            <Picker Title="Choose a theme"
+                                    ItemsSource="{Binding ThemeOptions, Source={x:Reference SettingsRoot}}"
+                                    SelectedItem="{Binding SelectedTheme, Source={x:Reference SettingsRoot}, Mode=TwoWay}" />
+                            <Label Text="Default font" />
+                            <Picker Title="Choose a font"
+                                    ItemsSource="{Binding FontFamilyOptions, Source={x:Reference SettingsRoot}}"
+                                    SelectedItem="{Binding SelectedFontFamily, Source={x:Reference SettingsRoot}, Mode=TwoWay}" />
+                            <Label Text="Store card layout" FontAttributes="Bold" />
+                            <Picker Title="Choose a product card layout"
+                                    ItemsSource="{Binding StoreCardLayoutOptions, Source={x:Reference SettingsRoot}}"
+                                    SelectedItem="{Binding StoreCardLayout, Source={x:Reference SettingsRoot}, Mode=TwoWay}" />
+                            <Label Text="On narrow screens, Vertical uses a two-column grid; Horizontal uses a one-column list."
+                                   FontSize="{StaticResource TWTextXs}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="Default text size" FontAttributes="Bold" />
+                                <Label Grid.Column="1" Text="{Binding DefaultTextSizeText, Source={x:Reference SettingsRoot}}" />
+                            </Grid>
+                            <Slider Minimum="12" Maximum="24" Value="{Binding DefaultTextSize, Source={x:Reference SettingsRoot}, Mode=TwoWay}" />
+                            <Label Text="Text size choices with an explicit size, such as small or large, are unchanged."
+                                   FontSize="{StaticResource TWTextXs}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        </VerticalStackLayout>
+                    </ui:Card.BodyContent>
+                </ui:Card>
+
+                <ui:Card CardPadding="{StaticResource TWPadding4}">
+                    <ui:Card.BodyContent>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing3}">
+                            <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}">
+                                <Label Text="Remember my login" FontSize="{StaticResource TWTextLg}" FontAttributes="Bold" />
+                                <Label Text="Keep the secure sign-in session on this device so you do not have to log in repeatedly."
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" IsToggled="{Binding RememberLastLogin, Source={x:Reference SettingsRoot}, Mode=TwoWay}"
+                                    VerticalOptions="Center" />
+                        </Grid>
+                    </ui:Card.BodyContent>
+                </ui:Card>
+
+                <Label Text="{Binding StatusMessage, Source={x:Reference SettingsRoot}}"
+                       IsVisible="{Binding HasStatus, Source={x:Reference SettingsRoot}}"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                <Label Text="Settings save automatically on this device."
+                       FontSize="{StaticResource TWTextXs}"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </VerticalStackLayout>
+        </app:RouteScrollView>
+    </app:RouteLayout>
+</app:RoutedView>

@@ -1,0 +1,102 @@
+using System.Net.Http;
+using System.Text.Json;
+using EEE.Components.Utility;
+
+namespace EEE.ClientApp.Pages;
+
+public partial class PharmacistPage : RoutedView
+{
+    private bool _isLoadingIdentity = true;
+    private string _identityError = string.Empty;
+
+    public PharmacistPage()
+    {
+        InitializeComponent();
+        BindingContext = this;
+        PharmacistLogin.SignUpHostCommand = new Command(async () => await PageLayout.NavigateToAsync("/signup"));
+        PharmacistLogin.LoginSucceeded += (_, user) => SetCurrentUser(user);
+        PharmacistLogin.RequestFailed += async (_, exception) =>
+            await DisplayAlertAsync("Sign in failed", exception.Message, "OK");
+        PharmacistChat.RequestFailed += async (_, exception) =>
+            await DisplayAlertAsync("Chat unavailable", exception.Message, "OK");
+        Loaded += async (_, _) => await LoadIdentityAsync();
+    }
+
+    public bool IsLoadingIdentity
+    {
+        get => _isLoadingIdentity;
+        private set
+        {
+            if (_isLoadingIdentity == value)
+                return;
+            _isLoadingIdentity = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsIdentityLoaded));
+        }
+    }
+    public bool IsIdentityLoaded => !IsLoadingIdentity;
+    public string IdentityError
+    {
+        get => _identityError;
+        private set
+        {
+            if (_identityError == value)
+                return;
+            _identityError = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasIdentityError));
+        }
+    }
+    public bool HasIdentityError => !string.IsNullOrWhiteSpace(IdentityError);
+
+    private async Task LoadIdentityAsync()
+    {
+        IsLoadingIdentity = true;
+        IdentityError = string.Empty;
+        try
+        {
+            var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
+            SetCurrentUser(user);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Pharmacist session request failed: {exception}");
+            IdentityError = "We couldn't check your account. Sign in or try again.";
+            SetCurrentUser(null);
+        }
+        finally
+        {
+            IsLoadingIdentity = false;
+        }
+    }
+
+    private void SetCurrentUser(CommerceChatUser? user)
+    {
+        var signedIn = user is not null && !string.IsNullOrWhiteSpace(user.Id) && user.Id != "nil";
+        CommerceSessionState.CurrentUser = signedIn ? user : null;
+        SignInPanel.IsVisible = !signedIn;
+        ChatPanel.IsVisible = signedIn;
+        PharmacistChat.CurrentUserRole = signedIn ? user!.Role : "customer";
+        PharmacistChat.CurrentUserName = signedIn ? user!.Name : string.Empty;
+        PharmacistChat.CurrentUserId = signedIn ? user!.Id : string.Empty;
+        if (signedIn)
+            IdentityError = string.Empty;
+    }
+
+    private async Task OpenWhatsAppAsync()
+    {
+        var message = Uri.EscapeDataString($"Hello {AppEnvironment.Name}, I would like to speak with a pharmacist.");
+        var uri = new Uri($"{AppEnvironment.WhatsAppUrl}?text={message}");
+        try
+        {
+            await Launcher.Default.OpenAsync(uri);
+        }
+        catch (Exception exception) when (exception is FeatureNotSupportedException or UriFormatException or InvalidOperationException)
+        {
+            await DisplayAlertAsync("Link unavailable", exception.Message, "OK");
+        }
+    }
+
+    private async void OnOpenWhatsApp(object? sender, TappedEventArgs args) =>
+        await OpenWhatsAppAsync();
+}

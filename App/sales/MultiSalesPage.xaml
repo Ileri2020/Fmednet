@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.ClientApp.Pages.MultiSalesPage"
+             x:Name="SalesRoot"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/multisales" IsFullBleedContent="True">
+        <Grid>
+            <app:RouteScrollView>
+                <VerticalStackLayout Padding="0" Spacing="{StaticResource TWSpacing3}"
+                                     HorizontalOptions="Center"
+                                     ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-6 md:px-8 md:py-8" >
+                    <Label x:Name="WorkspaceTitle" FontSize="28" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label x:Name="WorkspaceSubtitle"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    <ContentView x:Name="WorkspaceNavigation" />
+                    <ActivityIndicator x:Name="AccessLoading" IsVisible="False" IsRunning="False" HorizontalOptions="Start" />
+                    <VerticalStackLayout x:Name="Workspace" Spacing="{StaticResource TWSpacing3}" />
+                </VerticalStackLayout>
+            </app:RouteScrollView>
+            <ui:Dialog x:Name="ReceiptDialog" Title="Sales saved — print receipt?">
+                <ui:Dialog.BodyContent>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Review the receipt. Print opens the device's system print picker; select a connected physical printer."
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <WebView x:Name="ReceiptPreview" HeightRequest="440" />
+                        <Label x:Name="ReceiptPrintStatus" IsVisible="False"
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                    </VerticalStackLayout>
+                </ui:Dialog.BodyContent>
+                <ui:Dialog.FooterContent>
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                        <Button Text="Done" Style="{StaticResource ThemeButtonOutline}" Clicked="OnReceiptDoneClicked" />
+                        <Button x:Name="ReceiptPrintButton" Text="Print receipt" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnPrintReceiptClicked" />
+                    </HorizontalStackLayout>
+                </ui:Dialog.FooterContent>
+            </ui:Dialog>
+        </Grid>
+    </app:RouteLayout>
+</app:RoutedView>

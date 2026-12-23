@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Forms.FeaturedProductsForm"
+             x:Name="Root">
+    <ui:Dialog Title="Manage Home Sections"
+               IsOpen="{Binding IsOpen, Source={x:Reference Root}, Mode=TwoWay}">
+        <ui:Dialog.BodyContent>
+            <VerticalStackLayout Spacing="8"
+                                 ui:TailwindStyle.Classes="p-4 bg-card rounded-lg shadow-sm">
+                <Label Text="Select products for the home page featured section (maximum 16)." />
+                <Label Text="{Binding CommonMedications.StatusMessage, Source={x:Reference Root}}"
+                       IsVisible="{Binding CommonMedications.HasStatus, Source={x:Reference Root}}"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                <CollectionView ItemsSource="{Binding CommonMedications.ManageProducts, Source={x:Reference Root}}"
+                                HeightRequest="460">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Padding="4">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding PriceText}" FontSize="12" />
+                                </VerticalStackLayout>
+                                <ui:Button Grid.Column="1" Text="{Binding FeaturedButtonText}" Variant="Outline"
+                                           Command="{Binding Source={x:Reference Root}, Path=CommonMedications.ToggleFeaturedCommand}"
+                                           CommandParameter="{Binding Product}" />
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+        </ui:Dialog.BodyContent>
+    </ui:Dialog>
+</ContentView>

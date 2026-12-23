@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                xmlns:app="clr-namespace:EEE.ClientApp"
+                xmlns:ui="clr-namespace:EEE.Components.UI"
+                x:Class="EEE.ClientApp.Pages.SalesPage"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/sales" IsFullBleedContent="True">
+        <Grid>
+            <app:RouteScrollView VerticalScrollBarVisibility="Always"
+                                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}">
+                <VerticalStackLayout Padding="0" Spacing="{StaticResource TWSpacing3}"
+                                     HorizontalOptions="Center"
+                                     ui:TailwindStyle.Classes="w-full max-w-5xl mx-auto px-4 py-6 md:px-8 md:py-8">
+                    <Label x:Name="WorkspaceTitle" FontSize="28" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label x:Name="WorkspaceSubtitle"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    <ActivityIndicator x:Name="AccessLoading" IsVisible="False" IsRunning="False" HorizontalOptions="Start" />
+                    <VerticalStackLayout x:Name="Workspace" Spacing="{StaticResource TWSpacing3}" />
+                </VerticalStackLayout>
+            </app:RouteScrollView>
+
+            <ui:Dialog x:Name="BarcodeDialog" Title="Scan product barcode">
+                <ui:Dialog.BodyContent>
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Connect a USB or Bluetooth scanner in keyboard mode, focus this field, then scan. Most scanners submit the code when they press Enter."
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <Entry x:Name="BarcodeInput" Placeholder="Scan or enter barcode" ReturnType="Go"
+                               Completed="OnBarcodeCompleted"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
+                               PlaceholderColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}"
+                               BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}" />
+                        <Label x:Name="BarcodeStatus" IsVisible="False" FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                    </VerticalStackLayout>
+                </ui:Dialog.BodyContent>
+                <ui:Dialog.FooterContent>
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                        <Button Text="Cancel" Style="{StaticResource ThemeButtonOutline}" Clicked="OnBarcodeCancelClicked" />
+                        <Button Text="Find product" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnBarcodeFindClicked" />
+                    </HorizontalStackLayout>
+                </ui:Dialog.FooterContent>
+            </ui:Dialog>
+
+            <ui:Dialog x:Name="HistoryDialog" Title="View saved sales">
+                <ui:Dialog.BodyContent>
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Choose a date or a date range."
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <Label Text="Single date" FontAttributes="Bold" />
+                        <DatePicker x:Name="HistoryDate" />
+                        <Label Text="Range from" FontAttributes="Bold" />
+                        <DatePicker x:Name="HistoryFromDate" />
+                        <Label Text="Range to" FontAttributes="Bold" />
+                        <DatePicker x:Name="HistoryToDate" />
+                    </VerticalStackLayout>
+                </ui:Dialog.BodyContent>
+                <ui:Dialog.FooterContent>
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                        <Button Text="All sales" Style="{StaticResource ThemeButtonOutline}" Clicked="OnHistoryAllClicked" />
+                        <Button Text="Apply dates" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnHistoryApplyClicked" />
+                    </HorizontalStackLayout>
+                </ui:Dialog.FooterContent>
+            </ui:Dialog>
+
+            <ui:Dialog x:Name="ReceiptDialog" Title="Sales saved — print receipt?">
+                <ui:Dialog.BodyContent>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Review the receipt. Print opens the device's system print picker; select a connected physical printer."
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <WebView x:Name="ReceiptPreview" HeightRequest="440" />
+                        <Label x:Name="ReceiptPrintStatus" IsVisible="False"
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                    </VerticalStackLayout>
+                </ui:Dialog.BodyContent>
+                <ui:Dialog.FooterContent>
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                        <Button Text="Done" Style="{StaticResource ThemeButtonOutline}" Clicked="OnReceiptDoneClicked" />
+                        <Button x:Name="ReceiptPrintButton" Text="Print receipt" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnPrintReceiptClicked" />
+                    </HorizontalStackLayout>
+                </ui:Dialog.FooterContent>
+            </ui:Dialog>
+        </Grid>
+    </app:RouteLayout>
+</app:RoutedView>

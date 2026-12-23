@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<utility:DeferredContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.FeaturedIngredients"
+             x:Name="Root">
+    <VerticalStackLayout Padding="0,48" Spacing="{StaticResource TWSpacing3}"
+                         ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto py-12 md:py-16">
+        <Grid ColumnDefinitions="*" Padding="16,0" ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto">
+            <VerticalStackLayout Spacing="2">
+                <Label Text="Shop by Ingredient" FontSize="26" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Label Text="Explore ingredients found in our products."
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </VerticalStackLayout>
+        </Grid>
+        <Grid IsVisible="{Binding IsLoading, Source={x:Reference Root}}" ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing3}"
+              HeightRequest="200" ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto">
+            <ui:SkeletonPlaceholder HeightRequest="200" IsActive="{Binding IsLoading, Source={x:Reference Root}}" />
+            <ui:SkeletonPlaceholder Grid.Column="1" HeightRequest="200" IsActive="{Binding IsLoading, Source={x:Reference Root}}" />
+        </Grid>
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <Label Text="No featured ingredients are available yet."
+               IsVisible="{Binding ShowEmptyState, Source={x:Reference Root}}"
+               HorizontalOptions="Center"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+        <ui:AutoPlayCarousel x:Name="IngredientsCarousel" ItemsSource="{Binding Ingredients, Source={x:Reference Root}}"
+                             IsVisible="{Binding HasIngredients, Source={x:Reference Root}}"
+                             HeightRequest="200"
+                             ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
+                             SmallColumns="3" MediumColumns="4" LargeColumns="6" ExtraLargeColumns="6" TwoXlColumns="6"
+                             AutoPlayIntervalSeconds="3.5"
+                             HorizontalScrollBarVisibility="Never">
+            <ui:AutoPlayCarousel.ItemsLayout>
+                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="10" />
+            </ui:AutoPlayCarousel.ItemsLayout>
+            <ui:AutoPlayCarousel.ItemTemplate>
+                <DataTemplate>
+                        <Border WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference IngredientsCarousel}}" MaximumWidthRequest="320" MaximumHeightRequest="190"
+                                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                StrokeShape="RoundRectangle 14">
+                            <VerticalStackLayout Spacing="4">
+                                <ui:ResponsiveImage Source="{Binding ImageUrl}" Aspect="AspectFit" AspectRatio="1" MaximumImageHeight="110" />
+                                <VerticalStackLayout Padding="8" Spacing="2">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="TailTruncation"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                    <Label Text="{Binding CountText}" FontSize="12" HorizontalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=SelectCommand}"
+                                                      CommandParameter="{Binding Ingredient}" />
+                            </Border.GestureRecognizers>
+                        </Border>
+                </DataTemplate>
+            </ui:AutoPlayCarousel.ItemTemplate>
+        </ui:AutoPlayCarousel>
+    </VerticalStackLayout>
+</utility:DeferredContentView>

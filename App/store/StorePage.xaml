@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.ClientApp.Pages.StorePage"
+             x:Name="StoreRoot"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/store">
+        <Grid ui:TailwindStyle.Classes="w-full p-2 md:p-4">
+            <utility:Stocks x:Name="StoreProducts"
+                            MaximumWidthRequest="1280"
+                            HorizontalOptions="Center"
+                            ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
+                            UserRole="visitor"
+                            IsAdmin="False">
+                <utility:Stocks.HeaderContent>
+                    <VerticalStackLayout Padding="{StaticResource TWPadding2}" Spacing="{StaticResource TWSpacing3_5}" HorizontalOptions="FillAndExpand" MaximumWidthRequest="1280">
+                        <Border Padding="10" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
+                        <ui:TailwindGrid Gap="{StaticResource TWSpacing3}"
+                                         ui:TailwindStyle.Classes="grid-cols-1 md:grid-cols-2 gap-3">
+                            <Border Padding="{StaticResource TWPadding3_5}"
+                                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing2_5}">
+                                    <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}">
+                                        <Label Text="Need help?" FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
+                                               ui:ResponsiveTypography.MediumFontSize="{StaticResource TWTextBase}"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                        <Label Text="Our pharmacists are ready to consult." FontSize="{StaticResource TWTextXs}"
+                                               FontAttributes="Bold"
+                                               ui:ResponsiveTypography.MediumFontSize="{StaticResource TWTextSm}"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    </VerticalStackLayout>
+                                    <ui:Button Grid.Column="1" Text="TALK NOW"
+                                               NativeStyle="{StaticResource ThemeButtonAccent}"
+                                               FontAttributes="Bold"
+                                               Command="{Binding ContactCommand, Source={x:Reference StoreRoot}}" />
+                                </Grid>
+                            </Border>
+                            <Border Grid.Column="1" Padding="{StaticResource TWPadding3_5}"
+                                    Stroke="{AppThemeBinding Light={StaticResource ThemeWarningBorderLight}, Dark={StaticResource ThemeWarningBorderDark}}"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeWarningSurfaceLight}, Dark={StaticResource ThemeWarningSurfaceDark}}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing2_5}">
+                                    <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}">
+                                        <Label Text="Scarce medicine?" FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
+                                               ui:ResponsiveTypography.MediumFontSize="{StaticResource TWTextBase}"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                        <Label Text="Order special formulations or hard-to-find drugs." FontSize="{StaticResource TWTextXs}"
+                                               FontAttributes="Bold"
+                                               ui:ResponsiveTypography.MediumFontSize="{StaticResource TWTextSm}"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    </VerticalStackLayout>
+                                    <ui:Button Grid.Column="1" Text="ORDER SPECIAL" Variant="Outline"
+                                               FontAttributes="Bold"
+                                               Command="{Binding OpenSpecialOrderCommand, Source={x:Reference StoreRoot}}" />
+                                </Grid>
+                            </Border>
+                        </ui:TailwindGrid>
+                        </Border>
+
+                        <Grid HorizontalOptions="Center" ui:TailwindStyle.Classes="w-full max-w-2xl mx-auto">
+                            <utility:GlobalSearch x:Name="StoreSearch"
+                                                  ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
+                                                  UserRole="visitor"
+                                                  ShowFilters="False"
+                                                  HorizontalOptions="Fill"
+                                                  Placeholder="Search products, brands or ingredients..." />
+                        </Grid>
+                    </VerticalStackLayout>
+                </utility:Stocks.HeaderContent>
+            </utility:Stocks>
+            <utility:SpecialOrderForm x:Name="SpecialOrderForm"
+                                      ShowTrigger="False"
+                                      ZIndex="110" />
+            <Button ImageSource="{Binding StoreCardLayoutIcon, Source={x:Reference StoreRoot}}"
+                    WidthRequest="52"
+                    HeightRequest="52"
+                    Padding="14"
+                    ContentLayout="Center,0"
+                    CornerRadius="6"
+                    HorizontalOptions="End"
+                    VerticalOptions="End"
+                    Margin="20"
+                    ZIndex="100"
+                    IsVisible="{Binding IsCompactLayout, Source={x:Reference StoreRoot}}"
+                    SemanticProperties.Description="{Binding StoreCardLayoutActionText, Source={x:Reference StoreRoot}}"
+                    Style="{StaticResource ThemeButtonPrimary}"
+                    Command="{Binding ToggleStoreCardLayoutCommand, Source={x:Reference StoreRoot}}" />
+        </Grid>
+    </app:RouteLayout>
+</app:RoutedView>

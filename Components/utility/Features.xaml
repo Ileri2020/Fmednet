@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.Components.Utility.Features">
+    <VerticalStackLayout Padding="{StaticResource TWSpacing4}" Spacing="{StaticResource TWSpacing3}"
+                         ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-12 md:py-16">
+        <Label Text="Why Choose Us" FontSize="{StaticResource TWText2Xl}" FontAttributes="Bold"
+               HorizontalTextAlignment="Center"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+        <Label Text="We offer the best shopping experience with premium features"
+               HorizontalTextAlignment="Center" FontSize="{StaticResource TWTextLg}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+        <ui:TailwindGrid Columns="1" MediumColumns="2" LargeColumns="4" Gap="{StaticResource TWSpacing4}"
+                         ui:TailwindStyle.Classes="grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+            <ui:Card MaximumWidthRequest="320" CardPadding="20" Variant="Elevated" Classes="w-full max-w-xs mx-auto rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                <ui:Card.HeaderContent>
+                    <VerticalStackLayout Spacing="8">
+                        <Border WidthRequest="48" HeightRequest="48" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
+                            <Label Text="🚚" FontSize="24" HorizontalTextAlignment="Center" />
+                        </Border>
+                        <Label Text="Free Shipping" FontSize="18" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    </VerticalStackLayout>
+                </ui:Card.HeaderContent>
+                <ui:Card.BodyContent>
+                    <Label Text="Free shipping on all orders over $50. Fast and reliable delivery to your doorstep."
+                           FontSize="16" TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </ui:Card.BodyContent>
+            </ui:Card>
+            <ui:Card MaximumWidthRequest="320" CardPadding="20" Variant="Elevated" Classes="w-full max-w-xs mx-auto rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                <ui:Card.HeaderContent>
+                    <VerticalStackLayout Spacing="8">
+                        <Border WidthRequest="48" HeightRequest="48" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
+                            <Label Text="🛍" FontSize="24" HorizontalTextAlignment="Center" />
+                        </Border>
+                        <Label Text="Secure Checkout" FontSize="18" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    </VerticalStackLayout>
+                </ui:Card.HeaderContent>
+                <ui:Card.BodyContent>
+                    <Label Text="Your payment information is always safe and secure with industry-leading encryption."
+                           FontSize="16" TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </ui:Card.BodyContent>
+            </ui:Card>
+            <ui:Card MaximumWidthRequest="320" CardPadding="20" Variant="Elevated" Classes="w-full max-w-xs mx-auto rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                <ui:Card.HeaderContent>
+                    <VerticalStackLayout Spacing="8">
+                        <Border WidthRequest="48" HeightRequest="48" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
+                            <Label Text="◷" FontSize="24" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                        </Border>
+                        <Label Text="24/7 Support" FontSize="18" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    </VerticalStackLayout>
+                </ui:Card.HeaderContent>
+                <ui:Card.BodyContent>
+                    <Label Text="Our customer support team is always available to help with any questions or concerns."
+                           FontSize="16" TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </ui:Card.BodyContent>
+            </ui:Card>
+            <ui:Card MaximumWidthRequest="320" CardPadding="20" Variant="Elevated" Classes="w-full max-w-xs mx-auto rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                <ui:Card.HeaderContent>
+                    <VerticalStackLayout Spacing="8">
+                        <Border WidthRequest="48" HeightRequest="48" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
+                            <Label Text="★" FontSize="26" HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                        </Border>
+                        <Label Text="Quality Guarantee" FontSize="18" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    </VerticalStackLayout>
+                </ui:Card.HeaderContent>
+                <ui:Card.BodyContent>
+                    <Label Text="We stand behind the quality of every product we sell with a 30-day money-back guarantee."
+                           FontSize="16" TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </ui:Card.BodyContent>
+            </ui:Card>
+        </ui:TailwindGrid>
+    </VerticalStackLayout>
+</ContentView>
+

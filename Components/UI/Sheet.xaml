@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.UI.Sheet"
+             x:Name="Root"
+             IsVisible="False"
+             InputTransparent="True">
+    <Grid ZIndex="100">
+        <BoxView x:Name="SheetBackdrop" BackgroundColor="Black" Opacity="0" />
+        <Button Text="" BackgroundColor="{StaticResource ThemeTransparent}" Clicked="OnBackdropClicked" />
+        <Border x:Name="SheetPanel"
+                Padding="24"
+                Stroke="Transparent"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 16"
+                Shadow="{StaticResource TWShadowLg}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Label Text="{Binding Title, Source={x:Reference Root}}"
+                           FontSize="20"
+                           FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Button Grid.Column="1" Text="×" Padding="8,2" MinimumWidthRequest="40" Clicked="OnCloseClicked" />
+                </Grid>
+                <ContentView Grid.Row="1" Content="{Binding BodyContent, Source={x:Reference Root}}" />
+                <ContentView Grid.Row="2" Content="{Binding FooterContent, Source={x:Reference Root}}" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentView>

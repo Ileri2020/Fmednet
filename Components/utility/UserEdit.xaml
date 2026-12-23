@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.UserEdit"
+             x:Name="Root"
+             x:DataType="utility:UserEdit">
+    <VerticalStackLayout Spacing="8" BindingContext="{x:Reference Root}">
+        <ui:Button Text="Edit Profile" Command="{Binding OpenCommand}" />
+        <ui:Drawer IsOpen="{Binding IsOpen, Mode=TwoWay}"
+                   Title="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='Edit Profile — {0}'}" DrawerWidth="480">
+            <ui:Drawer.BodyContent>
+                <ScrollView HeightRequest="650">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Personal Information" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <ui:Label Text="Full Name" />
+                        <ui:Input Placeholder="Full name" Text="{Binding Name, Mode=TwoWay}" />
+                        <ui:Label Text="Email Address" />
+                        <ui:Input Placeholder="Email" Keyboard="Email" Text="{Binding Email, Mode=TwoWay}" />
+                        <ui:Label Text="Phone / Contact" />
+                        <ui:Input Placeholder="Phone number" Text="{Binding Contact, Mode=TwoWay}" />
+                        <ui:Input Placeholder="Avatar image URL" Text="{Binding AvatarUrl, Mode=TwoWay}" />
+                        <VerticalStackLayout Spacing="8" IsVisible="{Binding IsProfessional}">
+                            <Label Text="Professional Verification" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                            <ui:Select Title="Professional type"
+                                       ItemsSource="{Binding ProfessionalTypes}"
+                                       SelectedItem="{Binding ProfessionalType, Mode=TwoWay}" />
+                            <ui:Input Placeholder="Registration number" Text="{Binding RegNumber, Mode=TwoWay}" />
+                            <ui:Input Placeholder="Practice license image URL" Text="{Binding LicenseImage, Mode=TwoWay}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="8" IsVisible="{Binding IsWholesaler}">
+                            <Label Text="Facility Verification" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                            <ui:Input Placeholder="Facility name" Text="{Binding FacilityName, Mode=TwoWay}" />
+                            <ui:Input Placeholder="Facility address" Text="{Binding FacilityAddress, Mode=TwoWay}" />
+                            <ui:Input Placeholder="Facility registration number" Text="{Binding FacilityRegNumber, Mode=TwoWay}" />
+                        </VerticalStackLayout>
+                        <Label Text="Shipping Address" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <ui:Input Placeholder="Street address" Text="{Binding Address, Mode=TwoWay}" />
+                        <ui:ResponsiveGrid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <ui:Input Placeholder="City" Text="{Binding City, Mode=TwoWay}" />
+                            <ui:Input Grid.Column="1" Placeholder="State" Text="{Binding State, Mode=TwoWay}" />
+                        </ui:ResponsiveGrid>
+                        <ui:ResponsiveGrid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <ui:Input Placeholder="Country" Text="{Binding Country, Mode=TwoWay}" />
+                            <ui:Input Grid.Column="1" Placeholder="ZIP code" Text="{Binding Zip, Mode=TwoWay}" />
+                        </ui:ResponsiveGrid>
+                        <ui:Input Placeholder="Phone" Text="{Binding AddressPhone, Mode=TwoWay}" />
+                        <Label Text="{Binding StatusMessage}" IsVisible="{Binding HasStatus}"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                        <HorizontalStackLayout Spacing="8">
+                            <ui:Button Text="Cancel" Variant="Outline" Command="{Binding CloseCommand}" />
+                            <ui:Button Text="{Binding SaveText}"
+                                       Command="{Binding SaveCommand}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </ui:Drawer.BodyContent>
+        </ui:Drawer>
+        <Label Text="{Binding StatusMessage}" IsVisible="{Binding HasStatus}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+    </VerticalStackLayout>
+</ContentView>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.Posts"
+             x:Name="Root">
+    <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing2}">
+            <ui:Input Placeholder="Category (or All)" Text="{Binding Category, Source={x:Reference Root}, Mode=TwoWay}" />
+            <ui:Button Grid.Column="1" Text="{Binding SortText, Source={x:Reference Root}}" Variant="Outline" FontAttributes="Bold"
+                       Command="{Binding ToggleSortCommand, Source={x:Reference Root}}" />
+        </Grid>
+        <ui:TailwindFlexLayout Direction="Row" Wrap="Wrap" Gap="{StaticResource TWSpacing1_5}">
+            <ui:Button Text="Video" Variant="{Binding VideoVariant, Source={x:Reference Root}}" FontAttributes="Bold" Command="{Binding ToggleTypeCommand, Source={x:Reference Root}}" CommandParameter="video" />
+            <ui:Button Text="Audio" Variant="{Binding AudioVariant, Source={x:Reference Root}}" FontAttributes="Bold" Command="{Binding ToggleTypeCommand, Source={x:Reference Root}}" CommandParameter="audio" />
+            <ui:Button Text="Image" Variant="{Binding ImageVariant, Source={x:Reference Root}}" FontAttributes="Bold" Command="{Binding ToggleTypeCommand, Source={x:Reference Root}}" CommandParameter="image" />
+            <ui:Button Text="Refresh" Variant="Ghost" Command="{Binding RefreshCommand, Source={x:Reference Root}}" />
+        </ui:TailwindFlexLayout>
+        <VerticalStackLayout Spacing="{StaticResource TWSpacing3}"
+                             IsVisible="{Binding IsLoading, Source={x:Reference Root}}">
+            <Border Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="{StaticResource TWPadding4}">
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
+                    <ui:SkeletonPlaceholder HeightRequest="20" WidthRequest="220" />
+                    <ui:SkeletonPlaceholder HeightRequest="14" HorizontalOptions="Fill" />
+                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="280" />
+                    <ui:SkeletonPlaceholder HeightRequest="180" HorizontalOptions="Fill" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="{StaticResource TWPadding4}">
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
+                    <ui:SkeletonPlaceholder HeightRequest="20" WidthRequest="180" />
+                    <ui:SkeletonPlaceholder HeightRequest="14" HorizontalOptions="Fill" />
+                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="250" />
+                    <ui:SkeletonPlaceholder HeightRequest="180" HorizontalOptions="Fill" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <Label Text="{Binding EmptyMessage, Source={x:Reference Root}}" IsVisible="{Binding IsEmpty, Source={x:Reference Root}}"
+               HorizontalTextAlignment="Center" Padding="{StaticResource TWPadding5}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+        <CollectionView ItemsSource="{Binding VisiblePosts, Source={x:Reference Root}}" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <utility:Post PostData="{Binding .}"
+                                  ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                                  UserId="{Binding UserId, Source={x:Reference Root}}"
+                                  IsAdmin="{Binding IsAdmin, Source={x:Reference Root}}"
+                                  LikeRequested="OnLikeRequested"
+                                  CommentRequested="OnCommentRequested"
+                                  PostDeleted="OnPostDeleted"
+                                  ActionFailed="OnPostFailed" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </VerticalStackLayout>
+</ContentView>

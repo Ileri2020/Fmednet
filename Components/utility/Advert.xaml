@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.Advert"
+             x:Name="Root">
+    <VerticalStackLayout Spacing="0">
+        <Border StrokeThickness="0" Shadow="{StaticResource TWShadowSm}">
+        <Grid HeightRequest="32"
+              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSuccessDark}, Dark={StaticResource ThemeSuccessLight}}">
+            <CarouselView x:Name="AdvertCarousel"
+                          ItemsSource="{Binding ActiveAdverts, Source={x:Reference Root}}"
+                          Loop="True"
+                          IsVisible="{Binding HasActiveAdverts, Source={x:Reference Root}}"
+                          HeightRequest="32">
+            <CarouselView.ItemTemplate>
+                <DataTemplate>
+                    <Label Text="{Binding Text}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                           FontFamily="Georgia" FontSize="13" FontAttributes="Bold" MaxLines="1" LineBreakMode="TailTruncation"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
+                </DataTemplate>
+            </CarouselView.ItemTemplate>
+            </CarouselView>
+            <Label Text="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='Welcome to {0}!'}"
+                   IsVisible="{Binding HasNoActiveAdverts, Source={x:Reference Root}}"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   FontFamily="Georgia" FontSize="13" FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
+            <ui:Button Text="Edit adverts" Variant="Ghost"
+                       HorizontalOptions="End" HeightRequest="30" Padding="8,0"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
+                       IsVisible="{Binding CanShowEditButton, Source={x:Reference Root}}"
+                       Command="{Binding OpenEditorCommand, Source={x:Reference Root}}" />
+        </Grid>
+        </Border>
+        <VerticalStackLayout IsVisible="{Binding CanShowEditor, Source={x:Reference Root}}" Spacing="10" Padding="12">
+            <Label Text="Advertisement messages" FontSize="20" FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+            <ui:Button Text="Close editor" Variant="Outline" Command="{Binding CloseEditorCommand, Source={x:Reference Root}}" />
+            <ui:Input Placeholder="New advertisement text" Text="{Binding NewText, Source={x:Reference Root}, Mode=TwoWay}" />
+            <ui:Button Text="Add advertisement" Command="{Binding AddCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanModify, Source={x:Reference Root}}" />
+            <ui:Button Text="Refresh" Variant="Outline" Command="{Binding RefreshCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanModify, Source={x:Reference Root}}" />
+            <CollectionView ItemsSource="{Binding Adverts, Source={x:Reference Root}}" HeightRequest="240">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="10" Margin="2"
+                                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                StrokeShape="RoundRectangle 10">
+                            <VerticalStackLayout Spacing="8">
+                                <ui:Input Placeholder="Advertisement text" Text="{Binding Text, Mode=TwoWay}" />
+                                <ui:Input Placeholder="Order" Keyboard="Numeric" Text="{Binding Order, Mode=TwoWay}" />
+                                <ui:ResponsiveGrid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <ui:Button Text="Save" Variant="Outline"
+                                               Command="{Binding Source={x:Reference Root}, Path=SaveCommand}"
+                                               CommandParameter="{Binding .}" />
+                                    <ui:Button Grid.Column="1" Text="Delete" Variant="Destructive"
+                                               Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}"
+                                               CommandParameter="{Binding .}" />
+                                </ui:ResponsiveGrid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+    </VerticalStackLayout>
+</ContentView>

@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.ProductCard"
+             x:Name="Root"
+             ui:TailwindStyle.Classes="w-full max-w-[320px] max-h-[600px]"
+             HorizontalOptions="Fill">
+    <ContentView.Resources>
+        <Style x:Key="ProductAddToCartButtonStyle" TargetType="Button"
+               BasedOn="{StaticResource ThemeButtonPrimary}">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+    </ContentView.Resources>
+    <Grid>
+        <ui:Card x:Name="ProductCardShell" CardPadding="0" CornerRadius="8"
+                 Classes="{Binding CardClasses, Source={x:Reference Root}}">
+            <ui:Card.BodyContent>
+                <Grid>
+                    <VerticalStackLayout IsVisible="{Binding IsVerticalLayout, Source={x:Reference Root}}"
+                                         Spacing="0">
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 8,8,0,0">
+                        <Grid ui:TailwindStyle.Classes="aspect-square">
+                            <Image Source="{Binding ProductImageSource, Source={x:Reference Root}}"
+                                   Aspect="AspectFill" />
+                            <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="56" HeightRequest="56"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   IsVisible="{Binding HasNoProductImage, Source={x:Reference Root}}" />
+                            <Border HorizontalOptions="Start" VerticalOptions="End" Margin="8"
+                                    Padding="8,4" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                                    Opacity="0.94"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                <Label Text="{Binding CategoryName, Source={x:Reference Root}}"
+                                       FontSize="12" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            </Border>
+                            <ui:Button Text="{Binding WishlistButtonText, Source={x:Reference Root}}"
+                                       Variant="Outline" WidthRequest="40" HeightRequest="40" Padding="0"
+                                       HorizontalOptions="End" VerticalOptions="End" Margin="8"
+                                       Command="{Binding WishlistCommand, Source={x:Reference Root}}" />
+                            <ImageButton Source="eye.svg" WidthRequest="40" HeightRequest="40" Padding="11"
+                                         HorizontalOptions="End" VerticalOptions="Start" Margin="8"
+                                         CornerRadius="6"
+                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                                         SemanticProperties.Description="View product details"
+                                         Command="{Binding DetailsCommand, Source={x:Reference Root}}" />
+                            <VerticalStackLayout HorizontalOptions="Start" VerticalOptions="Start"
+                                                 Margin="8" Spacing="4">
+                                <Border IsVisible="{Binding IsPrescription, Source={x:Reference Root}}"
+                                        Padding="6,2" StrokeThickness="0" StrokeShape="RoundRectangle 4"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}">
+                                    <Label Text="Rx Required" FontSize="10" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
+                                </Border>
+                                <Border IsVisible="{Binding IsControlled, Source={x:Reference Root}}"
+                                        Padding="6,2" StrokeThickness="0" StrokeShape="RoundRectangle 4"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeWarningLight}, Dark={StaticResource ThemeWarningDark}}">
+                                    <Label Text="Controlled" FontSize="10" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeForegroundLight}}" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <Grid IsVisible="{Binding IsOutOfStock, Source={x:Reference Root}}"
+                                  BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}">
+                                <Border Padding="10,6" HorizontalOptions="Center" VerticalOptions="Center"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}">
+                                    <Label Text="Out of stock" FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                        </Border>
+                        <VerticalStackLayout Padding="12" Spacing="6">
+                            <Label Text="{Binding Product.Name, Source={x:Reference Root}}" FontSize="16"
+                                   FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                   MaxLines="2" LineBreakMode="TailTruncation"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenProductCommand, Source={x:Reference Root}}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
+                                <Label Text="★★★★★" FontSize="16" CharacterSpacing="-0.5"
+                                       TextColor="#FACC15" />
+                                <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16"
+                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <ui:Button Text="{Binding AddToCartText, Source={x:Reference Root}}" HorizontalOptions="Fill"
+                                       IsEnabled="{Binding IsInStock, Source={x:Reference Root}}"
+                                       NativeStyle="{StaticResource ProductAddToCartButtonStyle}"
+                                       Command="{Binding AddToCartCommand, Source={x:Reference Root}}">
+                                <ui:Button.LeadingContent>
+                                    <Image Source="{Binding AddToCartIcon, Source={x:Reference Root}}"
+                                           WidthRequest="18" HeightRequest="18" />
+                                </ui:Button.LeadingContent>
+                            </ui:Button>
+                            <ui:Button Text="Edit product" Variant="Outline"
+                                       IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
+                                       Command="{Binding EditCommand, Source={x:Reference Root}}" />
+                            <ui:Button Text="Delete" Variant="Destructive"
+                                       IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
+                                       Command="{Binding DeleteCommand, Source={x:Reference Root}}" />
+                            <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
+                                   IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="0"
+                          IsVisible="{Binding IsHorizontalLayout, Source={x:Reference Root}}">
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 8,0,0,8">
+                        <Grid ui:TailwindStyle.Classes="aspect-square">
+                            <Image Source="{Binding ProductImageSource, Source={x:Reference Root}}"
+                                   Aspect="AspectFill" />
+                            <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="56" HeightRequest="56"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   IsVisible="{Binding HasNoProductImage, Source={x:Reference Root}}" />
+                            <Border HorizontalOptions="Start" VerticalOptions="End" Margin="8"
+                                    Padding="8,4" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                                    Opacity="0.94"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                <Label Text="{Binding CategoryName, Source={x:Reference Root}}"
+                                       FontSize="12" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            </Border>
+                            <ui:Button Text="{Binding WishlistButtonText, Source={x:Reference Root}}"
+                                       Variant="Outline" WidthRequest="40" HeightRequest="40" Padding="0"
+                                       HorizontalOptions="End" VerticalOptions="End" Margin="8"
+                                       Command="{Binding WishlistCommand, Source={x:Reference Root}}" />
+                            <ImageButton Source="eye.svg" WidthRequest="40" HeightRequest="40" Padding="11"
+                                         HorizontalOptions="End" VerticalOptions="Start" Margin="8"
+                                         CornerRadius="6"
+                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                                         SemanticProperties.Description="View product details"
+                                         Command="{Binding DetailsCommand, Source={x:Reference Root}}" />
+                            <VerticalStackLayout HorizontalOptions="Start" VerticalOptions="Start"
+                                                 Margin="8" Spacing="4">
+                                <Border IsVisible="{Binding IsPrescription, Source={x:Reference Root}}"
+                                        Padding="6,2" StrokeThickness="0" StrokeShape="RoundRectangle 4"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}">
+                                    <Label Text="Rx Required" FontSize="10" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
+                                </Border>
+                                <Border IsVisible="{Binding IsControlled, Source={x:Reference Root}}"
+                                        Padding="6,2" StrokeThickness="0" StrokeShape="RoundRectangle 4"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeWarningLight}, Dark={StaticResource ThemeWarningDark}}">
+                                    <Label Text="Controlled" FontSize="10" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeForegroundLight}}" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <Grid IsVisible="{Binding IsOutOfStock, Source={x:Reference Root}}"
+                                  BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}">
+                                <Border Padding="10,6" HorizontalOptions="Center" VerticalOptions="Center"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}">
+                                    <Label Text="Out of stock" FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Padding="12" Spacing="6"
+                                             VerticalOptions="Center">
+                            <Label Text="{Binding Product.Name, Source={x:Reference Root}}" FontSize="16"
+                                   FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                   MaxLines="2" LineBreakMode="TailTruncation"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenProductCommand, Source={x:Reference Root}}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
+                                <Label Text="★★★★★" FontSize="16" CharacterSpacing="-0.5"
+                                       TextColor="#FACC15" />
+                                <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16"
+                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <ui:Button Text="{Binding AddToCartText, Source={x:Reference Root}}" HorizontalOptions="Fill"
+                                       IsEnabled="{Binding IsInStock, Source={x:Reference Root}}"
+                                       NativeStyle="{StaticResource ProductAddToCartButtonStyle}"
+                                       Command="{Binding AddToCartCommand, Source={x:Reference Root}}">
+                                <ui:Button.LeadingContent>
+                                    <Image Source="{Binding AddToCartIcon, Source={x:Reference Root}}"
+                                           WidthRequest="18" HeightRequest="18" />
+                                </ui:Button.LeadingContent>
+                            </ui:Button>
+                            <ui:Button Text="Edit product" Variant="Outline"
+                                       IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
+                                       Command="{Binding EditCommand, Source={x:Reference Root}}" />
+                            <ui:Button Text="Delete" Variant="Destructive"
+                                       IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
+                                       Command="{Binding DeleteCommand, Source={x:Reference Root}}" />
+                            <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
+                                   IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Grid>
+            </ui:Card.BodyContent>
+        </ui:Card>
+
+    </Grid>
+</ContentView>

@@ -1,0 +1,617 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.ClientApp.RootLayout"
+             x:Name="Root">
+    <ContentView.Content>
+        <AbsoluteLayout x:Name="AppOverlayHost"
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Fill">
+        <Grid x:Name="PageRoot"
+              AbsoluteLayout.LayoutBounds="0,0,1,1"
+              AbsoluteLayout.LayoutFlags="All"
+              RowDefinitions="Auto,*"
+              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+
+            <!-- Pinned Top Navbar -->
+            <utility:Navbar x:Name="PageNavbar"
+                            Grid.Row="0"
+                            ZIndex="100"
+                            IsCompact="{Binding IsCompactLayout, Source={x:Reference Root}}"
+                            IsSearchVisible="{Binding ShowDesktopHeaderSearch, Source={x:Reference Root}}">
+                <utility:Navbar.SideNavigation>
+                    <Button Text="☰"
+                            FontSize="{StaticResource TWText2Xl}"
+                            WidthRequest="40"
+                            HeightRequest="40"
+                            Padding="0"
+                            CornerRadius="6"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
+                            Command="{Binding OpenDrawerCommand, Source={x:Reference Root}}"
+                            SemanticProperties.Description="Open navigation menu" />
+                </utility:Navbar.SideNavigation>
+
+                <utility:Navbar.BrandContent>
+                    <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
+                        <Border WidthRequest="36" HeightRequest="36" Padding="2" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 10"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                        <Image Source="{x:Static utility:AppEnvironment.LogoAsset}"
+                               WidthRequest="32" HeightRequest="32"
+                               Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <HorizontalStackLayout Spacing="0" VerticalOptions="Center">
+                            <Label Text="{x:Static utility:AppEnvironment.NamePrimary}"
+                                   FontSize="{StaticResource TWTextLg}"
+                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                                   FontAttributes="Bold,Italic" VerticalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                            <Label Text="{x:Static utility:AppEnvironment.NameSecondary}"
+                                   FontSize="{StaticResource TWTextLg}"
+                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                                   FontAttributes="Bold,Italic" VerticalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+                            <Label Text="{x:Static utility:AppEnvironment.NameSuffix}"
+                                   IsVisible="{Binding IsDesktopLayout, Source={x:Reference Root}}"
+                                   FontSize="{StaticResource TWTextLg}"
+                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                                   FontAttributes="Bold,Italic" VerticalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                        </HorizontalStackLayout>
+                    </HorizontalStackLayout>
+                </utility:Navbar.BrandContent>
+
+                <utility:Navbar.NavigationContent>
+                    <utility:Nav x:Name="PageNav" />
+                </utility:Navbar.NavigationContent>
+
+                <utility:Navbar.SearchContent>
+                    <utility:GlobalSearch x:Name="HeaderSearch" ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                                          HorizontalOptions="Fill" MinimumWidthRequest="0"
+                                          UserRole="{Binding CurrentUserRole, Source={x:Reference Root}}"
+                                          Placeholder="Search medicines and health products..."
+                                          ShowLoadingIndicator="False"
+                                          ShowFilters="False" UseOnlineData="True"
+                                          ShowOuterBorder="True" />
+                </utility:Navbar.SearchContent>
+
+                <utility:Navbar.ActionsContent>
+                    <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
+                        <utility:NotificationUI x:Name="PageNotifications" Compact="True"
+                                                ShowCompactButton="False" ShowUnreadBadge="False"
+                                                ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                                                UserId="{Binding CurrentUserId, Source={x:Reference Root}}"
+                                                UserRole="{Binding CurrentUserRole, Source={x:Reference Root}}" />
+                        <Button Text="{Binding ThemeToggleText, Source={x:Reference Root}}"
+                                Command="{Binding ToggleThemeCommand, Source={x:Reference Root}}"
+                                Style="{StaticResource ThemeButtonGhost}"
+                                WidthRequest="38"
+                                HeightRequest="38"
+                                CornerRadius="6"
+                                Padding="0"
+                                FontSize="{StaticResource TWTextBase}"
+                                SemanticProperties.Description="Toggle color theme" />
+                        <Button Text="{Binding DesktopDataModeButtonText, Source={x:Reference Root}}"
+                                Command="{Binding ToggleDesktopDataModeCommand, Source={x:Reference Root}}"
+                                IsVisible="{Binding ShowDesktopDataModeToggle, Source={x:Reference Root}}"
+                                Style="{StaticResource ThemeButtonOutline}"
+                                Padding="8,4"
+                                FontSize="12"
+                                CornerRadius="6"
+                                SemanticProperties.Description="Toggle desktop data mode" />
+                        <Grid WidthRequest="38" HeightRequest="38">
+                            <Button ImageSource="{Binding CartIcon, Source={x:Reference Root}}"
+                                    Style="{StaticResource ThemeButtonOutline}"
+                                    WidthRequest="38" HeightRequest="38" Padding="0"
+                                    SemanticProperties.Description="{Binding CartButtonText, Source={x:Reference Root}}"
+                                    Command="{Binding OpenCartCommand, Source={x:Reference Root}}" />
+                            <Border IsVisible="{Binding HasCartItems, Source={x:Reference Root}}"
+                                    HorizontalOptions="End" VerticalOptions="Start" Margin="0,-4,-4,0"
+                                    Padding="3,0" MinimumWidthRequest="16" HeightRequest="16"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}"
+                                    InputTransparent="True">
+                                <Label Text="{Binding CartCountBadgeText, Source={x:Reference Root}}"
+                                       FontSize="9" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}"
+                                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                            </Border>
+                        </Grid>
+                    </HorizontalStackLayout>
+                </utility:Navbar.ActionsContent>
+
+                <utility:Navbar.BannerContent>
+                    <Grid IsVisible="{Binding ShowAdvertBanner, Source={x:Reference Root}}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{Binding OfflineSyncStatusText, Source={x:Reference Root}}"
+                                   IsVisible="{Binding ShowOfflineSyncStatus, Source={x:Reference Root}}"
+                                   FontSize="11"
+                                   FontAttributes="Bold"
+                                   Padding="8,4"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <utility:Advert x:Name="PageAdvert"
+                                            IsVisible="{Binding ShowAdvert, Source={x:Reference Root}}"
+                                            ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                                            IsAdmin="{Binding IsAdminUser, Source={x:Reference Root}}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </utility:Navbar.BannerContent>
+            </utility:Navbar>
+
+            <!-- Page Content (in Row 1, filling the rest of the window) -->
+            <ContentView x:Name="PageContentPresenter" Grid.Row="1"
+                         VerticalOptions="FillAndExpand"
+                         HorizontalOptions="Fill">
+            </ContentView>
+
+            <!-- Drawer (Mobile Sidenav Sheet) spanning Grid.RowSpan="2" -->
+            <Grid Grid.Row="0" Grid.RowSpan="2"
+                  x:Name="DrawerOverlay"
+                  IsVisible="False"
+                  InputTransparent="True"
+                  ZIndex="99">
+                <!-- Dim backdrop overlay -->
+                <BoxView BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}"
+                         Opacity="0.5">
+                    <BoxView.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding CloseDrawerCommand, Source={x:Reference Root}}" />
+                    </BoxView.GestureRecognizers>
+                </BoxView>
+
+                <!-- Right-side navigation drawer -->
+                <Border WidthRequest="300"
+                        HorizontalOptions="End"
+                        VerticalOptions="Fill"
+                        Padding="0"
+                        StrokeThickness="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                        ui:TailwindStyle.Classes="w-[300px] sm:w-[400px]">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{StaticResource TWSpacing3}" Padding="12">
+                        <!-- Drawer Header -->
+                        <Border Padding="12,10"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 16"
+                                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                ui:TailwindStyle.Classes="bg-gradient-to-r from-background/5 via-accent/10 to-accent-secondary/20 border-border/60 shadow-sm shadow-accent/20">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                <Border WidthRequest="40" HeightRequest="40" Padding="4" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                    <Image Source="{x:Static utility:AppEnvironment.LogoAsset}"
+                                           WidthRequest="32" HeightRequest="32"
+                                           Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                                    <HorizontalStackLayout Spacing="0">
+                                        <Label Text="{x:Static utility:AppEnvironment.NamePrimary}"
+                                               FontSize="{StaticResource TWTextLg}"
+                                               FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                                        <Label Text="{x:Static utility:AppEnvironment.NameSecondary}"
+                                               FontSize="{StaticResource TWTextLg}"
+                                               FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+                                        <Label Text="{x:Static utility:AppEnvironment.NameSuffix}"
+                                               IsVisible="{Binding IsDesktopLayout, Source={x:Reference Root}}"
+                                               FontSize="{StaticResource TWTextLg}"
+                                               FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                                <Button Grid.Column="2"
+                                        Text="✕"
+                                        FontSize="{StaticResource TWTextBase}"
+                                        WidthRequest="36"
+                                        HeightRequest="36"
+                                        Padding="0"
+                                        CornerRadius="10"
+                                        Style="{StaticResource ThemeButtonGhost}"
+                                        Command="{Binding CloseDrawerCommand, Source={x:Reference Root}}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Drawer Nav Links -->
+                        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Default">
+                            <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                                <Border Padding="8" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 border-border/60 shadow-md shadow-accent/35">
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing2}">
+                                    <Button Grid.Column="0" Text="{Binding CartButtonText, Source={x:Reference Root}}"
+                                            Style="{StaticResource ThemeButtonOutline}" FontSize="{StaticResource TWTextSm}"
+                                            Command="{Binding OpenCartCommand, Source={x:Reference Root}}" />
+                                    <Button Grid.Column="1" Text="Chat"
+                                            Style="{StaticResource ThemeButtonAccent}" FontSize="{StaticResource TWTextSm}"
+                                            FontAttributes="Bold"
+                                            Command="{Binding ChatCommand, Source={x:Reference Root}}" />
+                                    </Grid>
+                                </Border>
+                                <Border Padding="10" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 border-border/60 shadow-md shadow-accent/35">
+                                    <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
+                                        <Label Text="MAIN MENU" FontSize="{StaticResource TWTextXs}"
+                                               FontAttributes="Bold" CharacterSpacing="1.4"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                        <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}"
+                                                             BindableLayout.ItemsSource="{Binding SideNavigationItems, Source={x:Reference Root}}">
+                                    <BindableLayout.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border StrokeThickness="0"
+                                                Padding="12,10"
+                                                StrokeShape="RoundRectangle 16">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Command}" />
+                                            </Border.GestureRecognizers>
+                                            <Border.Triggers>
+                                                <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="True">
+                                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="False">
+                                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                                </DataTrigger>
+                                            </Border.Triggers>
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource TWSpacing2_5}" VerticalOptions="Center">
+                                                <Border WidthRequest="30"
+                                                        HeightRequest="30"
+                                                        StrokeThickness="0"
+                                                        StrokeShape="RoundRectangle 6">
+                                                    <Border.Triggers>
+                                                        <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryTintLight}, Dark={StaticResource ThemePrimaryTintDark}}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="False">
+                                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}" />
+                                                        </DataTrigger>
+                                                    </Border.Triggers>
+                                                    <Image Source="{Binding NavIcon}" WidthRequest="22" HeightRequest="22"
+                                                           Aspect="AspectFit" Opacity="1" InputTransparent="True"
+                                                           HorizontalOptions="Center"
+                                                           VerticalOptions="Center" />
+                                                </Border>
+
+                                                <Label Grid.Column="1"
+                                                       Text="{Binding Title}"
+                                                       FontSize="{StaticResource TWTextSm}"
+                                                       FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                                                       FontAttributes="Bold"
+                                                       CharacterSpacing="-0.3"
+                                                       VerticalOptions="Center">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="FontAttributes" Value="Bold" />
+                                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="False">
+                                                            <Setter Property="FontAttributes" Value="Bold" />
+                                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+
+                                                <Label Grid.Column="2"
+                                                       Text="›"
+                                                       FontSize="{StaticResource TWTextLg}"
+                                                       FontAttributes="Bold"
+                                                       VerticalOptions="Center">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
+                                                            <Setter Property="Opacity" Value="1.0" />
+                                                        </DataTrigger>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="False">
+                                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                                            <Setter Property="Opacity" Value="0.4" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Border IsVisible="{Binding HasSidebarConcerns, Source={x:Reference Root}}"
+                                        Padding="12" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 border-border/60 shadow-md shadow-accent/35">
+                                    <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
+                                        <Label Text="HEALTH CONCERN"
+                                               FontSize="{StaticResource TWTextXs}"
+                                               FontAttributes="Bold"
+                                               CharacterSpacing="1.4"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                        <FlexLayout Direction="Row" Wrap="Wrap"
+                                                    BindableLayout.ItemsSource="{Binding DisplayedSidebarConcerns, Source={x:Reference Root}}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,0,6,6" Padding="10,7"
+                                                            Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                                            StrokeThickness="1" StrokeShape="RoundRectangle 20"
+                                                            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+                                                        <Border.GestureRecognizers>
+                                                            <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=OpenSidebarConcernCommand}"
+                                                                                  CommandParameter="{Binding .}" />
+                                                        </Border.GestureRecognizers>
+                                                        <Label Text="{Binding Name}"
+                                                               FontSize="{StaticResource TWTextXs}"
+                                                               FontAttributes="Bold"
+                                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </FlexLayout>
+                                        <Button Text="{Binding SidebarConcernsToggleText, Source={x:Reference Root}}"
+                                                IsVisible="{Binding HasMoreSidebarConcerns, Source={x:Reference Root}}"
+                                                Command="{Binding ShowMoreSidebarConcernsCommand, Source={x:Reference Root}}"
+                                                Style="{StaticResource ThemeButtonGhost}"
+                                                FontSize="{StaticResource TWTextXs}"
+                                                FontAttributes="Bold"
+                                                TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Label Text="{Binding SidebarConcernsError, Source={x:Reference Root}}"
+                                       IsVisible="{Binding HasSidebarConcernsError, Source={x:Reference Root}}"
+                                       FontSize="{StaticResource TWTextXs}"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            </VerticalStackLayout>
+                        </ScrollView>
+
+                        <!-- Drawer Footer (User Card / Auth Triggers + Theme Toggle) -->
+                        <Border Grid.Row="2"
+                                StrokeThickness="0"
+                                Padding="0,8,0,0">
+                            <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
+                                <Border Padding="8" StrokeThickness="1" StrokeShape="RoundRectangle 16"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        ui:TailwindStyle.Classes="bg-gradient-to-r from-background/5 via-accent/10 to-accent-secondary/20 border-border/60 shadow-sm shadow-accent/20">
+                                    <Button Text="Snap or List Prescription"
+                                            Style="{StaticResource ThemeButtonAccent}"
+                                            FontAttributes="Bold"
+                                            Command="{Binding OpenPrescriptionCommand, Source={x:Reference Root}}" />
+                                </Border>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
+                                <!-- Signed-in User Profile Card -->
+                                <Border Grid.Column="0"
+                                        IsVisible="{Binding IsUserSignedIn, Source={x:Reference Root}}"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 12"
+                                        Padding="12,14"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding AccountCommand, Source={x:Reference Root}}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
+                                        <!-- Avatar circle -->
+                                        <Border WidthRequest="32"
+                                                HeightRequest="32"
+                                                StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 18"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}">
+                                            <Label Text="{Binding CurrentUserInitials, Source={x:Reference Root}}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
+                                                   FontSize="{StaticResource TWTextSm}"
+                                                   FontAttributes="Bold"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center" />
+                                        </Border>
+
+                                        <!-- User Name & Role -->
+                                        <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                                            <Label Text="{Binding CurrentUserName, Source={x:Reference Root}}"
+                                                   FontSize="{StaticResource TWTextXs}"
+                                                   FontAttributes="Bold"
+                                                   LineBreakMode="TailTruncation"
+                                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                            <Label Text="{Binding CurrentUserRole, Source={x:Reference Root}}"
+                                                   FontSize="{StaticResource TWTextXs}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                        </VerticalStackLayout>
+
+                                        <!-- Sign Out Button -->
+                                        <Button Grid.Column="2"
+                                                Text="Log out"
+                                                FontSize="11"
+                                                Padding="6,2"
+                                                HeightRequest="30"
+                                                CornerRadius="6"
+                                                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}"
+                                                BackgroundColor="Transparent"
+                                                Command="{Binding SignOutCommand, Source={x:Reference Root}}" />
+                                    </Grid>
+                                </Border>
+
+                                <Button Grid.Column="0"
+                                        Text="My account"
+                                        IsVisible="{Binding IsUserSignedOut, Source={x:Reference Root}}"
+                                        Style="{StaticResource ThemeButtonOutline}"
+                                        HeightRequest="38"
+                                        Padding="8,0"
+                                        FontSize="{StaticResource TWTextXs}"
+                                        Command="{Binding AccountCommand, Source={x:Reference Root}}" />
+
+                                <!-- Theme Toggle Button in Sidebar Footer -->
+                                <Button Grid.Column="1"
+                                        Text="{Binding ThemeToggleText, Source={x:Reference Root}}"
+                                        Command="{Binding ToggleThemeCommand, Source={x:Reference Root}}"
+                                        Style="{StaticResource ThemeButtonGhost}"
+                                        WidthRequest="38"
+                                        HeightRequest="38"
+                                        CornerRadius="6"
+                                        Padding="0"
+                                        FontSize="{StaticResource TWTextBase}"
+                                        SemanticProperties.Description="Toggle color theme" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Row="0" Grid.RowSpan="2"
+                  IsVisible="{Binding IsMobileSearchOpen, Source={x:Reference Root}}"
+                  ZIndex="150"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+                <Grid Padding="16,24" RowDefinitions="Auto,*" RowSpacing="16">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Text="Search" FontSize="22" FontAttributes="Bold"
+                               VerticalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                        <Button Grid.Column="1" Text="✕"
+                                Command="{Binding CloseMobileSearchCommand, Source={x:Reference Root}}"
+                                Style="{StaticResource ThemeButtonGhost}"
+                                WidthRequest="40" HeightRequest="40" Padding="0"
+                                SemanticProperties.Description="Close product search" />
+                    </Grid>
+                    <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Default">
+                        <utility:GlobalSearch x:Name="MobileHeaderSearch"
+                                              ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                                              UserRole="{Binding CurrentUserRole, Source={x:Reference Root}}"
+                                              Placeholder="Search medicines and health products..."
+                                              ShowLoadingIndicator="True"
+                                              ShowFilters="False" UseOnlineData="True"
+                                              ShowOuterBorder="True"
+                                              HorizontalOptions="Fill"
+                                              MinimumWidthRequest="0" />
+                    </ScrollView>
+                </Grid>
+            </Grid>
+
+            <ui:ToastHost x:Name="AppToastHost" Grid.Row="1" ZIndex="120"
+                          HorizontalOptions="End" VerticalOptions="Start" Margin="12" />
+
+            <ui:Drawer x:Name="MobileCartDrawer"
+                       Grid.Row="0" Grid.RowSpan="2"
+                       Position="Bottom"
+                       Title="Shopping cart"
+                       ZIndex="110" />
+
+            <ui:Sheet x:Name="DesktopCartSheet"
+                      Grid.Row="0" Grid.RowSpan="2"
+                      Position="Right"
+                      SheetWidth="440"
+                      Title="Shopping cart"
+                      ZIndex="110" />
+
+            <ui:Dialog x:Name="ProductEditDialog"
+                       Grid.Row="0" Grid.RowSpan="2"
+                       Title="Edit Product"
+                       IsOpen="{Binding IsProductEditOpen, Source={x:Reference Root}}">
+                <ui:Dialog.BodyContent>
+                    <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                        <Entry Placeholder="Product name"
+                               Text="{Binding EditProductName, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <Editor Placeholder="Description" HeightRequest="120" AutoSize="TextChanges"
+                                Text="{Binding EditProductDescription, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <Entry Placeholder="Price" Keyboard="Numeric"
+                               Text="{Binding EditProductPrice, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <ui:Button Text="Save changes"
+                                   Command="{Binding SaveProductEditCommand, Source={x:Reference Root}}" />
+                    </VerticalStackLayout>
+                </ui:Dialog.BodyContent>
+            </ui:Dialog>
+
+            <ui:Dialog x:Name="ProductQuickViewDialog"
+                       Grid.Row="0" Grid.RowSpan="2"
+                       Title="{Binding QuickViewProductName, Source={x:Reference Root}}"
+                       IsOpen="{Binding IsProductQuickViewOpen, Source={x:Reference Root}, Mode=TwoWay}">
+                <ui:Dialog.BodyContent>
+                    <ScrollView MaximumHeightRequest="560">
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                            <ui:CachedImage Source="{Binding QuickViewProductImageSource, Source={x:Reference Root}}"
+                                            HeightRequest="180" Aspect="AspectFit"
+                                            IsVisible="{Binding HasQuickViewProductImage, Source={x:Reference Root}}" />
+                            <Label Text="{Binding QuickViewProductDescription, Source={x:Reference Root}}"
+                                   LineBreakMode="WordWrap"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Text="{Binding QuickViewPriceText, Source={x:Reference Root}}"
+                                   FontSize="{StaticResource TWTextLg}"
+                                   FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <utility:PriceFeedback x:Name="QuickViewPriceFeedback"
+                                                   ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                                                   ProductId="{Binding QuickViewProductId, Source={x:Reference Root}}"
+                                                   ProductName="{Binding QuickViewProductName, Source={x:Reference Root}}"
+                                                   UserId="{Binding CurrentUserId, Source={x:Reference Root}}"
+                                                   IsInline="True" />
+                            <HorizontalStackLayout HorizontalOptions="End" Spacing="{StaticResource TWSpacing2}">
+                                <ui:Button Text="Open product" Variant="Outline"
+                                           Command="{Binding OpenQuickViewProductCommand, Source={x:Reference Root}}" />
+                                <ui:Button Text="{Binding QuickViewActionText, Source={x:Reference Root}}"
+                                           IsEnabled="{Binding CanOrderQuickViewProduct, Source={x:Reference Root}}"
+                                           Command="{Binding AddQuickViewProductCommand, Source={x:Reference Root}}" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </ScrollView>
+                </ui:Dialog.BodyContent>
+            </ui:Dialog>
+
+            <utility:SnapPrescription x:Name="GlobalSnapPrescription"
+                                      Grid.Row="0" Grid.RowSpan="2"
+                                      ShowTrigger="False"
+                                      IsVisible="{Binding IsOpen, Source={x:Reference GlobalSnapPrescription}}"
+                                      ZIndex="150" />
+        </Grid>
+        <BoxView Color="Transparent"
+                 IsVisible="{Binding IsOverflowOpen, Source={x:Reference PageNav}}"
+                 AbsoluteLayout.LayoutBounds="0,0,1,1"
+                 AbsoluteLayout.LayoutFlags="All"
+                 ZIndex="200">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding ToggleOverflowCommand, Source={x:Reference PageNav}}" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+        <Border x:Name="NavigationOverflowMenu"
+                IsVisible="{Binding IsOverflowOpen, Source={x:Reference PageNav}}"
+                AbsoluteLayout.LayoutBounds="0,0,360,520"
+                ZIndex="201"
+                Padding="6"
+                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+            <ScrollView MaximumHeightRequest="520"
+                        MaximumWidthRequest="360"
+                        VerticalScrollBarVisibility="Default">
+                <VerticalStackLayout Spacing="2"
+                                     BindableLayout.ItemsSource="{Binding OverflowItems, Source={x:Reference PageNav}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border StrokeThickness="0" Padding="12,8" BackgroundColor="Transparent">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding NavigateCommand, Source={x:Reference PageNav}}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="24,*" ColumnSpacing="10">
+                                    <Grid WidthRequest="18" HeightRequest="18" VerticalOptions="Center">
+                                        <Image Source="{Binding NavIcon}" WidthRequest="18" HeightRequest="18" />
+                                        <Border IsVisible="{Binding HasNotificationBadge}"
+                                                HorizontalOptions="End" VerticalOptions="Start" Margin="0,-5,-8,0"
+                                                Padding="3,0" MinimumWidthRequest="15" HeightRequest="15"
+                                                StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                                BackgroundColor="#EF4444" InputTransparent="True">
+                                            <Label Text="{Binding NotificationBadgeText}" FontSize="9" FontAttributes="Bold"
+                                                   TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}"
+                                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                    <Label Grid.Column="1" Text="{Binding Title}" VerticalOptions="Center" FontSize="13"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Border>
+        </AbsoluteLayout>
+    </ContentView.Content>
+</ContentView>

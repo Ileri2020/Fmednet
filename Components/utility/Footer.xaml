@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.Footer"
+             x:Name="Root">
+    <VerticalStackLayout Padding="20" Spacing="16" HorizontalOptions="Fill"
+                         IsVisible="{Binding ShowFooter, Source={x:Reference Root}}"
+                          BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}">
+        <Label Text="{Binding SiteName, Source={x:Reference Root}}" FontSize="24" FontAttributes="Bold"
+               TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <Label Text="{Binding Tagline, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+
+        <Grid x:Name="FooterColumns" ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+            <VerticalStackLayout x:Name="PagesColumn" Spacing="4">
+                <Label Text="Pages" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="17" Margin="0,0,0,6"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Button Text="About us" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/about" />
+                <Button Text="Store" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/store" />
+                <Button Text="Products" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/products" />
+                <Button Text="Clinical insights" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/blog" />
+                <Button Text="Cart" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/cart" />
+                <Button Text="User account" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/account" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="CategoriesColumn" Grid.Column="1" Spacing="4">
+                <Label Text="Categories" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="17" Margin="0,0,0,6"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Button Text="All categories" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/store" />
+                <VerticalStackLayout Spacing="2"
+                                     BindableLayout.ItemsSource="{Binding Categories, Source={x:Reference Root}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Button Text="{Binding Name}" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="32" Padding="8,2"
+                                    Command="{Binding Source={x:Reference Root}, Path=CategoryCommand}"
+                                    CommandParameter="{Binding .}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="SupportColumn" Grid.Column="2" Spacing="4">
+                <Label Text="Support" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="17" Margin="0,0,0,6"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Button Text="Help centre" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/help" />
+                <Button Text="Contact us" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/contact" />
+                <Button Text="Privacy policy" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/privacy" />
+                <Button Text="Terms of service" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/terms" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="AdvertColumn" Grid.Column="3" Spacing="4">
+                <Label Text="Advert" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="17" Margin="0,0,0,6"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Button Text="Advertise with us" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/contact" />
+                <Button Text="Health consult" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/contact" />
+                <Button Text="Corporate partnership" Style="{StaticResource ThemeButtonGhost}" HorizontalOptions="Start" HeightRequest="36" Padding="8,4"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/contact" />
+                <Button Text="Become an affiliate" Style="{StaticResource ThemeButtonOutline}" HorizontalOptions="Start" HeightRequest="36" Margin="0,6,0,4"
+                        Command="{Binding ToggleAffiliateCommand, Source={x:Reference Root}}" />
+                <HorizontalStackLayout IsVisible="{Binding IsAffiliateFormOpen, Source={x:Reference Root}}" Spacing="6">
+                    <Entry Placeholder="Affiliate name" Text="{Binding AffiliateName, Source={x:Reference Root}, Mode=TwoWay}" WidthRequest="180" />
+                    <Button Text="Apply" Style="{StaticResource ThemeButtonPrimary}" HeightRequest="38"
+                            Command="{Binding AffiliateCommand, Source={x:Reference Root}}" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </Grid>
+        <HorizontalStackLayout Spacing="8">
+            <Button Text="Instagram" Style="{StaticResource ThemeButtonOutline}" HeightRequest="36" Padding="12,4"
+                    Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="{x:Static utility:AppEnvironment.InstagramUrl}" />
+            <Button Text="Email us" Style="{StaticResource ThemeButtonOutline}" HeightRequest="36" Padding="12,4"
+                    Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="{x:Static utility:AppEnvironment.SupportEmailUri}" />
+        </HorizontalStackLayout>
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" />
+        <ui:ResponsiveGrid ColumnDefinitions="*,Auto" ColumnSpacing="10"
+                           CompactBreakpoint="{StaticResource TWBreakpointSm}" UseWindowWidthForBreakpoints="True">
+            <Label Text="{Binding CopyrightText, Source={x:Reference Root}}" FontSize="12" VerticalOptions="Center"
+                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            <HorizontalStackLayout Grid.Column="1" Spacing="8">
+                <Button Text="Cookies" Style="{StaticResource ThemeButtonGhost}" HeightRequest="30" Padding="6,2" FontSize="11"
+                        Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/cookies" />
+            </HorizontalStackLayout>
+        </ui:ResponsiveGrid>
+    </VerticalStackLayout>
+</ContentView>

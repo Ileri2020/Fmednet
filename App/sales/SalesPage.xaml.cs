@@ -1,0 +1,1130 @@
+using System.Globalization;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using EEE.Components.Utility;
+using AutocompleteEntry = EEE.Components.UI.AutocompleteEntry;
+
+namespace EEE.ClientApp.Pages;
+
+public partial class SalesPage : RoutedView
+{
+    private const string ShowRemainingStorageKey = "futuremed-sales-show-remaining-stock";
+    private const double ReceiptTableWidth = 760;
+    private readonly Dictionary<string, InventorySalePricing> _stockPricing = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> _catalogPrices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, SalesAvailabilityItem> _availability = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<string>> _barcodeProducts = new(StringComparer.Ordinal);
+    private readonly List<SalesOrderLine> _orderItems = [];
+    private List<string> _productNames = [];
+    private List<string> _customerNames = [];
+    private AutocompleteEntry? _productAutocomplete;
+    private AutocompleteEntry? _customerAutocomplete;
+    private Border? _selectedProductCard;
+    private Label? _selectedProductName;
+    private Label? _selectedUnitPrice;
+    private Label? _selectedTotalPrice;
+    private Label? _remainingStockText;
+    private Button? _remainingStockButton;
+    private Entry? _quantityEntry;
+    private Button? _addToSalesButton;
+    private Border? _receiptCard;
+    private VerticalStackLayout? _receiptRows;
+    private Label? _grandTotalLabel;
+    private Label? _orderStatus;
+    private DatePicker? _saleDate;
+    private Picker? _paymentMethod;
+    private Entry? _cashPaid;
+    private Entry? _posPaid;
+    private Entry? _change;
+    private Button? _saveOrderButton;
+    private Button? _newOrderButton;
+    private string? _selectedProduct;
+    private string? _savedReceiptNumber;
+    private bool _showRemainingStock = Preferences.Default.Get(ShowRemainingStorageKey, true);
+    private bool _isSaving;
+    private bool _isSaved;
+    private bool _isSubmitting;
+    private bool _catalogLoaded;
+
+    public SalesPage()
+    {
+        InitializeComponent();
+        PageLayout.NavigationFailed += async (_, exception) =>
+            await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
+        ReceiptPreview.Navigated += (_, args) =>
+        {
+            ReceiptPrintButton.IsEnabled = args.Result == WebNavigationResult.Success;
+            if (args.Result != WebNavigationResult.Success)
+            {
+                ReceiptPrintStatus.Text = "The receipt preview could not be loaded.";
+                ReceiptPrintStatus.IsVisible = true;
+            }
+        };
+        Loaded += async (_, _) => await RenderAsync();
+    }
+
+    private async Task RenderAsync()
+    {
+        AccessLoading.IsVisible = AccessLoading.IsRunning = true;
+        Workspace.Children.Clear();
+        try
+        {
+            var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
+            if (user is null
+                || (!string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(user.Role, "staff", StringComparison.OrdinalIgnoreCase)))
+            {
+                SetHeading("Quick sales", "Quick sales is available to signed-in staff and administrators.");
+                Workspace.Children.Add(CreateActionButton("Open my account", async () =>
+                    await PageLayout.NavigateToAsync("/account"), outline: true));
+                return;
+            }
+
+            SetHeading("Quick sales", "Choose a catalog product, set a quantity, and save a customer receipt.");
+            BuildQuickSalesWorkspace();
+            await LoadCatalogAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            Workspace.Children.Clear();
+            SetHeading("Quick sales", "The inventory service could not complete this request.");
+            AddStatus(exception.Message, true);
+        }
+        finally
+        {
+            AccessLoading.IsVisible = AccessLoading.IsRunning = false;
+        }
+    }
+
+    private void BuildQuickSalesWorkspace()
+    {
+        var headerActions = new FlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center,
+            HorizontalOptions = LayoutOptions.Fill
+        };
+        headerActions.Children.Add(CreateActionButton("Multisales", async () =>
+            await PageLayout.NavigateToAsync("/multisales"), outline: true));
+        headerActions.Children.Add(CreateActionButton("Today's sales", async () =>
+            await PageLayout.NavigateToAsync($"/multisales/daily?date={DateTime.Today:yyyy-MM-dd}"), outline: true));
+        headerActions.Children.Add(CreateActionButton("View sales", () =>
+        {
+            HistoryDate.Date = DateTime.Today;
+            HistoryFromDate.Date = DateTime.Today;
+            HistoryToDate.Date = DateTime.Today;
+            HistoryDialog.IsOpen = true;
+            return Task.CompletedTask;
+        }, outline: true));
+        Workspace.Children.Add(CreateCard(new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                CreateLabel($"{AppEnvironment.Name} · Point of sale", 12, true),
+                CreateLabel("Quick sales", 24, true),
+                CreateLabel("Only products in the online database can be sold.", 13),
+                headerActions
+            }
+        }));
+
+        _productAutocomplete = new AutocompleteEntry("Type a product name from the database");
+        _productAutocomplete.MinimumQueryLength = 1;
+        _productAutocomplete.SuggestionLabelSelector = GetProductSuggestionLabel;
+        _productAutocomplete.SuggestionSelected += (_, name) => SelectProduct(name);
+        _productAutocomplete.Input.TextChanged += (_, args) =>
+        {
+            if (_selectedProduct is not null
+                && !string.Equals(args.NewTextValue?.Trim(), _selectedProduct, StringComparison.OrdinalIgnoreCase))
+            {
+                _selectedProduct = null;
+                UpdateSelectedProductCard();
+            }
+        };
+        var searchGrid = new Grid
+        {
+            ColumnDefinitions =
+            [
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
+            ],
+            ColumnSpacing = 10
+        };
+        searchGrid.Children.Add(_productAutocomplete);
+        var scanButton = CreateActionButton("Scan barcode", OpenBarcodeDialog, outline: true);
+        Grid.SetColumn(scanButton, 1);
+        searchGrid.Children.Add(scanButton);
+        Workspace.Children.Add(CreateCard(new VerticalStackLayout
+        {
+            Spacing = 10,
+            Children =
+            {
+                CreateLabel("Select product to sell", 14, true),
+                searchGrid
+            }
+        }));
+
+        _selectedProductName = CreateLabel(string.Empty, 20, true);
+        _selectedUnitPrice = CreateLabel(string.Empty, 20, true);
+        _selectedTotalPrice = CreateLabel(string.Empty, 24, true);
+        _remainingStockText = CreateLabel(string.Empty, 13);
+        _quantityEntry = CreateEntry("1", Keyboard.Numeric);
+        _quantityEntry.HorizontalTextAlignment = TextAlignment.Center;
+        _quantityEntry.TextChanged += (_, _) => UpdateSelectedProductCard();
+        _quantityEntry.Completed += (_, _) => NormalizeQuantity();
+        _remainingStockButton = CreateActionButton(_showRemainingStock ? "Hide stock" : "Show stock", () =>
+        {
+            _showRemainingStock = !_showRemainingStock;
+            Preferences.Default.Set(ShowRemainingStorageKey, _showRemainingStock);
+            UpdateSelectedProductCard();
+            return Task.CompletedTask;
+        }, outline: true);
+        _addToSalesButton = CreateActionButton("Add to sales list", AddSelectedProductToOrder);
+        var quantityControls = new Grid
+        {
+            ColumnDefinitions =
+            [
+                new ColumnDefinition(44),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(44)
+            ],
+            ColumnSpacing = 8
+        };
+        quantityControls.Children.Add(CreateActionButton("−", () => AdjustQuantity(-1), outline: true));
+        Grid.SetColumn(_quantityEntry, 1);
+        quantityControls.Children.Add(_quantityEntry);
+        var increaseQuantity = CreateActionButton("+", () => AdjustQuantity(1), outline: true);
+        Grid.SetColumn(increaseQuantity, 2);
+        quantityControls.Children.Add(increaseQuantity);
+
+        var selectedLayout = new VerticalStackLayout
+        {
+            Spacing = 12,
+            Children =
+            {
+                CreateLabel("Selected product", 12, true),
+                _selectedProductName,
+                CreateLabel("Unit sale price", 12),
+                _selectedUnitPrice,
+                CreateLabel("Quantity", 12, true),
+                quantityControls,
+                CreateLabel("Total price", 12, true),
+                _selectedTotalPrice,
+                new HorizontalStackLayout
+                {
+                    Spacing = 8,
+                    Children = { _remainingStockButton, _remainingStockText }
+                },
+                _addToSalesButton
+            }
+        };
+        _selectedProductCard = CreateCard(selectedLayout);
+        _selectedProductCard.IsVisible = false;
+        Workspace.Children.Add(_selectedProductCard);
+        UpdateSelectedProductCard();
+    }
+
+    private async Task LoadCatalogAsync()
+    {
+        _catalogLoaded = false;
+        try
+        {
+            var catalogTask = InventoryApi.GetAsync<InventorySalesCatalog>(
+                PageLayout.ApiBaseUrl, "api/inventory/sales/catalog");
+            var productsTask = InventoryApi.GetAsync<List<SalesCatalogProduct>>(
+                PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
+            var availabilityTask = InventoryApi.GetAsync<List<SalesAvailabilityItem>>(
+                PageLayout.ApiBaseUrl, "api/inventory/products/availability");
+            var customersTask = InventoryApi.GetAsync<List<string>>(
+                PageLayout.ApiBaseUrl, "api/inventory/customers");
+            await Task.WhenAll(catalogTask, productsTask, availabilityTask, customersTask);
+
+            var catalog = await catalogTask;
+            var products = await productsTask;
+            _productNames = catalog.ProductNames
+                .Concat(products.Select(product => product.Name))
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            _stockPricing.Clear();
+            foreach (var (name, pricing) in catalog.StockPricing)
+                _stockPricing[name.Trim()] = pricing;
+            _catalogPrices.Clear();
+            _barcodeProducts.Clear();
+            foreach (var product in products)
+            {
+                var name = product.Name.Trim();
+                if (name.Length == 0)
+                    continue;
+                _catalogPrices[name] = product.Price;
+                var barcode = product.Barcode?.Trim();
+                if (string.IsNullOrEmpty(barcode))
+                    continue;
+                if (!_barcodeProducts.TryGetValue(barcode, out var names))
+                    _barcodeProducts[barcode] = names = [];
+                if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    names.Add(name);
+            }
+            _availability.Clear();
+            foreach (var item in await availabilityTask)
+                _availability[item.ProductName.Trim()] = item;
+            _customerNames = (await customersTask)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            _productAutocomplete?.SetSuggestions(_productNames);
+            _catalogLoaded = true;
+            UpdateSelectedProductCard();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            AddStatus($"Unable to load sales data from the online database: {exception.Message}", true);
+        }
+    }
+
+    private string GetProductSuggestionLabel(string productName)
+    {
+        var price = GetProductPrices(productName).SalePrice;
+        var remaining = _availability.TryGetValue(productName, out var stock)
+            ? stock.AvailablePieces
+            : 0;
+        return $"{productName} · Sale {FormatMoney(price)} · {remaining:N0} pcs";
+    }
+
+    private void SelectProduct(string productName)
+    {
+        var canonical = _productNames.FirstOrDefault(name =>
+            string.Equals(name, productName.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (canonical is null)
+        {
+            AddStatus("Select a product from the database suggestions.", true);
+            return;
+        }
+
+        _selectedProduct = canonical;
+        _productAutocomplete?.DismissOptions();
+        _productAutocomplete?.Input.Unfocus();
+        if (_productAutocomplete is not null)
+            _productAutocomplete.Input.Text = canonical;
+        if (_quantityEntry is not null)
+            _quantityEntry.Text = "1";
+        UpdateSelectedProductCard();
+    }
+
+    private void UpdateSelectedProductCard()
+    {
+        if (_selectedProductCard is null)
+            return;
+        var hasProduct = !string.IsNullOrWhiteSpace(_selectedProduct);
+        _selectedProductCard.IsVisible = hasProduct;
+        if (!hasProduct)
+            return;
+
+        var quantity = GetSelectedQuantity();
+        var pricing = GetProductPrices(_selectedProduct!);
+        var unitPrice = pricing.SalePrice;
+        var total = quantity * unitPrice;
+        var available = _availability.TryGetValue(_selectedProduct!, out var stock)
+            ? stock.AvailablePieces
+            : 0;
+        var alreadyOrdered = _orderItems
+            .Where(item => string.Equals(item.ProductName, _selectedProduct, StringComparison.OrdinalIgnoreCase))
+            .Sum(item => item.Quantity);
+        var remaining = available - alreadyOrdered - quantity;
+
+        _selectedProductName!.Text = _selectedProduct;
+        _selectedUnitPrice!.Text = FormatMoney(unitPrice);
+        _selectedTotalPrice!.Text = FormatMoney(total);
+        _remainingStockButton!.Text = _showRemainingStock ? "Hide stock" : "Show stock";
+        _remainingStockText!.Text = _showRemainingStock
+            ? $"Qty left: {remaining:N0} pcs · Amount left: {FormatMoney(remaining * unitPrice)}"
+            : "Remaining quantity and amount hidden";
+        _addToSalesButton!.IsEnabled = _catalogLoaded && !_isSaving && !_isSaved;
+    }
+
+    private async Task AddSelectedProductToOrder()
+    {
+        if (_isSaving || _isSaved)
+        {
+            AddStatus("Start a new order before changing a saved receipt.", true);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_selectedProduct)
+            || !_productNames.Contains(_selectedProduct, StringComparer.OrdinalIgnoreCase))
+        {
+            AddStatus("Select a valid product from the online database suggestions.", true);
+            return;
+        }
+
+        var quantity = GetSelectedQuantity();
+        if (quantity < 1)
+        {
+            AddStatus("Quantity must be at least one.", true);
+            return;
+        }
+
+        var name = _productNames.First(product =>
+            string.Equals(product, _selectedProduct, StringComparison.OrdinalIgnoreCase));
+        var prices = GetProductPrices(name);
+        var existing = _orderItems.FirstOrDefault(item =>
+            string.Equals(item.ProductName, name, StringComparison.OrdinalIgnoreCase));
+        if (existing is null)
+        {
+            _orderItems.Add(new SalesOrderLine(name, quantity, prices.SalePrice, prices.CostPrice));
+        }
+        else
+        {
+            existing.Quantity += quantity;
+        }
+
+        _quantityEntry!.Text = "1";
+        EnsureReceiptCard();
+        RefreshReceiptTable();
+        UpdateSelectedProductCard();
+        await Task.CompletedTask;
+    }
+
+    private void EnsureReceiptCard()
+    {
+        if (_receiptCard is not null)
+            return;
+
+        _saleDate = new DatePicker { Date = DateTime.Today };
+        _saleDate.DateSelected += (_, args) => { };
+        _customerAutocomplete = new AutocompleteEntry("Walk-in Customer");
+        _customerAutocomplete.MinimumQueryLength = 1;
+        _customerAutocomplete.SetSuggestions(_customerNames);
+        _customerAutocomplete.SetSuggestions(_customerNames);
+        _customerAutocomplete.SuggestionSelected += (_, _) => _customerAutocomplete.DismissOptions();
+        _paymentMethod = new Picker
+        {
+            Title = "Payment method",
+            ItemsSource = new[] { "Cash", "POS", "Cash & POS" },
+            SelectedIndex = 0
+        };
+        _paymentMethod.SelectedIndexChanged += (_, _) => UpdatePaymentFields();
+        _cashPaid = CreateEntry("0.00", Keyboard.Numeric);
+        _posPaid = CreateEntry("0.00", Keyboard.Numeric);
+        _change = CreateEntry("0.00", Keyboard.Numeric);
+        _change.IsReadOnly = true;
+        _cashPaid.TextChanged += (_, _) => UpdateChange();
+        _posPaid.TextChanged += (_, _) => UpdateChange();
+
+        var details = new FlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start,
+            HorizontalOptions = LayoutOptions.Fill
+        };
+        details.Children.Add(CreateFormField("Customer name (optional)", _customerAutocomplete));
+        details.Children.Add(CreateFormField("Payment method", _paymentMethod));
+        details.Children.Add(CreateFormField("Cash paid", _cashPaid));
+        details.Children.Add(CreateFormField("POS payment", _posPaid));
+        details.Children.Add(CreateFormField("Change", _change));
+
+        var receiptGrid = new Grid
+        {
+            WidthRequest = ReceiptTableWidth,
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)]
+        };
+        receiptGrid.Children.Add(CreateReceiptTableRow(
+            ["S/N", "Product", "Qty", "Unit price", "Total", ""], true));
+        _receiptRows = new VerticalStackLayout { Spacing = 0 };
+        var receiptRowsScroll = new ScrollView
+        {
+            Content = _receiptRows,
+            MaximumHeightRequest = 340,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Always
+        };
+        Grid.SetRow(receiptRowsScroll, 1);
+        receiptGrid.Children.Add(receiptRowsScroll);
+        var receiptTable = new EEE.Components.UI.Table
+        {
+            BodyContent = receiptGrid,
+            WidthRequest = ReceiptTableWidth,
+            HorizontalOptions = LayoutOptions.Start
+        };
+        var tableScroll = new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            Content = receiptTable,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Always,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Never
+        };
+
+        _grandTotalLabel = CreateLabel(string.Empty, 18, true);
+        _orderStatus = CreateLabel(string.Empty, 13);
+        _saveOrderButton = CreateActionButton("Save", SaveOrderAsync);
+        _newOrderButton = CreateActionButton("New order", StartNewOrder, outline: true);
+        _newOrderButton.IsVisible = false;
+        var footerActions = new FlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center
+        };
+        footerActions.Children.Add(CreateActionButton("Print", () =>
+        {
+            PrintReceipt();
+            return Task.CompletedTask;
+        }, outline: true));
+        footerActions.Children.Add(_newOrderButton);
+        footerActions.Children.Add(_saveOrderButton);
+
+        _receiptCard = CreateCard(new VerticalStackLayout
+        {
+            Spacing = 14,
+            Children =
+            {
+                CreateLabel("Customer order receipt", 20, true),
+                CreateLabel("Review the items, enter payment details, then save once.", 13),
+                CreateLabel("Sale date", 12, true),
+                _saleDate,
+                details,
+                tableScroll,
+                _grandTotalLabel,
+                _orderStatus,
+                footerActions
+            }
+        });
+        Workspace.Children.Add(_receiptCard);
+        UpdatePaymentFields();
+    }
+
+    private void RefreshReceiptTable()
+    {
+        if (_receiptRows is null)
+            return;
+        _receiptRows.Children.Clear();
+        for (var index = 0; index < _orderItems.Count; index++)
+        {
+            var line = _orderItems[index];
+            var row = CreateReceiptTableRow(
+                [
+                    (index + 1).ToString(CultureInfo.InvariantCulture),
+                    line.ProductName,
+                    line.Quantity.ToString(CultureInfo.InvariantCulture),
+                    FormatMoney(line.UnitPrice),
+                    FormatMoney(line.Total),
+                    ""
+                ]);
+            if (!_isSaved)
+            {
+                var remove = CreateActionButton("×", () =>
+                {
+                    _orderItems.Remove(line);
+                    if (_orderItems.Count == 0)
+                        RemoveReceiptCard();
+                    else
+                        RefreshReceiptTable();
+                    UpdateSelectedProductCard();
+                    return Task.CompletedTask;
+                }, outline: true);
+                remove.FontSize = 14;
+                var removeCell = new Border
+                {
+                    Padding = new Thickness(4),
+                    StrokeThickness = 0.5,
+                    Content = remove
+                };
+                row.Children.Remove(row.Children.Last());
+                Grid.SetColumn(removeCell, 5);
+                row.Children.Add(removeCell);
+            }
+            _receiptRows.Children.Add(row);
+        }
+
+        _receiptRows.Children.Add(CreateReceiptTableRow(
+            ["", "", "", "Grand total", FormatMoney(OrderTotal), ""], true));
+        _grandTotalLabel!.Text = $"Grand total: {FormatMoney(OrderTotal)}";
+        UpdateChange();
+        UpdateOrderControls();
+    }
+
+    private void UpdatePaymentFields()
+    {
+        if (_cashPaid is null || _posPaid is null)
+            return;
+        var method = GetPaymentMethod();
+        if (_cashPaid.Parent is VerticalStackLayout cashField)
+            cashField.IsVisible = method != "pos";
+        if (_posPaid.Parent is VerticalStackLayout posField)
+            posField.IsVisible = method != "cash";
+        UpdateChange();
+    }
+
+    private void UpdateChange()
+    {
+        if (_change is null)
+            return;
+        if (_cashPaid is null || _posPaid is null || _orderItems.Count == 0)
+        {
+            _change.Text = string.Empty;
+            return;
+        }
+        var paid = (GetPaymentMethod() == "pos" ? 0 : ParseNumber(_cashPaid.Text))
+            + (GetPaymentMethod() == "cash" ? 0 : ParseNumber(_posPaid.Text));
+        _change.Text = paid == 0 ? string.Empty : (paid - OrderTotal).ToString("N2", CultureInfo.InvariantCulture);
+    }
+
+    private async Task SaveOrderAsync()
+    {
+        if (_isSubmitting || _isSaving || _isSaved)
+            return;
+        if (_orderItems.Count == 0)
+        {
+            SetOrderStatus("Add at least one product before saving.", true);
+            return;
+        }
+        if (!_catalogLoaded)
+        {
+            SetOrderStatus("The online product catalog is still loading. Please wait.", true);
+            return;
+        }
+
+        var knownNames = new HashSet<string>(_productNames, StringComparer.OrdinalIgnoreCase);
+        var unknown = _orderItems.Where(item => !knownNames.Contains(item.ProductName)).ToArray();
+        if (unknown.Length > 0)
+        {
+            SetOrderStatus($"Cannot sell products missing from the database: {string.Join(", ", unknown.Select(item => item.ProductName))}", true);
+            return;
+        }
+
+        var method = GetPaymentMethod();
+        var cash = method == "pos" ? 0 : ParseNumber(_cashPaid?.Text);
+        var pos = method == "cash" ? 0 : ParseNumber(_posPaid?.Text);
+        var paid = cash + pos;
+        if (paid + 0.005 < OrderTotal)
+        {
+            SetOrderStatus($"Full payment is required. Balance due: {FormatMoney(OrderTotal - paid)}.", true);
+            return;
+        }
+
+        _isSubmitting = _isSaving = true;
+        UpdateOrderControls();
+        SetOrderStatus("Saving sale to the online database…");
+        var payload = new
+        {
+            date = new { date = (_saleDate?.Date ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+            customerName = string.IsNullOrWhiteSpace(_customerAutocomplete?.Input.Text)
+                ? (string?)null
+                : _customerAutocomplete.Input.Text.Trim(),
+            paymentMethod = method,
+            cashPaid = cash,
+            posPayment = pos,
+            change = Math.Max(0, paid - OrderTotal),
+            rows = _orderItems.Select((item, index) => new
+            {
+                sn = index + 1,
+                productName = item.ProductName,
+                pcsQty = item.Quantity,
+                totalPcs = item.Quantity,
+                wholesale = false,
+                salesPrice = item.UnitPrice,
+                price = item.UnitPrice,
+                costPrice = item.CostPrice,
+                total = item.Total
+            }).ToArray()
+        };
+
+        try
+        {
+            var saved = await InventoryApi.SendAsync<SalesSaveResult>(
+                PageLayout.ApiBaseUrl, HttpMethod.Post, "api/inventory/sales", payload);
+            _savedReceiptNumber = string.IsNullOrWhiteSpace(saved.Id)
+                ? $"FM-{DateTimeOffset.Now:yyyyMMddHHmmssfff}"
+                : $"FM-{saved.Id[^Math.Min(8, saved.Id.Length)..].ToUpperInvariant()}";
+            _isSaved = true;
+            foreach (var item in _orderItems)
+            {
+                if (_availability.TryGetValue(item.ProductName, out var available))
+                    available.AvailablePieces -= item.Quantity;
+            }
+            RefreshReceiptTable();
+            SetOrderStatus($"Sale saved successfully. Receipt {_savedReceiptNumber}.");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            SetOrderStatus($"Unable to save sale: {exception.Message}", true);
+        }
+        finally
+        {
+            _isSubmitting = _isSaving = false;
+            UpdateOrderControls();
+            UpdateSelectedProductCard();
+        }
+    }
+
+    private void UpdateOrderControls()
+    {
+        var editable = !_isSaving && !_isSaved;
+        if (_saveOrderButton is not null)
+        {
+            _saveOrderButton.IsEnabled = editable;
+            _saveOrderButton.Text = _isSaving ? "Saving…" : _isSaved ? "Saved" : "Save";
+        }
+        if (_newOrderButton is not null)
+            _newOrderButton.IsVisible = _isSaved;
+        if (_paymentMethod is not null)
+            _paymentMethod.IsEnabled = editable;
+        if (_cashPaid is not null)
+            _cashPaid.IsEnabled = editable;
+        if (_posPaid is not null)
+            _posPaid.IsEnabled = editable;
+        if (_customerAutocomplete is not null)
+            _customerAutocomplete.Input.IsEnabled = editable;
+        if (_saleDate is not null)
+            _saleDate.IsEnabled = editable;
+        if (_addToSalesButton is not null)
+            _addToSalesButton.IsEnabled = editable && _catalogLoaded;
+    }
+
+    private void SetOrderStatus(string text, bool isError = false)
+    {
+        if (_orderStatus is null)
+        {
+            AddStatus(text, isError);
+            return;
+        }
+        _orderStatus.Text = text;
+        _orderStatus.SetAppThemeColor(
+            Label.TextColorProperty,
+            isError
+                ? (Color)Application.Current!.Resources["ThemeDestructiveLight"]
+                : (Color)Application.Current!.Resources["ThemeMutedForegroundLight"],
+            isError
+                ? (Color)Application.Current!.Resources["ThemeDestructiveDark"]
+                : (Color)Application.Current!.Resources["ThemeMutedForegroundDark"]);
+    }
+
+    private async Task StartNewOrder()
+    {
+        _orderItems.Clear();
+        _savedReceiptNumber = null;
+        _isSaved = _isSaving = _isSubmitting = false;
+        _selectedProduct = null;
+        if (_productAutocomplete is not null)
+            _productAutocomplete.Input.Text = string.Empty;
+        if (_quantityEntry is not null)
+            _quantityEntry.Text = "1";
+        if (_customerAutocomplete is not null)
+            _customerAutocomplete.Input.Text = string.Empty;
+        if (_cashPaid is not null)
+            _cashPaid.Text = string.Empty;
+        if (_posPaid is not null)
+            _posPaid.Text = string.Empty;
+        if (_saleDate is not null)
+            _saleDate.Date = DateTime.Today;
+        RemoveReceiptCard();
+        UpdateSelectedProductCard();
+        await Task.CompletedTask;
+    }
+
+    private void RemoveReceiptCard()
+    {
+        if (_receiptCard is not null)
+            Workspace.Children.Remove(_receiptCard);
+        _receiptCard = null;
+        _receiptRows = null;
+        _grandTotalLabel = null;
+        _orderStatus = null;
+        _saveOrderButton = null;
+        _newOrderButton = null;
+        _saleDate = null;
+        _paymentMethod = null;
+        _cashPaid = null;
+        _posPaid = null;
+        _change = null;
+        _customerAutocomplete = null;
+    }
+
+    private async Task OpenBarcodeDialog()
+    {
+        if (!_catalogLoaded)
+        {
+            AddStatus("Wait for the online product catalog to load before scanning.", true);
+            return;
+        }
+        BarcodeInput.Text = string.Empty;
+        BarcodeStatus.Text = string.Empty;
+        BarcodeStatus.IsVisible = false;
+        BarcodeDialog.IsOpen = true;
+        await Task.Delay(100);
+        BarcodeInput.Focus();
+    }
+
+    private void OnBarcodeCompleted(object? sender, EventArgs args) => FindBarcodeProduct();
+    private void OnBarcodeFindClicked(object? sender, EventArgs args) => FindBarcodeProduct();
+    private void OnBarcodeCancelClicked(object? sender, EventArgs args) => BarcodeDialog.IsOpen = false;
+
+    private void FindBarcodeProduct()
+    {
+        var barcode = BarcodeInput.Text?.Trim() ?? string.Empty;
+        if (barcode.Length == 0)
+        {
+            ShowBarcodeError("Scan or enter a product barcode first.");
+            return;
+        }
+        if (!_barcodeProducts.TryGetValue(barcode, out var matches) || matches.Count == 0)
+        {
+            ShowBarcodeError("No product in the online database matches this barcode.");
+            return;
+        }
+        if (matches.Count > 1)
+        {
+            ShowBarcodeError("This barcode belongs to multiple products. Search by product name instead.");
+            return;
+        }
+
+        SelectProduct(matches[0]);
+        BarcodeDialog.IsOpen = false;
+    }
+
+    private void ShowBarcodeError(string message)
+    {
+        BarcodeStatus.Text = message;
+        BarcodeStatus.IsVisible = true;
+    }
+
+    private async void OnHistoryAllClicked(object? sender, EventArgs args)
+    {
+        HistoryDialog.IsOpen = false;
+        await PageLayout.NavigateToAsync("/multisales/all");
+    }
+
+    private async void OnHistoryApplyClicked(object? sender, EventArgs args)
+    {
+        HistoryDialog.IsOpen = false;
+        var from = HistoryFromDate.Date.GetValueOrDefault().Date;
+        var to = HistoryToDate.Date.GetValueOrDefault().Date;
+        if (from != to)
+        {
+            if (from > to)
+            {
+                (from, to) = (to, from);
+            }
+            await PageLayout.NavigateToAsync($"/multisales/{from:yyyy-MM-dd}_to_{to:yyyy-MM-dd}");
+        }
+        else
+        {
+            await PageLayout.NavigateToAsync($"/multisales/{HistoryDate.Date.GetValueOrDefault():yyyy-MM-dd}");
+        }
+    }
+
+    private async void OnPrintReceiptClicked(object? sender, EventArgs args)
+    {
+        try
+        {
+            await ReceiptPreview.EvaluateJavaScriptAsync("window.print()");
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.COMException)
+        {
+            ReceiptPrintStatus.Text = $"The system print dialog could not be opened: {exception.Message}";
+            ReceiptPrintStatus.IsVisible = true;
+        }
+    }
+
+    private void OnReceiptDoneClicked(object? sender, EventArgs args) => ReceiptDialog.IsOpen = false;
+
+    private void PrintReceipt()
+    {
+        if (_orderItems.Count == 0)
+        {
+            SetOrderStatus("Add products to the sales list before printing.", true);
+            return;
+        }
+        var cash = GetPaymentMethod() == "pos" ? 0 : ParseNumber(_cashPaid?.Text);
+        var pos = GetPaymentMethod() == "cash" ? 0 : ParseNumber(_posPaid?.Text);
+        ReceiptPrintStatus.IsVisible = false;
+        ReceiptPrintButton.IsEnabled = false;
+        ReceiptPreview.Source = new HtmlWebViewSource
+        {
+            Html = BuildReceiptHtml(
+                _savedReceiptNumber ?? $"FM-{DateTimeOffset.Now:yyyyMMddHHmmssfff}",
+                _customerAutocomplete?.Input.Text ?? string.Empty,
+                (_saleDate?.Date ?? DateTime.Today).ToString("MMM d, yyyy", CultureInfo.InvariantCulture),
+                _orderItems,
+                cash,
+                pos,
+                Math.Max(0, cash + pos - OrderTotal),
+                OrderTotal)
+        };
+        ReceiptDialog.IsOpen = true;
+    }
+
+    private static string BuildReceiptHtml(
+        string receiptNumber,
+        string customerName,
+        string date,
+        IReadOnlyList<SalesOrderLine> rows,
+        double cashPaid,
+        double posPayment,
+        double change,
+        double total)
+    {
+        static string Encode(string value) => System.Net.WebUtility.HtmlEncode(value);
+        static string Money(double value) => $"₦{value.ToString("N2", CultureInfo.GetCultureInfo("en-NG"))}";
+        var rowMarkup = new StringBuilder();
+        foreach (var row in rows)
+        {
+            rowMarkup.Append("<tr><td>").Append(Encode(row.ProductName))
+                .Append("<small>").Append(row.Quantity.ToString(CultureInfo.InvariantCulture)).Append(" pcs</small></td><td>")
+                .Append(Money(row.UnitPrice)).Append("</td><td>").Append(Money(row.Total)).Append("</td></tr>");
+        }
+        var customer = Encode(string.IsNullOrWhiteSpace(customerName) ? "Walk-in customer" : customerName);
+        var balance = Math.Max(0, total - cashPaid - posPayment + change);
+        return $$$"""
+            <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>{{{Encode(AppEnvironment.Name)}}} receipt</title>
+            <style>
+            *{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#142238;font:13px/1.45 Arial,sans-serif}
+            article{width:80mm;max-width:100%;margin:10px auto;padding:4mm;background:#fff;border:1px solid #dce3eb}
+            header{text-align:center;padding-bottom:7px;border-bottom:1px dashed #aab5c3}
+            header img{display:block;width:42mm;max-width:100%;height:auto;margin:0 auto 4px}
+            header p{margin:2px 0;color:#65758b;font-size:9px}
+            .meta{display:flex;justify-content:space-between;margin:8px 0;font-size:10px}
+            .customer{padding:6px;background:#f3f8fc;border-radius:5px;font-weight:bold}
+            table{width:100%;margin-top:8px;border-collapse:collapse;font-size:10px}
+            th,td{padding:5px 2px;border-bottom:1px solid #edf0f4;text-align:left}th:last-child,td:last-child{text-align:right}
+            small{display:block;color:#718096}.total{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;font-weight:bold}
+            footer{margin-top:10px;padding-top:7px;border-top:1px dashed #aab5c3;text-align:center;color:#64748b;font-size:9px}
+            @page{size:80mm auto;margin:0}@media print{body{background:#fff}.receipt{margin:0;border:0}}
+            </style></head><body><article class="receipt">
+            <header><img src="{{{Encode(AppEnvironment.LogoUrl)}}}" alt="{{{Encode(AppEnvironment.Name)}}}">
+            <p>{{{Encode(AppEnvironment.PharmacyAddress)}}}</p>
+            <p>{{{Encode(AppEnvironment.SupportPhoneDisplay)}}} · {{{Encode(AppEnvironment.SecondarySupportPhoneDisplay)}}}</p>
+            <p>{{{Encode(AppEnvironment.DisplayDomain)}}}</p></header>
+            <div class="meta"><span>Receipt {{{Encode(receiptNumber)}}}</span><span>{{{Encode(date)}}}</span></div>
+            <div class="customer">Customer: {{{customer}}}</div>
+            <table><thead><tr><th>Product</th><th>Price</th><th>Total</th></tr></thead><tbody>{{{rowMarkup}}}</tbody></table>
+            <div class="total"><span>Total</span><span>{{{Money(total)}}}</span></div>
+            <p>Cash: {{{Money(cashPaid)}}} · POS: {{{Money(posPayment)}}}</p>
+            <p>Change: {{{Money(change)}}} · Balance due: {{{Money(balance)}}}</p>
+            <footer>Thank you for patronizing {{{Encode(AppEnvironment.Name)}}}.</footer>
+            </article></body></html>
+            """;
+    }
+
+    private (double SalePrice, double? CostPrice) GetProductPrices(string productName)
+    {
+        _stockPricing.TryGetValue(productName.Trim(), out var pricing);
+        var salePrice = pricing?.PcsSalesPrice ?? pricing?.PackSalesPrice ?? pricing?.CartonSalesPrice
+            ?? (_catalogPrices.TryGetValue(productName, out var productPrice) ? productPrice : 0);
+        return (salePrice, pricing?.CostPrice);
+    }
+
+    private int GetSelectedQuantity() =>
+        int.TryParse(_quantityEntry?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+            ? Math.Max(1, value)
+            : 1;
+
+    private void NormalizeQuantity()
+    {
+        if (_quantityEntry is not null)
+            _quantityEntry.Text = GetSelectedQuantity().ToString(CultureInfo.InvariantCulture);
+    }
+
+    private Task AdjustQuantity(int delta)
+    {
+        if (_quantityEntry is not null)
+            _quantityEntry.Text = Math.Max(1, GetSelectedQuantity() + delta).ToString(CultureInfo.InvariantCulture);
+        return Task.CompletedTask;
+    }
+
+    private double OrderTotal => _orderItems.Sum(item => item.Total);
+
+    private string GetPaymentMethod() => _paymentMethod?.SelectedIndex switch
+    {
+        1 => "pos",
+        2 => "cash&pos",
+        _ => "cash"
+    };
+
+    private void SetHeading(string title, string subtitle)
+    {
+        WorkspaceTitle.Text = title;
+        WorkspaceSubtitle.Text = subtitle;
+    }
+
+    private void AddStatus(string text, bool isError = false)
+    {
+        var label = CreateLabel(text, 13, false, isError);
+        Workspace.Children.Add(label);
+    }
+
+    private static Border CreateCard(View content)
+    {
+        var border = new Border
+        {
+            Padding = 18,
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 },
+            Content = content
+        };
+        border.SetAppThemeColor(
+            Border.BackgroundColorProperty,
+            (Color)Application.Current!.Resources["ThemeSurfaceLight"],
+            (Color)Application.Current.Resources["ThemeSurfaceDark"]);
+        var borderStroke = new SolidColorBrush();
+        borderStroke.SetAppThemeColor(
+            SolidColorBrush.ColorProperty,
+            (Color)Application.Current!.Resources["ThemeBorderLight"],
+            (Color)Application.Current.Resources["ThemeBorderDark"]);
+        border.Stroke = borderStroke;
+        border.Shadow = new Shadow
+        {
+            Brush = new SolidColorBrush(Color.FromArgb("#220D1726")),
+            Radius = 10,
+            Offset = new Point(0, 4),
+            Opacity = 1
+        };
+        return border;
+    }
+
+    private static Label CreateLabel(string text, double size = 14, bool bold = false, bool isError = false)
+    {
+        var label = new Label
+        {
+            Text = text,
+            FontSize = size,
+            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
+            LineBreakMode = LineBreakMode.WordWrap
+        };
+        label.SetAppThemeColor(
+            Label.TextColorProperty,
+            (Color)Application.Current!.Resources[isError ? "ThemeDestructiveLight" : "ThemeForegroundLight"],
+            (Color)Application.Current.Resources[isError ? "ThemeDestructiveDark" : "ThemeForegroundDark"]);
+        return label;
+    }
+
+    private static Entry CreateEntry(string placeholder, Keyboard keyboard)
+    {
+        var entry = new Entry
+        {
+            Placeholder = placeholder,
+            Keyboard = keyboard,
+            HeightRequest = 42
+        };
+        entry.SetAppThemeColor(
+            Entry.TextColorProperty,
+            (Color)Application.Current!.Resources["ThemeForegroundLight"],
+            (Color)Application.Current.Resources["ThemeForegroundDark"]);
+        entry.SetAppThemeColor(
+            Entry.PlaceholderColorProperty,
+            (Color)Application.Current.Resources["ThemeMutedForegroundLight"],
+            (Color)Application.Current.Resources["ThemeMutedForegroundDark"]);
+        entry.SetAppThemeColor(
+            Entry.BackgroundColorProperty,
+            (Color)Application.Current.Resources["ThemeBackgroundLight"],
+            (Color)Application.Current.Resources["ThemeBackgroundDark"]);
+        return entry;
+    }
+
+    private static Button CreateActionButton(string text, Func<Task> onClick, bool outline = false)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Style = (Style)Application.Current!.Resources[outline ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
+            Padding = new Thickness(12, 8),
+            Margin = new Thickness(0, 0, 8, 0),
+            MinimumHeightRequest = 40
+        };
+        button.Clicked += async (_, _) => await onClick();
+        return button;
+    }
+
+    private static VerticalStackLayout CreateFormField(string label, View field)
+    {
+        return new VerticalStackLayout
+        {
+            Spacing = 4,
+            WidthRequest = 210,
+            Margin = new Thickness(0, 0, 10, 8),
+            Children = { CreateLabel(label, 12, true), field }
+        };
+    }
+
+    private static Grid CreateReceiptTableRow(IReadOnlyList<string> values, bool isHeader = false)
+    {
+        var grid = new Grid
+        {
+            WidthRequest = ReceiptTableWidth,
+            ColumnDefinitions =
+            [
+                new ColumnDefinition(44),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(60),
+                new ColumnDefinition(125),
+                new ColumnDefinition(125),
+                new ColumnDefinition(54)
+            ]
+        };
+        for (var index = 0; index < values.Count; index++)
+        {
+            var label = CreateLabel(values[index], isHeader ? 12 : 13, isHeader || values[index] == "Grand total");
+            label.VerticalTextAlignment = TextAlignment.Center;
+            label.HorizontalTextAlignment = index is 0 or 2 or 5 ? TextAlignment.Center : index > 2 ? TextAlignment.End : TextAlignment.Start;
+            var cell = new Border
+            {
+                Padding = new Thickness(6, 8),
+                StrokeThickness = 0.5,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 0 },
+                Content = label
+            };
+            cell.SetAppThemeColor(
+                Border.BackgroundColorProperty,
+                (Color)Application.Current!.Resources[isHeader ? "ThemeSecondaryLight" : "ThemeSurfaceLight"],
+                (Color)Application.Current.Resources[isHeader ? "ThemeSecondaryDark" : "ThemeSurfaceDark"]);
+            var cellStroke = new SolidColorBrush();
+            cellStroke.SetAppThemeColor(
+                SolidColorBrush.ColorProperty,
+                (Color)Application.Current!.Resources["ThemeBorderLight"],
+                (Color)Application.Current.Resources["ThemeBorderDark"]);
+            cell.Stroke = cellStroke;
+            Grid.SetColumn(cell, index);
+            grid.Children.Add(cell);
+        }
+        return grid;
+    }
+
+    private static string FormatMoney(double value) =>
+        $"₦{value.ToString("N2", CultureInfo.GetCultureInfo("en-NG"))}";
+
+    private static double ParseNumber(string? value) =>
+        double.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
+            && double.IsFinite(number) && number >= 0
+                ? number
+                : 0;
+
+    private sealed class SalesCatalogProduct
+    {
+        public string Name { get; set; } = string.Empty;
+        public double Price { get; set; }
+        public string? Barcode { get; set; }
+    }
+
+    private sealed class SalesAvailabilityItem
+    {
+        public string ProductName { get; set; } = string.Empty;
+        public double AvailablePieces { get; set; }
+    }
+
+    private sealed class SalesSaveResult
+    {
+        public string Id { get; set; } = string.Empty;
+    }
+
+    private sealed class SalesOrderLine(string productName, int quantity, double unitPrice, double? costPrice)
+    {
+        public string ProductName { get; } = productName;
+        public int Quantity { get; set; } = quantity;
+        public double UnitPrice { get; } = unitPrice;
+        public double? CostPrice { get; } = costPrice;
+        public double Total => Quantity * UnitPrice;
+    }
+}

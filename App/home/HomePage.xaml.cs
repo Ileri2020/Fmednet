@@ -1,0 +1,189 @@
+using System.Windows.Input;
+using EEE.Components.Utility;
+using EEE.ViewModels;
+using EEE.ClientApp;
+using Microsoft.Maui.ApplicationModel;
+
+namespace EEE.ClientApp.Pages;
+
+public partial class HomePage : RoutedView
+{
+    private readonly HashSet<DeferredContentView> _activatedHomeSections = [];
+    private DeferredContentView[] _deferredHomeSections = [];
+    private bool _sectionActivationQueued;
+
+    public HomePage() : this(new MainViewModel())
+    {
+    }
+
+    public HomePage(MainViewModel viewModel)
+    {
+        InitializeComponent();
+        BindingContext = viewModel;
+        _deferredHomeSections =
+        [
+            HomeCommonMedications,
+            HomeDiscounted,
+            HomePartnerBrands,
+            HomeCategories,
+            HomeIngredients,
+            HomeProducts
+        ];
+        ContactCommand = new Command(async () => await PageLayout.NavigateToAsync("/contact"));
+
+        HomeHero.NavigationRequested += async (_, path) => await PageLayout.NavigateToAsync(path);
+        HomeHero.ProductSelected += async (_, product) => await OpenProductAsync(product.Id);
+        HomeHero.PrescriptionRequested += (_, _) => SnapPrescription.RequestOpen();
+        HomeHero.SearchFailed += (_, _) =>
+            PageLayout.ShowNotification("Search unavailable", "Search results couldn't be loaded. Please try again.");
+        HomeHero.ActionFailed += async (_, exception) =>
+            await DisplayAlertAsync("Action unavailable", exception.Message, "OK");
+
+        HomeCommonMedications.AddToCartRequested += (_, product) => CommerceCartState.Shared.Add(product);
+        HomeCommonMedications.NavigationRequested += async (_, path) => await PageLayout.NavigateToAsync(path);
+        HomeCommonMedications.ManageRequested += (_, _) => HomeSectionsForm.IsOpen = true;
+        HomeCommonMedications.FeaturedProductsChanged += (_, _) => HomeProducts.RefreshCommand.Execute(null);
+        HomeCommonMedications.RequestFailed += (_, _) =>
+            PageLayout.ShowNotification("Home products unavailable", "Saved home products couldn't be refreshed or stored. Please try again.");
+
+        HomeDiscounted.NavigationRequested += async (_, path) => await PageLayout.NavigateToAsync(path);
+        HomeDiscounted.ProductSelected += async (_, product) => await OpenProductAsync(product.Id);
+
+        HomePartnerBrands.BrandSelected += async (_, brand) =>
+            await OpenStoreAsync($"brand={Uri.EscapeDataString(brand.Name)}");
+
+        HomeConcerns.ConcernSelected += async (_, concern) =>
+            await OpenStoreAsync($"concern={Uri.EscapeDataString(concern.Category)}");
+
+        HomeCategories.CategorySelected += async (_, category) =>
+            await OpenStoreAsync($"categoryName={Uri.EscapeDataString(category.Name)}");
+
+        HomeIngredients.IngredientSelected += async (_, ingredient) =>
+            await OpenStoreAsync($"query={Uri.EscapeDataString(ingredient)}");
+
+        HomeProducts.NavigationRequested += async (_, path) => await PageLayout.NavigateToAsync(path);
+        HomeProducts.ManageSectionsRequested += (_, _) => HomeCommonMedications.OpenManagement();
+        HomeProducts.RequestFailed += (_, _) =>
+            PageLayout.ShowNotification("Home products unavailable", "Some home page sections couldn't be loaded. Please try again.");
+
+        PageLayout.CategorySelected += async (_, category) =>
+            await OpenStoreAsync($"categoryName={Uri.EscapeDataString(category.Name)}");
+
+        PageLayout.NavigationFailed += async (_, exception) =>
+            await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
+
+        Loaded += OnHomeLoaded;
+        Unloaded += OnHomeUnloaded;
+    }
+
+    public ICommand ContactCommand { get; }
+    private void OnHomeLoaded(object? sender, EventArgs args)
+    {
+        CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
+        HomeScroll.Scrolled += OnHomeScrolled;
+        HomeScroll.SizeChanged += OnHomeLayoutChanged;
+        UpdateSessionBindings();
+        QueueNearbySectionActivation();
+    }
+
+    private void OnHomeUnloaded(object? sender, EventArgs args)
+    {
+        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
+        HomeScroll.Scrolled -= OnHomeScrolled;
+        HomeScroll.SizeChanged -= OnHomeLayoutChanged;
+    }
+
+    private void OnHomeScrolled(object? sender, ScrolledEventArgs args) =>
+        QueueNearbySectionActivation();
+
+    private void OnHomeLayoutChanged(object? sender, EventArgs args) =>
+        QueueNearbySectionActivation();
+
+    private void QueueNearbySectionActivation()
+    {
+        if (_sectionActivationQueued || !IsLoaded) return;
+        _sectionActivationQueued = true;
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(100), () =>
+        {
+            _sectionActivationQueued = false;
+            if (IsLoaded) ActivateNearbySections();
+        });
+    }
+
+    private void ActivateNearbySections()
+    {
+        var viewportHeight = HomeScroll.Height;
+        if (viewportHeight <= 0)
+            return;
+
+        var scrollTop = HomeScroll.ScrollY;
+        var prefetchDistance = Math.Clamp(viewportHeight * 0.2, 120, 240);
+        var activationTop = Math.Max(0, scrollTop - prefetchDistance);
+        var activationBottom = scrollTop + viewportHeight + prefetchDistance;
+
+        foreach (var section in _deferredHomeSections)
+        {
+            if (_activatedHomeSections.Contains(section)
+                || !section.IsVisible
+                || section.Bounds.Height <= 0)
+                continue;
+
+            var sectionTop = GetVerticalOffset(section, HomeContent);
+            if (sectionTop is null)
+                continue;
+            var sectionBottom = sectionTop.Value + section.Bounds.Height;
+            var isNearViewport = sectionBottom >= activationTop && sectionTop.Value <= activationBottom;
+            if (!isNearViewport)
+                continue;
+
+            _activatedHomeSections.Add(section);
+            section.IsLoadEnabled = true;
+        }
+
+    }
+
+    private static double? GetVerticalOffset(VisualElement element, VisualElement ancestor)
+    {
+        var offset = 0d;
+        Element? current = element;
+        while (current is VisualElement visual && !ReferenceEquals(visual, ancestor))
+        {
+            offset += visual.Bounds.Y;
+            current = visual.Parent;
+        }
+
+        return ReferenceEquals(current, ancestor) ? offset : null;
+    }
+
+    private void OnCurrentUserChanged() =>
+        MainThread.BeginInvokeOnMainThread(UpdateSessionBindings);
+
+    private void UpdateSessionBindings()
+    {
+        var user = CommerceSessionState.CurrentUser;
+        var role = user?.Role ?? "visitor";
+        var isAdmin = string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase);
+
+        HomeHero.UserRole = role;
+        HomeHero.IsAuthenticated = user is not null;
+
+        HomeCommonMedications.IsAdmin = isAdmin;
+        HomePartnerBrands.IsAdmin = isAdmin;
+        HomeCategories.IsAdmin = isAdmin;
+
+        HomeDiscounted.UserId = user?.Id ?? string.Empty;
+        HomeDiscounted.UserRole = role;
+
+        HomeProducts.UserRole = role;
+        HomeProducts.IsAdmin = isAdmin;
+    }
+
+    private async Task OpenStoreAsync(string query) =>
+        await PageLayout.NavigateToAsync($"/store?{query}");
+
+    private async Task OpenProductAsync(string productId)
+    {
+        if (!string.IsNullOrWhiteSpace(productId))
+            await PageLayout.NavigateToAsync($"/products/{Uri.EscapeDataString(productId)}");
+    }
+}

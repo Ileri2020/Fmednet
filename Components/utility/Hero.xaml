@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.Hero"
+             x:Name="Root">
+    <ContentView.Resources>
+        <Style x:Key="HeroShopButton" TargetType="Button" BasedOn="{StaticResource ThemeButtonPrimary}">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+            <Setter Property="CornerRadius" Value="6" /><Setter Property="Padding" Value="32,14" />
+        </Style>
+        <Style x:Key="HeroPrescriptionButton" TargetType="Button" BasedOn="{StaticResource ThemeButtonOutline}">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+            <Setter Property="BorderWidth" Value="2" /><Setter Property="CornerRadius" Value="6" /><Setter Property="Padding" Value="24,14" />
+        </Style>
+        <Style x:Key="HeroContactButton" TargetType="Button" BasedOn="{StaticResource ThemeButtonOutline}">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" />
+            <Setter Property="BorderWidth" Value="2" /><Setter Property="CornerRadius" Value="6" /><Setter Property="Padding" Value="24,14" />
+        </Style>
+        <Style x:Key="HeroSpecialButton" TargetType="Button" BasedOn="{StaticResource ThemeButtonSecondary}">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" />
+            <Setter Property="BorderWidth" Value="2" />
+            <Setter Property="CornerRadius" Value="6" /><Setter Property="Padding" Value="24,14" />
+        </Style>
+    </ContentView.Resources>
+    <Grid x:Name="HeroGrid" RowDefinitions="Auto" ColumnDefinitions="*"
+          ColumnSpacing="48" RowSpacing="24" Padding="16,32"
+          ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto py-8 md:py-16">
+        <VerticalStackLayout x:Name="HeroCopy" Grid.Row="0" Grid.Column="0" Spacing="24" VerticalOptions="Center"
+                             ui:TailwindStyle.Classes="gap-6">
+            <VerticalStackLayout Spacing="16">
+                <Border HorizontalOptions="Start" Padding="12,4" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
+                    <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                        <ui:TokenIconLabel Text="✓" SizeToken="4"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                        <Label Text="NAFDAC Approved Pharmacy" FontSize="14"
+                               FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                               VerticalOptions="Center"
+                               ui:TailwindStyle.Classes="font-serif" />
+                    </HorizontalStackLayout>
+                </Border>
+                <Label x:Name="RotatingLabel" Text="{Binding RotatingMessage, Source={x:Reference Root}}"
+                         FontSize="20" FontAttributes="Italic,Bold" HeightRequest="34"
+                         ui:ResponsiveTypography.CompactFontSize="20"
+                         ui:ResponsiveTypography.SmallFontSize="20"
+                         ui:ResponsiveTypography.MediumFontSize="24"
+                         ui:ResponsiveTypography.LargeFontSize="24"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeSuccessDark}, Dark={StaticResource ThemeSuccessLight}}"
+                       LineBreakMode="TailTruncation" ui:TailwindStyle.Classes="font-serif" />
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="With a click, get your" FontSize="24" FontAttributes="Bold"
+                           ui:ResponsiveTypography.CompactFontSize="24"
+                           ui:ResponsiveTypography.SmallFontSize="24"
+                           ui:ResponsiveTypography.MediumFontSize="36"
+                           ui:ResponsiveTypography.LargeFontSize="36"
+                           ui:TailwindStyle.Classes="font-serif"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label Text="Premium Medical Supplies" FontSize="48" FontAttributes="Bold" ui:TailwindStyle.Classes="font-serif"
+                           LineBreakMode="WordWrap" ui:ResponsiveTypography.CompactFontSize="48"
+                           ui:ResponsiveTypography.SmallFontSize="48" ui:ResponsiveTypography.MediumFontSize="48"
+                           ui:ResponsiveTypography.LargeFontSize="60"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+                    <BoxView HeightRequest="4" WidthRequest="270" HorizontalOptions="Start" CornerRadius="2"
+                             Color="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" Opacity="0.3" />
+                </VerticalStackLayout>
+                <Label Text="Order authentic medications, pharmaceutical products, and medical equipment at the lowest prices, delivered to your doorstep."
+                       FontSize="18" LineHeight="1.5" MaximumWidthRequest="576" ui:TailwindStyle.Classes="font-serif leading-relaxed"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </VerticalStackLayout>
+
+            <utility:GlobalSearch x:Name="HeroSearch" ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                                  UseOnlineData="True" ShowFilters="False"
+                                  UserRole="{Binding UserRole, Source={x:Reference Root}}"
+                                  Placeholder="Search for medications, brands or ingredients..."
+                                  ui:TailwindStyle.Classes="w-full max-w-lg" />
+
+            <ui:TailwindGrid x:Name="HeroActions" Columns="1" MediumColumns="2" Gap="16"
+                             ui:TailwindStyle.Classes="grid-cols-1 md:grid-cols-2 gap-4">
+                <ui:Button Text="Shop All Meds" NativeStyle="{StaticResource HeroShopButton}" Classes="h-14 px-8 rounded-md text-lg w-full"
+                           Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/store" />
+                <ui:Button Text="📷  Snap or List Prescription" Variant="Outline" NativeStyle="{StaticResource HeroPrescriptionButton}" Classes="h-14 px-6 rounded-md text-base w-full"
+                           Command="{Binding PrescriptionCommand, Source={x:Reference Root}}" />
+                <ui:Button Text="💬  Speak to the Pharmacist" Variant="Outline" NativeStyle="{StaticResource HeroContactButton}" Classes="h-14 px-6 rounded-md text-base w-full"
+                           Command="{Binding ContactCommand, Source={x:Reference Root}}" />
+                <ui:Button Text="⚗  Order Scarce / Special Meds" Variant="Secondary" NativeStyle="{StaticResource HeroSpecialButton}" Classes="h-14 px-6 rounded-md text-base w-full"
+                           Command="{Binding SpecialOrderCommand, Source={x:Reference Root}}" />
+            </ui:TailwindGrid>
+
+            <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Center">
+                <HorizontalStackLayout Spacing="6" Margin="0,0,16,8">
+                    <ui:TokenIconLabel Text="◷" SizeToken="4" TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                    <Label Text="Doorstep Delivery (1-4 hrs)" FontSize="14" VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Spacing="6" Margin="0,0,16,8">
+                    <ui:TokenIconLabel Text="♥" SizeToken="4" TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                    <ui:Button Text="Talk to a Pharmacist" Variant="Ghost" Command="{Binding ContactCommand, Source={x:Reference Root}}" />
+                </HorizontalStackLayout>
+            </FlexLayout>
+        </VerticalStackLayout>
+
+        <Grid x:Name="HeroImagePanel" Grid.Row="0" Grid.Column="1" MaximumWidthRequest="512" IsVisible="False"
+              ui:TailwindStyle.Classes="w-full max-w-lg mx-auto">
+            <Border x:Name="HeroImageBorder" HeightRequest="500" Rotation="2"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}"
+                    StrokeThickness="8" StrokeShape="RoundRectangle 24" Padding="0" Shadow="{StaticResource TWShadowLg}">
+                <ui:CachedImage Source="{Binding HeroImageUrl, Source={x:Reference Root}}" Aspect="AspectFill" Scale="1.1"
+                                SemanticProperties.Description="Expert pharmacist" />
+            </Border>
+            <Border HorizontalOptions="Start" VerticalOptions="End" Margin="0,0,0,-12" Padding="14,10"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 16" Shadow="{StaticResource TWShadowMd}">
+                <HorizontalStackLayout Spacing="10">
+                    <Border WidthRequest="40" HeightRequest="40" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
+                        <ui:TokenIconLabel Text="✓" SizeToken="6"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeSuccessDark}, Dark={StaticResource ThemeSuccessLight}}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Spacing="0" VerticalOptions="Center">
+                        <Label Text="Quality Guaranteed" FontSize="12"
+                               FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <Label Text="100% Authentic" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    </VerticalStackLayout>
+                </HorizontalStackLayout>
+            </Border>
+        </Grid>
+
+        <ui:Dialog Grid.ColumnSpan="2" Grid.RowSpan="1" Title="Login required"
+                   IsOpen="{Binding IsLoginPromptOpen, Source={x:Reference Root}}">
+            <ui:Dialog.BodyContent>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Log in to chat directly with our expert pharmacists."
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    <ui:Button Text="Sign in to continue" Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="/account" />
+                </VerticalStackLayout>
+            </ui:Dialog.BodyContent>
+        </ui:Dialog>
+    </Grid>
+</ContentView>

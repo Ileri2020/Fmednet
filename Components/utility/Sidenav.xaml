@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.Components.Utility.Sidenav"
+             x:Name="Root">
+    <Grid>
+        <ui:Button Text="{Binding MenuText, Source={x:Reference Root}}"
+                   Variant="Ghost"
+                   Command="{Binding ToggleCommand, Source={x:Reference Root}}" />
+        <Grid x:Name="OverlayGrid"
+              IsVisible="False"
+              InputTransparent="True"
+              ZIndex="100"
+              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}">
+            <BoxView BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseCommand, Source={x:Reference Root}}" />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border WidthRequest="{Binding PanelWidth, Source={x:Reference Root}}"
+                    Padding="{StaticResource TWPadding4}"
+                    HorizontalOptions="Start"
+                    VerticalOptions="Fill"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{StaticResource TWSpacing3}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing1_5}">
+                            <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
+                                <Border WidthRequest="36" HeightRequest="36" Padding="2" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 10"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                    <Image Source="{AppThemeBinding Light={x:Static utility:AppEnvironment.LightLogoAsset}, Dark={x:Static utility:AppEnvironment.DarkLogoAsset}}"
+                                           Aspect="AspectFit" />
+                                </Border>
+                                <Label Text="{x:Static utility:AppEnvironment.Name}" FontSize="{StaticResource TWTextBase}"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
+                                       VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding Title, Source={x:Reference Root}}"
+                                   FontSize="{StaticResource TWTextBase}"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                        </VerticalStackLayout>
+                        <ui:Button Grid.Column="1" Text="Close" Variant="Ghost" Command="{Binding CloseCommand, Source={x:Reference Root}}" />
+                    </Grid>
+                    <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Default">
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}"
+                                             BindableLayout.ItemsSource="{Binding Items, Source={x:Reference Root}}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border StrokeThickness="0"
+                                            Padding="10,8"
+                                            StrokeShape="RoundRectangle 10">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Command}" />
+                                        </Border.GestureRecognizers>
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="False">
+                                                <Setter Property="BackgroundColor" Value="Transparent" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource TWSpacing2_5}" VerticalOptions="Center">
+                                            <Border WidthRequest="30"
+                                                    HeightRequest="30"
+                                                    StrokeThickness="0"
+                                                    StrokeShape="RoundRectangle 6">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryTintLight}, Dark={StaticResource ThemePrimaryTintDark}}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsActive}" Value="False">
+                                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <ui:TokenIconLabel Text="{Binding Icon}" SizeToken="4"
+                                                                   HorizontalOptions="Center"
+                                                                   VerticalOptions="Center" />
+                                            </Border>
+
+                                            <Label Grid.Column="1"
+                                                   Text="{Binding Title}"
+                                                   FontSize="{StaticResource TWTextSm}"
+                                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                                                   FontAttributes="Bold"
+                                                   VerticalOptions="Center">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="True">
+                                                        <Setter Property="FontAttributes" Value="Bold" />
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="False">
+                                                        <Setter Property="FontAttributes" Value="Bold" />
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+
+                                            <Label Grid.Column="2"
+                                                   Text="›"
+                                                   FontSize="{StaticResource TWTextLg}"
+                                                   FontAttributes="Bold"
+                                                   VerticalOptions="Center">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="True">
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
+                                                        <Setter Property="Opacity" Value="1.0" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="False">
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                                        <Setter Property="Opacity" Value="0.4" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </ScrollView>
+                    <ContentView Grid.Row="2" Content="{Binding FooterContent, Source={x:Reference Root}}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentView>

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<utility:DeferredContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.FeaturedCategories"
+             x:Name="Root">
+    <VerticalStackLayout Padding="0,48" Spacing="{StaticResource TWSpacing3}"
+                         ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto py-12 md:py-16">
+        <VerticalStackLayout Spacing="12" Padding="16,0">
+            <VerticalStackLayout Spacing="2">
+                <Label Text="Shop All Categories" FontSize="26" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Label Text="Find essentials for your health and wellbeing."
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </VerticalStackLayout>
+            <FlexLayout Direction="Row" Wrap="Wrap" AlignItems="Center"
+                                   IsVisible="{Binding IsAdmin, Source={x:Reference Root}}">
+                <ui:Button Text="Add category" Variant="Outline" Command="{Binding NewCommand, Source={x:Reference Root}}" />
+                <ui:Button Text="Refresh" Variant="Outline" Command="{Binding RefreshCommand, Source={x:Reference Root}}" />
+            </FlexLayout>
+        </VerticalStackLayout>
+        <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                             Spacing="0" ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto">
+            <HorizontalStackLayout HeightRequest="310" Spacing="16" Padding="16,12">
+                <Border WidthRequest="180" HeightRequest="286" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Padding="12" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="188" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="18" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="14" IsActive="True"/></VerticalStackLayout>
+                </Border>
+                <Border WidthRequest="180" HeightRequest="286" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Padding="12" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="188" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="18" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="14" IsActive="True"/></VerticalStackLayout>
+                </Border>
+            </HorizontalStackLayout>
+            <HorizontalStackLayout HeightRequest="310" Spacing="16" Padding="16,12">
+                <Border WidthRequest="180" HeightRequest="286" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Padding="12" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="188" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="18" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="14" IsActive="True"/></VerticalStackLayout>
+                </Border>
+                <Border WidthRequest="180" HeightRequest="286" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Padding="12" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="188" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="18" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="14" IsActive="True"/></VerticalStackLayout>
+                </Border>
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <ui:AutoPlayCarousel x:Name="CategoryRowOneCarousel" ItemsSource="{Binding CategoryRowOne, Source={x:Reference Root}}"
+                             HeightRequest="310" SmallColumns="3" MediumColumns="4" LargeColumns="6" ExtraLargeColumns="6" TwoXlColumns="6"
+                             ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
+                             IsVisible="{Binding HasCategories, Source={x:Reference Root}}" AutoPlay="True" AutoPlayIntervalSeconds="8">
+            <ui:AutoPlayCarousel.ItemsLayout>
+                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" />
+            </ui:AutoPlayCarousel.ItemsLayout>
+            <ui:AutoPlayCarousel.ItemTemplate>
+                <DataTemplate>
+                    <Border WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference CategoryRowOneCarousel}}" HeightRequest="286" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 18" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                            ui:TailwindStyle.Classes="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=SelectCommand}" CommandParameter="{Binding Category}" /></Border.GestureRecognizers>
+                        <Grid RowDefinitions="*,Auto"><ui:ResponsiveImage Source="{Binding ImageUrl}" Aspect="AspectFit" AspectRatio="1" MaximumImageHeight="188" />
+                            <VerticalStackLayout Grid.Row="1" Padding="12" Spacing="5"><Label Text="{Binding Name}" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                <Label Text="{Binding CountText}" FontSize="12" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                <HorizontalStackLayout IsVisible="{Binding Source={x:Reference Root}, Path=IsAdmin}" HorizontalOptions="Center" Spacing="4"><ui:Button Text="Edit" Variant="Outline" Command="{Binding Source={x:Reference Root}, Path=EditCommand}" CommandParameter="{Binding Category}" /><ui:Button Text="Delete" Variant="Destructive" Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}" CommandParameter="{Binding Category}" /></HorizontalStackLayout></VerticalStackLayout></Grid>
+                    </Border>
+                </DataTemplate>
+            </ui:AutoPlayCarousel.ItemTemplate>
+        </ui:AutoPlayCarousel>
+        <ui:AutoPlayCarousel x:Name="CategoryRowTwoCarousel" ItemsSource="{Binding CategoryRowTwo, Source={x:Reference Root}}"
+                             HeightRequest="310" SmallColumns="3" MediumColumns="4" LargeColumns="6" ExtraLargeColumns="6" TwoXlColumns="6"
+                             ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
+                             IsVisible="{Binding HasCategories, Source={x:Reference Root}}" AutoPlay="True" AutoPlayReverse="True" AutoPlayIntervalSeconds="8">
+            <ui:AutoPlayCarousel.ItemsLayout><LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" /></ui:AutoPlayCarousel.ItemsLayout>
+            <ui:AutoPlayCarousel.ItemTemplate>
+                <DataTemplate><Border WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference CategoryRowTwoCarousel}}" HeightRequest="286" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 18" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                                      ui:TailwindStyle.Classes="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                    <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=SelectCommand}" CommandParameter="{Binding Category}" /></Border.GestureRecognizers>
+                    <Grid RowDefinitions="*,Auto"><ui:ResponsiveImage Source="{Binding ImageUrl}" Aspect="AspectFit" AspectRatio="1" MaximumImageHeight="188" /><VerticalStackLayout Grid.Row="1" Padding="12" Spacing="5"><Label Text="{Binding Name}" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" /><Label Text="{Binding CountText}" FontSize="12" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" /><HorizontalStackLayout IsVisible="{Binding Source={x:Reference Root}, Path=IsAdmin}" HorizontalOptions="Center" Spacing="4"><ui:Button Text="Edit" Variant="Outline" Command="{Binding Source={x:Reference Root}, Path=EditCommand}" CommandParameter="{Binding Category}" /><ui:Button Text="Delete" Variant="Destructive" Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}" CommandParameter="{Binding Category}" /></HorizontalStackLayout></VerticalStackLayout></Grid>
+                </Border></DataTemplate>
+            </ui:AutoPlayCarousel.ItemTemplate>
+        </ui:AutoPlayCarousel>
+        <VerticalStackLayout IsVisible="{Binding IsEditing, Source={x:Reference Root}}" Spacing="8">
+            <Label Text="{Binding EditorTitle, Source={x:Reference Root}}" FontSize="20" FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+            <ui:Input Placeholder="Category name" Text="{Binding EditName, Source={x:Reference Root}, Mode=TwoWay}" />
+            <ui:TextArea Placeholder="Description" Text="{Binding EditDescription, Source={x:Reference Root}, Mode=TwoWay}" />
+            <Label Text="{Binding SelectedFileName, Source={x:Reference Root}}"
+                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            <HorizontalStackLayout Spacing="8">
+                <ui:Button Text="Choose image" Variant="Outline" Command="{Binding PickImageCommand, Source={x:Reference Root}}" />
+                <ui:Button Text="Save category" Command="{Binding SaveCommand, Source={x:Reference Root}}" />
+                <ui:Button Text="Cancel" Variant="Ghost" Command="{Binding CancelCommand, Source={x:Reference Root}}" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+</utility:DeferredContentView>

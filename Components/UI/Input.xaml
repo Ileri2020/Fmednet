@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:material="http://schemas.enisn-projects.io/dotnet/maui/uraniumui/material"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.UI.Input"
+             x:Name="Root">
+    <VerticalStackLayout x:Name="InputLayout" Spacing="{StaticResource TWSpacing1}">
+    <Label Text="{Binding DisplayLabel, Source={x:Reference Root}}"
+           IsVisible="{Binding HasLabel, Source={x:Reference Root}}"
+           FontSize="{StaticResource TWTextSm}" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+    <material:TextField x:Name="NativeInput" Title="{Binding Placeholder, Source={x:Reference Root}}"
+                        Style="{Binding FieldStyle, Source={x:Reference Root}}"
+                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
+                        TitleColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                        Text="{Binding Text, Source={x:Reference Root}, Mode=TwoWay}"
+                        Keyboard="{Binding Keyboard, Source={x:Reference Root}}"
+                        IsPassword="{Binding IsPassword, Source={x:Reference Root}}"
+                        IsEnabled="{Binding IsEnabled, Source={x:Reference Root}}"
+                        MaxLength="{Binding MaxLength, Source={x:Reference Root}}"
+                        AllowClear="{Binding AllowClear, Source={x:Reference Root}}"
+                        ReturnType="{Binding ReturnType, Source={x:Reference Root}}" />
+    <Label Text="{Binding HelperText, Source={x:Reference Root}}"
+           IsVisible="{Binding HasHelper, Source={x:Reference Root}}"
+           FontSize="{StaticResource TWTextXs}"
+           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+    <Label Text="{Binding ErrorText, Source={x:Reference Root}}"
+           IsVisible="{Binding HasError, Source={x:Reference Root}}"
+           FontSize="{StaticResource TWTextXs}"
+           TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+    </VerticalStackLayout>
+</ContentView>

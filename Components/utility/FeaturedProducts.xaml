@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<utility:DeferredContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.FeaturedProducts"
+             x:Name="Root">
+    <VerticalStackLayout Padding="16,48" Spacing="24"
+                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeMutedDark}}"
+                         IsVisible="{Binding ShouldShow, Source={x:Reference Root}}"
+                         ui:TailwindStyle.Classes="py-12 md:py-20">
+        <VerticalStackLayout Spacing="12" Padding="16,0">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Featured Products" FontSize="24" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Label Text="Products selected for you by our team"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </VerticalStackLayout>
+            <ui:Button Text="View All  →" Variant="Ghost" VerticalOptions="End"
+                       Command="{Binding NavigateCommand, Source={x:Reference Root}}"
+                       CommandParameter="/store?featured=true" />
+        </VerticalStackLayout>
+
+        <ScrollView Orientation="Horizontal" HeightRequest="430" HorizontalScrollBarVisibility="Never"
+                    IsVisible="{Binding ShowSkeleton, Source={x:Reference Root}}"
+                    ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4">
+            <HorizontalStackLayout HeightRequest="430" Spacing="16">
+                <Border WidthRequest="220" HeightRequest="410" Padding="12"
+                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                        StrokeShape="RoundRectangle 16" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                    <VerticalStackLayout Spacing="10">
+                        <ui:SkeletonPlaceholder HeightRequest="164" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="18" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="10" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="26" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="34" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="36" IsActive="True" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border WidthRequest="220" HeightRequest="410" Padding="12"
+                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                        StrokeShape="RoundRectangle 16" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                    <VerticalStackLayout Spacing="10">
+                        <ui:SkeletonPlaceholder HeightRequest="164" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="18" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="10" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="26" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="34" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="36" IsActive="True" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border WidthRequest="220" HeightRequest="410" Padding="12"
+                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                        StrokeShape="RoundRectangle 16" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                    <VerticalStackLayout Spacing="10">
+                        <ui:SkeletonPlaceholder HeightRequest="164" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="18" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="10" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="26" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="34" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="36" IsActive="True" />
+                    </VerticalStackLayout>
+                </Border>
+            </HorizontalStackLayout>
+        </ScrollView>
+
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
+               IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               HorizontalOptions="Center"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <Label Text="No featured products are available right now."
+               IsVisible="{Binding ShowEmptyState, Source={x:Reference Root}}"
+               HorizontalOptions="Center"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+
+        <FlexLayout Direction="Row" Wrap="Wrap" HorizontalOptions="Center" AlignItems="Center"
+                               IsVisible="{Binding IsAdmin, Source={x:Reference Root}}">
+            <ui:Button Text="Manage Home Sections" Variant="Outline"
+                       Command="{Binding ManageSectionsCommand, Source={x:Reference Root}}" />
+            <ui:Button Text="Refresh sections" Variant="Outline"
+                       Command="{Binding RefreshCommand, Source={x:Reference Root}}" />
+        </FlexLayout>
+
+        <ui:AutoPlayCarousel x:Name="FeaturedProductsCarousel"
+                             ItemsSource="{Binding Products, Source={x:Reference Root}}"
+                             IsVisible="{Binding HasProducts, Source={x:Reference Root}}"
+                             HeightRequest="430" AutoPlay="True" AutoPlayIntervalSeconds="3.5"
+                             SmallColumns="2" MediumColumns="3" LargeColumns="5" ExtraLargeColumns="5" TwoXlColumns="5"
+                             HorizontalScrollBarVisibility="Never"
+                             ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4">
+            <ui:AutoPlayCarousel.ItemsLayout>
+                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" />
+            </ui:AutoPlayCarousel.ItemsLayout>
+            <ui:AutoPlayCarousel.ItemTemplate>
+                <DataTemplate>
+                    <utility:ProductCard WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference FeaturedProductsCarousel}}"
+                                         Product="{Binding .}"
+                                         CardClasses="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35"
+                                         ApiBaseUrl="{Binding Source={x:Reference Root}, Path=ApiBaseUrl}"
+                                         UserRole="{Binding Source={x:Reference Root}, Path=UserRole}"
+                                         IsAdmin="{Binding Source={x:Reference Root}, Path=IsAdmin}" />
+                </DataTemplate>
+            </ui:AutoPlayCarousel.ItemTemplate>
+        </ui:AutoPlayCarousel>
+    </VerticalStackLayout>
+</utility:DeferredContentView>

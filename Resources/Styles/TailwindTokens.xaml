@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    xmlns:utility="clr-namespace:EEE.Components.Utility">
+    <!-- Tailwind spacing scale in device-independent pixels (1 unit = 4 dp). -->
+    <x:Double x:Key="TWSpacing0">0</x:Double>
+    <x:Double x:Key="TWSpacingPx">1</x:Double>
+    <x:Double x:Key="TWSpacing0_5">2</x:Double>
+    <x:Double x:Key="TWSpacing1">4</x:Double>
+    <x:Double x:Key="TWSpacing1_5">6</x:Double>
+    <x:Double x:Key="TWSpacing2">8</x:Double>
+    <x:Double x:Key="TWSpacing2_5">10</x:Double>
+    <x:Double x:Key="TWSpacing3">12</x:Double>
+    <x:Double x:Key="TWSpacing3_5">14</x:Double>
+    <x:Double x:Key="TWSpacing4">16</x:Double>
+    <x:Double x:Key="TWSpacing5">20</x:Double>
+    <x:Double x:Key="TWSpacing5_5">22</x:Double>
+    <x:Double x:Key="TWSpacing6">24</x:Double>
+    <x:Double x:Key="TWSpacing7">28</x:Double>
+    <x:Double x:Key="TWSpacing8">32</x:Double>
+    <x:Double x:Key="TWSpacing9">36</x:Double>
+    <x:Double x:Key="TWSpacing10">40</x:Double>
+    <x:Double x:Key="TWSpacing11">44</x:Double>
+    <x:Double x:Key="TWSpacing12">48</x:Double>
+    <x:Double x:Key="TWSpacing13">52</x:Double>
+    <x:Double x:Key="TWSpacing14">56</x:Double>
+    <x:Double x:Key="TWSpacing16">64</x:Double>
+    <x:Double x:Key="TWSpacing20">80</x:Double>
+    <x:Double x:Key="TWSpacing24">96</x:Double>
+    <x:Double x:Key="TWSpacing28">112</x:Double>
+    <x:Double x:Key="TWSpacing32">128</x:Double>
+    <x:Double x:Key="TWSpacing36">144</x:Double>
+    <x:Double x:Key="TWSpacing40">160</x:Double>
+    <x:Double x:Key="TWSpacing44">176</x:Double>
+    <x:Double x:Key="TWSpacing48">192</x:Double>
+    <x:Double x:Key="TWSpacing52">208</x:Double>
+    <x:Double x:Key="TWSpacing56">224</x:Double>
+    <x:Double x:Key="TWSpacing60">240</x:Double>
+    <x:Double x:Key="TWSpacing64">256</x:Double>
+    <x:Double x:Key="TWSpacing72">288</x:Double>
+    <x:Double x:Key="TWSpacing80">320</x:Double>
+    <x:Double x:Key="TWSpacing96">384</x:Double>
+    <x:Double x:Key="TWSpacing1_25">5</x:Double>
+    <x:Double x:Key="TWSpacing2_25">9</x:Double>
+    <x:Double x:Key="TWSpacing3_25">13</x:Double>
+    <x:Double x:Key="TWSizePx">1</x:Double>
+    <x:Double x:Key="TWSize1">4</x:Double>
+    <x:Double x:Key="TWSize1_5">6</x:Double>
+    <x:Double x:Key="TWSize2">8</x:Double>
+    <x:Double x:Key="TWSize2_5">10</x:Double>
+    <x:Double x:Key="TWSize3">12</x:Double>
+    <x:Double x:Key="TWSize3_5">14</x:Double>
+    <x:Double x:Key="TWSize4">16</x:Double>
+    <x:Double x:Key="TWSize5">20</x:Double>
+    <x:Double x:Key="TWSize6">24</x:Double>
+    <x:Double x:Key="TWSize7">28</x:Double>
+    <x:Double x:Key="TWSize8">32</x:Double>
+    <x:Double x:Key="TWSize9">36</x:Double>
+    <x:Double x:Key="TWSize10">40</x:Double>
+    <x:Double x:Key="TWSize11">44</x:Double>
+    <x:Double x:Key="TWSize12">48</x:Double>
+    <x:Double x:Key="TWSize14">56</x:Double>
+    <x:Double x:Key="TWSize16">64</x:Double>
+    <x:Double x:Key="TWSize20">80</x:Double>
+    <x:Double x:Key="TWSize24">96</x:Double>
+    <x:Double x:Key="TWSize28">112</x:Double>
+    <x:Double x:Key="TWSize30">120</x:Double>
+    <x:Double x:Key="TWSize32">128</x:Double>
+    <x:Double x:Key="TWSize36">144</x:Double>
+    <x:Double x:Key="TWSize40">160</x:Double>
+    <x:Double x:Key="TWSize48">192</x:Double>
+    <x:Double x:Key="TWSize64">256</x:Double>
+    <x:Double x:Key="TWSize80">320</x:Double>
+    <x:Double x:Key="TWSize96">384</x:Double>
+    <x:Double x:Key="TWSize0">0</x:Double>
+    <x:Double x:Key="TWSize0_5">2</x:Double>
+    <x:Double x:Key="TWSize44">176</x:Double>
+    <x:Double x:Key="TWSize52">208</x:Double>
+    <x:Double x:Key="TWSize56">224</x:Double>
+    <x:Double x:Key="TWSize60">240</x:Double>
+    <x:Double x:Key="TWSize72">288</x:Double>
+    <x:Double x:Key="TWMinWidthSm">320</x:Double>
+    <x:Double x:Key="TWMaxWidthProse">672</x:Double>
+    <x:Double x:Key="TWMaxWidth3Xl">768</x:Double>
+    <x:Double x:Key="TWMaxWidthSearch">440</x:Double>
+    <x:Double x:Key="TWMaxWidthScreenXl">1280</x:Double>
+    <x:Double x:Key="TWContainerPadding">32</x:Double>
+    <x:Double x:Key="TWContainerMaxWidth2Xl">1400</x:Double>
+    <x:Double x:Key="TWOpacity0">0</x:Double>
+    <x:Double x:Key="TWOpacity5">0.05</x:Double>
+    <x:Double x:Key="TWOpacity10">0.1</x:Double>
+    <x:Double x:Key="TWOpacity25">0.25</x:Double>
+    <x:Double x:Key="TWOpacity50">0.5</x:Double>
+    <x:Double x:Key="TWOpacity75">0.75</x:Double>
+    <x:Double x:Key="TWOpacity100">1</x:Double>
+    <x:Double x:Key="TWBorderWidth">1</x:Double>
+    <x:Double x:Key="TWBorderWidth2">2</x:Double>
+    <x:Double x:Key="TWBorderWidth4">4</x:Double>
+    <x:Double x:Key="TWBorderWidth8">8</x:Double>
+    <x:Double x:Key="TWZIndex0">0</x:Double>
+    <x:Double x:Key="TWZIndex10">10</x:Double>
+    <x:Double x:Key="TWZIndex20">20</x:Double>
+    <x:Double x:Key="TWZIndex30">30</x:Double>
+    <x:Double x:Key="TWZIndex40">40</x:Double>
+    <x:Double x:Key="TWZIndex50">50</x:Double>
+    <x:Double x:Key="TWAnimationDuration75">75</x:Double>
+    <x:Double x:Key="TWAnimationDuration100">100</x:Double>
+    <x:Double x:Key="TWAnimationDuration150">150</x:Double>
+    <x:Double x:Key="TWAnimationDuration200">200</x:Double>
+    <x:Double x:Key="TWAnimationDuration300">300</x:Double>
+    <x:Double x:Key="TWAnimationDuration500">500</x:Double>
+    <x:Double x:Key="TWAnimationDuration700">700</x:Double>
+    <x:Double x:Key="TWAnimationDuration1000">1000</x:Double>
+    <x:Boolean x:Key="TWVisible">True</x:Boolean>
+    <x:Boolean x:Key="TWHidden">False</x:Boolean>
+
+    <!-- Font-size scale (MAUI uses device-independent points). -->
+    <x:String x:Key="AppDefaultFontFamily">OpenSansRegular</x:String>
+    <x:Double x:Key="AppDefaultFontSize">14.3</x:Double>
+    <x:Double x:Key="TWTextXs">12</x:Double>
+    <x:Double x:Key="TWTextSm">14</x:Double>
+    <x:Double x:Key="TWTextBase">16.3</x:Double>
+    <x:Double x:Key="TWTextLg">18</x:Double>
+    <x:Double x:Key="TWTextXl">20</x:Double>
+    <x:Double x:Key="TWText2Xl">24</x:Double>
+    <x:Double x:Key="TWText3Xl">30</x:Double>
+    <x:Double x:Key="TWText4Xl">36</x:Double>
+    <x:Double x:Key="TWText5Xl">48</x:Double>
+    <x:Double x:Key="TWText6Xl">60</x:Double>
+    <x:Double x:Key="TWText7Xl">72</x:Double>
+    <x:Double x:Key="TWText8Xl">96</x:Double>
+    <x:Double x:Key="TWText9Xl">128</x:Double>
+    <x:Double x:Key="TWLeadingTight">1.15</x:Double>
+    <x:Double x:Key="TWLeadingNormal">1.5</x:Double>
+    <x:Double x:Key="TWLeadingRelaxed">1.625</x:Double>
+    <x:Double x:Key="TWTrackingTight">-0.3</x:Double>
+    <x:Double x:Key="TWTrackingNormal">0</x:Double>
+    <x:Double x:Key="TWTrackingWide">0.5</x:Double>
+
+    <!-- Shared icon metrics follow the 4 dp spacing unit. -->
+    <x:Double x:Key="TWIcon3">12</x:Double>
+    <x:Double x:Key="TWIcon2">8</x:Double>
+    <x:Double x:Key="TWIcon4">16</x:Double>
+    <x:Double x:Key="TWIcon5">20</x:Double>
+    <x:Double x:Key="TWIcon6">24</x:Double>
+    <x:Double x:Key="TWIcon7">28</x:Double>
+    <x:Double x:Key="TWIcon8">32</x:Double>
+    <x:Double x:Key="TWIcon9">36</x:Double>
+    <x:Double x:Key="TWIcon10">40</x:Double>
+    <x:Double x:Key="TWIcon12">48</x:Double>
+
+    <x:Double x:Key="TWRoundedSm">4</x:Double>
+    <x:Double x:Key="TWRoundedMd">6</x:Double>
+    <x:Double x:Key="TWRoundedLg">8</x:Double>
+    <x:Double x:Key="TWRoundedXl">12</x:Double>
+    <x:Double x:Key="TWRounded2Xl">16</x:Double>
+    <x:Double x:Key="TWRounded3Xl">24</x:Double>
+    <x:Double x:Key="TWBreakpointSm">640</x:Double>
+    <x:Double x:Key="TWBreakpointMd">768</x:Double>
+    <x:Double x:Key="TWBreakpointLg">1024</x:Double>
+    <x:Double x:Key="TWBreakpointXl">1280</x:Double>
+    <x:Double x:Key="TWBreakpoint2Xl">1536</x:Double>
+    <x:Double x:Key="TWAspectSquare">1</x:Double>
+    <x:Double x:Key="TWAspectVideo">1.7778</x:Double>
+    <Thickness x:Key="TWPadding1">4</Thickness>
+    <Thickness x:Key="TWPadding0">0</Thickness>
+    <Thickness x:Key="TWPaddingPx">1</Thickness>
+    <Thickness x:Key="TWPadding0_5">2</Thickness>
+    <Thickness x:Key="TWPadding1_5">6</Thickness>
+    <Thickness x:Key="TWPadding2">8</Thickness>
+    <Thickness x:Key="TWPadding2_5">10</Thickness>
+    <Thickness x:Key="TWPadding3">12</Thickness>
+    <Thickness x:Key="TWPadding3_5">14</Thickness>
+    <Thickness x:Key="TWPadding4">16</Thickness>
+    <Thickness x:Key="TWPadding5">20</Thickness>
+    <Thickness x:Key="TWPadding5_5">22</Thickness>
+    <Thickness x:Key="TWPadding6">24</Thickness>
+    <Thickness x:Key="TWPadding7">28</Thickness>
+    <Thickness x:Key="TWPadding8">32</Thickness>
+    <Thickness x:Key="TWPadding9">36</Thickness>
+    <Thickness x:Key="TWPadding10">40</Thickness>
+    <Thickness x:Key="TWPadding11">44</Thickness>
+    <Thickness x:Key="TWPadding12">48</Thickness>
+    <Thickness x:Key="TWPadding13">52</Thickness>
+    <Thickness x:Key="TWPadding14">56</Thickness>
+    <Thickness x:Key="TWPadding16">64</Thickness>
+    <Thickness x:Key="TWPadding20">80</Thickness>
+    <Thickness x:Key="TWPadding24">96</Thickness>
+    <Thickness x:Key="TWPadding28">112</Thickness>
+    <Thickness x:Key="TWPadding32">128</Thickness>
+    <Thickness x:Key="TWPadding36">144</Thickness>
+    <Thickness x:Key="TWPadding40">160</Thickness>
+    <Thickness x:Key="TWPadding44">176</Thickness>
+    <Thickness x:Key="TWPadding48">192</Thickness>
+    <Thickness x:Key="TWPadding52">208</Thickness>
+    <Thickness x:Key="TWPadding56">224</Thickness>
+    <Thickness x:Key="TWPadding60">240</Thickness>
+    <Thickness x:Key="TWPadding64">256</Thickness>
+    <Thickness x:Key="TWPadding72">288</Thickness>
+    <Thickness x:Key="TWPadding80">320</Thickness>
+    <Thickness x:Key="TWPadding96">384</Thickness>
+    <Thickness x:Key="TWButtonPadding">14,10</Thickness>
+    <Shadow x:Key="TWShadowSm" Brush="#330D1726" Offset="0,1" Radius="2" Opacity="0.18" />
+    <Shadow x:Key="TWShadowMd" Brush="#330D1726" Offset="0,4" Radius="8" Opacity="0.2" />
+    <Shadow x:Key="TWShadowLg" Brush="#440D1726" Offset="0,10" Radius="18" Opacity="0.24" />
+
+    <Style x:Key="TWLabelXs" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextXs}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>
+    <Style x:Key="TWLabelSm" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextSm}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>
+    <Style x:Key="TWLabelBase" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextBase}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>
+    <Style x:Key="TWLabelLg" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextLg}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>
+    <Style x:Key="TWLabelXl" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextXl}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingTight}" /></Style>
+    <Style x:Key="TWLabel2Xl" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWText2Xl}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingTight}" /></Style>
+    <Style x:Key="TWLabel3Xl" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWText3Xl}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingTight}" /></Style>
+    <Style x:Key="TWLabel4Xl" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWText4Xl}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingTight}" /></Style>
+    <Style x:Key="TWLabelTruncate" TargetType="Label"><Setter Property="LineBreakMode" Value="TailTruncation" /></Style>
+    <Style x:Key="TWLabelCenter" TargetType="Label"><Setter Property="HorizontalTextAlignment" Value="Center" /></Style>
+    <Style x:Key="TWLabelMuted" TargetType="Label">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+    </Style>
+    <Style x:Key="TWFontNormal" TargetType="Label"><Setter Property="FontFamily" Value="{x:Static utility:AppEnvironment.RegularFontFamily}" /></Style>
+    <Style x:Key="TWFontSemibold" TargetType="Label"><Setter Property="FontFamily" Value="{x:Static utility:AppEnvironment.SemiboldFontFamily}" /></Style>
+    <Style x:Key="TWFontBold" TargetType="Label"><Setter Property="FontAttributes" Value="Bold" /></Style>
+    <Style x:Key="TWCardBorder" TargetType="Border">
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Padding" Value="{StaticResource TWPadding4}" />
+        <Setter Property="Shadow" Value="{StaticResource TWShadowSm}" />
+    </Style>
+</ResourceDictionary>

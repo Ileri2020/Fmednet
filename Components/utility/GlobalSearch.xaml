@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.GlobalSearch"
+             x:Name="Root">
+    <VerticalStackLayout Spacing="6">
+        <Border x:Name="SearchFrame" Padding="8,4,6,4" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                StrokeThickness="1" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                Shadow="{StaticResource TWShadowSm}">
+            <Grid ColumnDefinitions="*,52" ColumnSpacing="8" HeightRequest="52" MinimumWidthRequest="0">
+                <Entry x:Name="SearchEntry"
+                       Placeholder="{Binding Placeholder, Source={x:Reference Root}}"
+                       Text="{Binding SearchText, Source={x:Reference Root}, Mode=TwoWay}"
+                       ReturnType="Search" HorizontalOptions="Fill" VerticalOptions="Center"
+                       MinimumWidthRequest="0" FontSize="14"
+                       PlaceholderColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Button Grid.Column="1" Text="⌕" FontSize="25" CornerRadius="6" Padding="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                        TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
+                        Command="{Binding SearchCommand, Source={x:Reference Root}}"
+                        SemanticProperties.Description="Search products" />
+            </Grid>
+        </Border>
+        <ui:ResponsiveGrid x:Name="FilterPanel" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Picker Title="Category" ItemsSource="{Binding Categories, Source={x:Reference Root}}"
+                    SelectedItem="{Binding SelectedCategory, Source={x:Reference Root}, Mode=TwoWay}"
+                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
+                    TitleColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            <Picker Grid.Column="1" Title="Brand" ItemsSource="{Binding Brands, Source={x:Reference Root}}"
+                    SelectedItem="{Binding SelectedBrand, Source={x:Reference Root}, Mode=TwoWay}"
+                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
+                    TitleColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+        </ui:ResponsiveGrid>
+        <Picker x:Name="PriceRangePicker" Title="Price range" ItemsSource="{Binding PriceRanges, Source={x:Reference Root}}"
+                SelectedItem="{Binding SelectedPriceRange, Source={x:Reference Root}, Mode=TwoWay}"
+                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
+                TitleColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+        <ActivityIndicator IsRunning="{Binding IsIndicatorVisible, Source={x:Reference Root}}"
+                           IsVisible="{Binding IsIndicatorVisible, Source={x:Reference Root}}"
+                           Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <CollectionView ItemsSource="{Binding Results, Source={x:Reference Root}}"
+                        IsVisible="{Binding ShowResults, Source={x:Reference Root}}"
+                        MaximumHeightRequest="440">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <ui:ResponsiveGrid ColumnDefinitions="56,*,Auto" ColumnSpacing="10" Padding="8"
+                                       CompactBreakpoint="{StaticResource TWBreakpointSm}" UseWindowWidthForBreakpoints="True">
+                        <ui:CachedImage Source="{Binding ImageUrl}" WidthRequest="52" HeightRequest="52" Aspect="AspectFill" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label Text="{Binding Name}" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" LineBreakMode="TailTruncation"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Text="{Binding Category.Name}" FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        </VerticalStackLayout>
+                        <ui:Button Grid.Column="2" Text="{Binding PriceLabel}" Variant="Outline"
+                                   Command="{Binding Source={x:Reference Root}, Path=SelectProductCommand}"
+                                   CommandParameter="{Binding Product}" />
+                    </ui:ResponsiveGrid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </VerticalStackLayout>
+</ContentView>

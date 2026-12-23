@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.ClientApp.Pages.ContactPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <Grid>
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/contact" IsFullBleedContent="True">
+        <app:RouteScrollView VerticalScrollBarVisibility="Always">
+            <VerticalStackLayout Padding="0"
+                                 Spacing="{StaticResource TWSpacing6}"
+                                 HorizontalOptions="Center"
+                                 ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-6 md:px-8">
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
+                    <Label x:Name="PageHeading"
+                           Text="Let's talk"
+                           FontSize="{StaticResource TWText3Xl}"
+                           FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
+                           ui:TailwindStyle.Classes="text-center md:text-left"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label Text="{x:Static utility:AppEnvironment.ContactDescription}"
+                           MaximumWidthRequest="720"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    <utility:Social x:Name="ContactSocialLinks"
+                                    HorizontalOptions="Center"
+                                    Margin="0,8,0,0" />
+                </VerticalStackLayout>
+
+                <ContentView x:Name="ContactAssistanceHost" />
+
+                <Border Padding="0"
+                        Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 16"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                        ui:TailwindStyle.Classes="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/35 shadow-md shadow-accent/40">
+                    <utility:ContactForm x:Name="ContactMessageForm" />
+                </Border>
+
+                <Border x:Name="PharmacistChatCard"
+                        Padding="{StaticResource TWPadding4}"
+                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                        StrokeShape="RoundRectangle 16"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}"
+                        ui:TailwindStyle.Classes="rounded-2xl border border-border/60 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 p-5 shadow-md shadow-accent/35">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource TWSpacing3}">
+                        <Border WidthRequest="48" HeightRequest="48"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryTintLight}, Dark={StaticResource ThemePrimaryTintDark}}">
+                            <Label Text="●"
+                                   FontSize="{StaticResource TWText2Xl}"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="{StaticResource TWSpacing0_5}" VerticalOptions="Center">
+                            <Label Text="Chat with our Pharmacist" FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Text="Sign in to continue a private conversation with our pharmacy team."
+                                   FontSize="{StaticResource TWTextSm}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Text="→" FontSize="{StaticResource TWTextXl}"
+                               VerticalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                    </Grid>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnOpenPharmacistChat" />
+                    </Border.GestureRecognizers>
+                </Border>
+
+                <Border Padding="{StaticResource TWPadding4}"
+                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                        StrokeShape="RoundRectangle 16"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                        ui:TailwindStyle.Classes="rounded-2xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/25 p-4 shadow-md shadow-accent/20">
+                    <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                        <ui:ResponsiveGrid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing3}"
+                                           CompactBreakpoint="{StaticResource TWBreakpointMd}" UseWindowWidthForBreakpoints="True">
+                            <VerticalStackLayout Spacing="{StaticResource TWSpacing1}">
+                                <Label Text="Find us in Awoyaya" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                <Label Text="{x:Static utility:AppEnvironment.PharmacyAddress}"
+                                       FontSize="{StaticResource TWTextSm}"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1" Text="Open in Google Maps"
+                                    Style="{StaticResource ThemeButtonPrimary}"
+                                    Clicked="OnOpenMap" />
+                        </ui:ResponsiveGrid>
+                        <Border x:Name="PharmacyMapFrame" Padding="0" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                StrokeShape="RoundRectangle 12" HeightRequest="320">
+                            <WebView x:Name="PharmacyMap" Source="{x:Static utility:AppEnvironment.PharmacyMapEmbedUrl}"
+                                     HeightRequest="320"
+                                     HorizontalOptions="Fill"
+                                     VerticalOptions="Fill" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </app:RouteScrollView>
+    </app:RouteLayout>
+        <Border WidthRequest="52" HeightRequest="52" Margin="16"
+                HorizontalOptions="End" VerticalOptions="End" ZIndex="10"
+                StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
+                StrokeShape="RoundRectangle 26"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                SemanticProperties.Description="Chat with FutureMed Pharmacy on WhatsApp">
+            <utility:SocialIcon PathData="{x:Static utility:SocialIconPaths.WhatsApp}"
+                                WidthRequest="24" HeightRequest="24"
+                                HorizontalOptions="Center" VerticalOptions="Center" />
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnFloatingWhatsApp" />
+            </Border.GestureRecognizers>
+        </Border>
+    </Grid>
+</app:RoutedView>

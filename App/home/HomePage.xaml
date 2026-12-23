@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:forms="clr-namespace:EEE.Components.Forms"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.ClientApp.Pages.HomePage"
+             x:Name="HomeRoot"
+             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/home" IsFullBleedContent="True">
+        <Grid>
+            <app:RouteScrollView x:Name="HomeScroll"
+                    Orientation="Vertical"
+                    VerticalOptions="Fill"
+                    HorizontalOptions="Fill"
+                    VerticalScrollBarVisibility="Always">
+                <VerticalStackLayout x:Name="HomeContent"
+                                     Spacing="{StaticResource TWSpacing6}" Padding="0,0,0,96"
+                                 VerticalOptions="Start"
+                                     HorizontalOptions="FillAndExpand"
+                                     ui:TailwindStyle.Classes="w-full gap-6">
+                    <utility:Hero x:Name="HomeHero"
+                                  ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
+                                  UserRole="visitor"
+                                  IsAuthenticated="False" />
+
+                    <utility:CommonMedications x:Name="HomeCommonMedications"
+                                               IsLoadEnabled="False"
+                                               ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+
+                    <utility:HeavilyDiscountedCarousel x:Name="HomeDiscounted"
+                                                       IsLoadEnabled="False"
+                                                       ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+
+                    <utility:PartnerBrands x:Name="HomePartnerBrands"
+                                           IsLoadEnabled="False"
+                                           ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+
+                    <utility:ConcernGrid x:Name="HomeConcerns" />
+
+                    <utility:FeaturedCategories x:Name="HomeCategories"
+                                                IsLoadEnabled="False"
+                                                ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+
+                    <utility:FeaturedIngredients x:Name="HomeIngredients"
+                                                 IsLoadEnabled="False"
+                                                 ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+
+                    <utility:FeaturedProducts x:Name="HomeProducts"
+                                              IsLoadEnabled="False"
+                                              ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+
+                    <utility:Features x:Name="HomeFeatures" />
+                </VerticalStackLayout>
+            </app:RouteScrollView>
+
+            <!-- Fixed quick contact actions, anchored to the window corners. -->
+            <VerticalStackLayout Spacing="8" HorizontalOptions="Start" VerticalOptions="End" Margin="24,24,0,24">
+                <Button Text="☎" SemanticProperties.Description="Call to order" CornerRadius="6"
+                        WidthRequest="56" HeightRequest="56" FontSize="24" Padding="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                        TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
+                        Command="{Binding CallCommand, Source={x:Reference HomeHero}}" />
+                <Button x:Name="ContactButton" Text="💬"
+                        SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='Chat with {0}'}"
+                        CornerRadius="6" WidthRequest="56" HeightRequest="56" FontSize="24" Padding="0"
+                        Style="{StaticResource ThemeButtonPrimary}"
+                        Command="{Binding ContactCommand, Source={x:Reference HomeHero}}" />
+            </VerticalStackLayout>
+
+            <forms:FeaturedProductsForm x:Name="HomeSectionsForm"
+                                        CommonMedications="{x:Reference HomeCommonMedications}" />
+        </Grid>
+    </app:RouteLayout>
+</app:RoutedView>

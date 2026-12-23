@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                xmlns:app="clr-namespace:EEE.ClientApp"
+                xmlns:ui="clr-namespace:EEE.Components.UI"
+                xmlns:utility="clr-namespace:EEE.Components.Utility"
+                x:Class="EEE.ClientApp.Pages.AboutPage"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <app:RouteLayout x:Name="PageLayout" CurrentPath="/about" IsFullBleedContent="True">
+        <app:RouteScrollView VerticalScrollBarVisibility="Always"
+                             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}">
+            <VerticalStackLayout Padding="16,40"
+                                 Spacing="48"
+                                 HorizontalOptions="Center"
+                                 ui:TailwindStyle.Classes="w-full max-w-6xl mx-auto md:px-8 md:py-14">
+                <VerticalStackLayout Spacing="16"
+                                     HorizontalOptions="Center"
+                                     ui:TailwindStyle.Classes="max-w-3xl mx-auto text-center">
+                    <Label Text="{x:Static utility:AppEnvironment.CompanyName}"
+                           HorizontalTextAlignment="Center"
+                           ui:TailwindStyle.Classes="text-sm font-semibold uppercase tracking-widest text-primary" />
+                    <Label Text="Your neighbourhood pharmacy"
+                           HorizontalTextAlignment="Center"
+                           ui:TailwindStyle.Classes="text-4xl md:text-5xl font-black tracking-tight text-foreground" />
+                    <Label Text="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='{}{0} is a pharmacist-led community pharmacy in Awoyaya, offering professional care, honest advice, and genuine products at fair prices.'}"
+                           HorizontalTextAlignment="Center"
+                           ui:TailwindStyle.Classes="text-lg leading-relaxed text-muted-foreground" />
+                    <Label Text="{Binding Source={x:Static utility:AppEnvironment.FormerBusinessName}, StringFormat='Formerly {0}'}"
+                           HorizontalTextAlignment="Center"
+                           ui:TailwindStyle.Classes="text-sm text-muted-foreground" />
+                </VerticalStackLayout>
+
+                <ui:ResponsiveGrid ColumnDefinitions="*" ColumnSpacing="24" RowSpacing="24"
+                                   CompactColumns="1" SmallColumns="1" MediumColumns="2"
+                                   LargeColumns="2" ExtraLargeColumns="2"
+                                   UseWindowWidthForBreakpoints="True">
+                    <Border StrokeShape="RoundRectangle 16"
+                            ui:TailwindStyle.Classes="rounded-2xl border border-primary/15 bg-background p-6 md:p-8 shadow-md">
+                        <VerticalStackLayout Spacing="12">
+                            <Image Source="about_users.svg" WidthRequest="32" HeightRequest="32" Aspect="AspectFit"
+                                   HorizontalOptions="Start" />
+                            <Label Text="About FutureMed" ui:TailwindStyle.Classes="text-2xl font-bold text-foreground" />
+                            <Label Text="We serve individuals and families in Awoyaya and nearby communities with friendly, pharmacist-led support. Our team is here for everyday pharmacy needs, health checks, rapid tests, and trusted advice."
+                                   ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border StrokeShape="RoundRectangle 16"
+                            ui:TailwindStyle.Classes="rounded-2xl border border-primary/15 bg-background p-6 md:p-8 shadow-md">
+                        <VerticalStackLayout Spacing="12">
+                            <Image Source="about_shield.svg" WidthRequest="32" HeightRequest="32" Aspect="AspectFit"
+                                   HorizontalOptions="Start" />
+                            <Label Text="Our promise" ui:TailwindStyle.Classes="text-2xl font-bold text-foreground" />
+                            <Label Text="We want people to come to us first for professional care, honest advice, and genuine products—whether they visit our Awoyaya pharmacy or, soon, order online for delivery across Lagos."
+                                   ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                        </VerticalStackLayout>
+                    </Border>
+                </ui:ResponsiveGrid>
+
+                <VerticalStackLayout Spacing="24">
+                    <VerticalStackLayout Spacing="8" HorizontalOptions="Center"
+                                         ui:TailwindStyle.Classes="max-w-2xl mx-auto text-center">
+                        <Label Text="How we can help" HorizontalTextAlignment="Center"
+                               ui:TailwindStyle.Classes="text-3xl font-bold text-foreground" />
+                        <Label Text="Practical pharmacy care and wellness services, delivered with professional guidance."
+                               HorizontalTextAlignment="Center"
+                               ui:TailwindStyle.Classes="text-muted-foreground" />
+                    </VerticalStackLayout>
+                    <ui:ResponsiveGrid ColumnDefinitions="*" ColumnSpacing="16" RowSpacing="16"
+                                       CompactColumns="1" SmallColumns="2" MediumColumns="2"
+                                       LargeColumns="3" ExtraLargeColumns="3"
+                                       UseWindowWidthForBreakpoints="True">
+                        <Border StrokeShape="RoundRectangle 16"
+                                ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
+                            <VerticalStackLayout Spacing="12">
+                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        ui:TailwindStyle.Classes="bg-primary/10">
+                                    <Image Source="about_heart.svg" Aspect="AspectFit" />
+                                </Border>
+                                <Label Text="FutureMed Weight Loss Clinic" ui:TailwindStyle.Classes="text-lg font-semibold text-foreground" />
+                                <Label Text="Pharmacist-led weight loss support with consultations and follow-up."
+                                       ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border StrokeShape="RoundRectangle 16"
+                                ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
+                            <VerticalStackLayout Spacing="12">
+                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        ui:TailwindStyle.Classes="bg-primary/10">
+                                    <Image Source="about_activity.svg" Aspect="AspectFit" />
+                                </Border>
+                                <Label Text="Authentic skincare and beauty" ui:TailwindStyle.Classes="text-lg font-semibold text-foreground" />
+                                <Label Text="Genuine Korean skincare sourced from Korea and UK skincare sourced from the UK, with pharmacist advice."
+                                       ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border StrokeShape="RoundRectangle 16"
+                                ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
+                            <VerticalStackLayout Spacing="12">
+                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        ui:TailwindStyle.Classes="bg-primary/10">
+                                    <Image Source="about_pill.svg" Aspect="AspectFit" />
+                                </Border>
+                                <Label Text="Medicines" ui:TailwindStyle.Classes="text-lg font-semibold text-foreground" />
+                                <Label Text="Prescription and over-the-counter medicines, with professional pharmacy support."
+                                       ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border StrokeShape="RoundRectangle 16"
+                                ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
+                            <VerticalStackLayout Spacing="12">
+                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        ui:TailwindStyle.Classes="bg-primary/10">
+                                    <Image Source="message_circle.svg" Aspect="AspectFit" />
+                                </Border>
+                                <Label Text="Free pharmacist advice" ui:TailwindStyle.Classes="text-lg font-semibold text-foreground" />
+                                <Label Text="Speak with our pharmacy team for clear, friendly guidance."
+                                       ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border StrokeShape="RoundRectangle 16"
+                                ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
+                            <VerticalStackLayout Spacing="12">
+                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        ui:TailwindStyle.Classes="bg-primary/10">
+                                    <Image Source="about_activity.svg" Aspect="AspectFit" />
+                                </Border>
+                                <Label Text="Health checks" ui:TailwindStyle.Classes="text-lg font-semibold text-foreground" />
+                                <Label Text="Blood pressure and blood sugar checks."
+                                       ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border StrokeShape="RoundRectangle 16"
+                                ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
+                            <VerticalStackLayout Spacing="12">
+                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        ui:TailwindStyle.Classes="bg-primary/10">
+                                    <Image Source="about_shield.svg" Aspect="AspectFit" />
+                                </Border>
+                                <Label Text="Rapid tests" ui:TailwindStyle.Classes="text-lg font-semibold text-foreground" />
+                                <Label Text="Rapid tests for malaria, H. pylori, and more."
+                                       ui:TailwindStyle.Classes="leading-relaxed text-muted-foreground" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </ui:ResponsiveGrid>
+                </VerticalStackLayout>
+
+                <Border StrokeShape="RoundRectangle 16"
+                        ui:TailwindStyle.Classes="rounded-2xl border border-accent/25 bg-background p-6 md:p-8 shadow-lg shadow-accent/20">
+                    <ui:ResponsiveGrid ColumnDefinitions="*" ColumnSpacing="24" RowSpacing="24"
+                                       CompactColumns="1" SmallColumns="1" MediumColumns="2"
+                                       LargeColumns="2" ExtraLargeColumns="2"
+                                       UseWindowWidthForBreakpoints="True">
+                        <VerticalStackLayout Spacing="8">
+                            <Image Source="about_heart.svg" WidthRequest="36" HeightRequest="36" Aspect="AspectFit" />
+                            <Label Text="Care that puts people first" ui:TailwindStyle.Classes="text-2xl font-bold text-foreground" />
+                            <Label Text="Our locally rooted team is committed to fair prices, accessible advice, and pharmacist-led care."
+                                   ui:TailwindStyle.Classes="mt-2 leading-relaxed text-muted-foreground" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="12">
+                            <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
+                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Label Text="A weight loss clinic run by pharmacists, with consultations and follow-up."
+                                       HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
+                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Label Text="Genuine Korean and UK skincare sourced directly from their countries of origin."
+                                       HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
+                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Label Text="Open late until 10pm Monday to Saturday, and open on Sundays."
+                                       HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
+                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Label Text="Fair prices and a friendly team that lives locally."
+                                       HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
+                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Label Text="Pharmacy leadership with UK clinical and prescribing experience."
+                                       HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </ui:ResponsiveGrid>
+                </Border>
+
+                <Border StrokeShape="RoundRectangle 16"
+                        ui:TailwindStyle.Classes="rounded-2xl border border-border bg-background p-6 md:p-8 shadow-sm">
+                    <VerticalStackLayout Spacing="24">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Visit or contact us" ui:TailwindStyle.Classes="text-2xl font-bold text-foreground" />
+                            <Label Text="We look forward to welcoming you to our Awoyaya pharmacy."
+                                   ui:TailwindStyle.Classes="text-muted-foreground" />
+                        </VerticalStackLayout>
+                        <ui:ResponsiveGrid ColumnDefinitions="*" ColumnSpacing="24" RowSpacing="24"
+                                           CompactColumns="1" SmallColumns="2" MediumColumns="2"
+                                           LargeColumns="2" ExtraLargeColumns="2"
+                                           UseWindowWidthForBreakpoints="True">
+                            <VerticalStackLayout Spacing="16">
+                                <Button Text="{x:Static utility:AppEnvironment.PharmacyAddress}"
+                                        HorizontalOptions="Start"
+                                        Style="{StaticResource ThemeButtonGhost}"
+                                        Padding="0"
+                                        Clicked="OnMapClicked" />
+                                <Button Text="{x:Static utility:AppEnvironment.SupportEmail}"
+                                        HorizontalOptions="Start"
+                                        Style="{StaticResource ThemeButtonGhost}"
+                                        Padding="0"
+                                        Clicked="OnEmailClicked" />
+                                <ui:ResponsiveGrid ColumnDefinitions="*" ColumnSpacing="8" RowSpacing="8"
+                                                   CompactColumns="1" SmallColumns="2" MediumColumns="2"
+                                                   LargeColumns="2" ExtraLargeColumns="2"
+                                                   UseWindowWidthForBreakpoints="True">
+                                    <Button Text="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
+                                            Style="{StaticResource ThemeButtonAccent}"
+                                            FontSize="{StaticResource TWTextXs}"
+                                            Clicked="OnPrimaryWhatsAppClicked" />
+                                    <Button Text="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
+                                            Style="{StaticResource ThemeButtonAccent}"
+                                            FontSize="{StaticResource TWTextXs}"
+                                            Clicked="OnSecondaryWhatsAppClicked" />
+                                </ui:ResponsiveGrid>
+                            </VerticalStackLayout>
+                            <Border StrokeShape="RoundRectangle 12"
+                                    ui:TailwindStyle.Classes="rounded-xl bg-muted p-4">
+                                <VerticalStackLayout Spacing="8">
+                                    <Label Text="Opening hours" ui:TailwindStyle.Classes="text-lg font-semibold text-foreground" />
+                                    <Label Text="{x:Static utility:AppEnvironment.PharmacyWeekdayHours}"
+                                           ui:TailwindStyle.Classes="text-sm text-muted-foreground" />
+                                    <Label Text="{x:Static utility:AppEnvironment.PharmacySundayHours}"
+                                           ui:TailwindStyle.Classes="text-sm text-muted-foreground" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </ui:ResponsiveGrid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </app:RouteScrollView>
+    </app:RouteLayout>
+</app:RoutedView>

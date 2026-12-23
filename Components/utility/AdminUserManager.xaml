@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.AdminUserManager"
+             x:Name="Root">
+    <Grid IsVisible="{Binding IsAdmin, Source={x:Reference Root}}">
+        <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing3}">
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}">
+                    <Label Text="Account management" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label Text="Create accounts, assign roles, and manage staff permissions."
+                           FontSize="{StaticResource TWTextSm}"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </VerticalStackLayout>
+                <ui:Button Grid.Column="1" Text="+ Create" Command="{Binding OpenCreateCommand, Source={x:Reference Root}}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource TWSpacing2}">
+                <ui:Input Placeholder="Search by name, email or phone"
+                          Text="{Binding SearchText, Source={x:Reference Root}, Mode=TwoWay}" />
+                <ui:Button Grid.Column="1" Text="Refresh" Variant="Outline"
+                           Command="{Binding RefreshCommand, Source={x:Reference Root}}"
+                           IsEnabled="{Binding CanRefresh, Source={x:Reference Root}}" />
+            </Grid>
+
+            <ScrollView Orientation="Horizontal">
+                <ui:Table WidthRequest="960" HeightRequest="440"
+                          ItemsSource="{Binding FilteredUsers, Source={x:Reference Root}}"
+                          SelectionMode="Single"
+                          SelectedItem="{Binding SelectedUser, Source={x:Reference Root}, Mode=TwoWay}"
+                          EmptyView="No accounts found.">
+                    <ui:Table.HeaderContent>
+                        <Grid Padding="{StaticResource TWPadding3}" ColumnDefinitions="2*,2*,*,*,Auto" ColumnSpacing="{StaticResource TWSpacing2}"
+                              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeMutedDark}}">
+                            <Label Text="Account" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Grid.Column="1" Text="Email / phone" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Grid.Column="2" Text="Role" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Grid.Column="3" Text="Created" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Grid.Column="4" Text="Actions" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                        </Grid>
+                    </ui:Table.HeaderContent>
+                    <ui:Table.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="{StaticResource TWPadding3}" StrokeThickness="0"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                <Grid ColumnDefinitions="2*,2*,*,*,Auto" ColumnSpacing="{StaticResource TWSpacing2}">
+                                    <VerticalStackLayout Spacing="{StaticResource TWSpacing0_5}">
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" LineBreakMode="TailTruncation"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                        <Label Text="{Binding Id}" FontSize="{StaticResource TWTextXs}" LineBreakMode="TailTruncation"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="{StaticResource TWSpacing0_5}">
+                                        <Label Text="{Binding Email}" LineBreakMode="TailTruncation"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                        <Label Text="{Binding Phone}" FontSize="{StaticResource TWTextXs}"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="2" Text="{Binding Role}" CharacterSpacing="0.5"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                                    <Label Grid.Column="3" Text="{Binding CreatedAt, StringFormat='{0:d}'}" FontSize="{StaticResource TWTextXs}"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    <ui:Button Grid.Column="4" Text="Delete" Size="Small" Variant="Destructive"
+                                               Command="{Binding Source={x:Reference Root}, Path=DeleteAccountCommand}"
+                                               CommandParameter="{Binding .}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ui:Table.ItemTemplate>
+                </ui:Table>
+            </ScrollView>
+
+            <Border IsVisible="{Binding HasSelectedUser, Source={x:Reference Root}}"
+                    Padding="{StaticResource TWPadding4}"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                    <Label Text="{Binding SelectedUser.Name, Source={x:Reference Root}}" FontSize="{StaticResource TWTextLg}" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing3}">
+                        <Picker Title="Role" ItemsSource="{Binding Roles, Source={x:Reference Root}}"
+                                SelectedItem="{Binding EditRole, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <Picker Grid.Column="1" Title="Verification status" ItemsSource="{Binding VerificationStatuses, Source={x:Reference Root}}"
+                                SelectedItem="{Binding EditVerificationStatus, Source={x:Reference Root}, Mode=TwoWay}" />
+                    </Grid>
+                    <VerticalStackLayout IsVisible="{Binding IsSelectedStaff, Source={x:Reference Root}}" Spacing="{StaticResource TWSpacing2}">
+                        <Label Text="Additional staff permissions" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                        <CollectionView ItemsSource="{Binding PermissionOptions, Source={x:Reference Root}}" HeightRequest="180">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate>
+                                    <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" Padding="{StaticResource TWPadding1}">
+                                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                        <Label Text="{Binding Label}" VerticalOptions="Center"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                    </HorizontalStackLayout>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                        <Label Text="Enter sales and stock counts are available to every staff account."
+                               FontSize="{StaticResource TWTextXs}"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    </VerticalStackLayout>
+                    <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}">
+                        <ui:Button Text="Save account" Command="{Binding SaveCommand, Source={x:Reference Root}}"
+                                   IsEnabled="{Binding CanSave, Source={x:Reference Root}}" />
+                        <ui:Button Text="Cancel" Variant="Outline" Command="{Binding Source={x:Reference Root}, Path=CloseEditCommand}" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}" IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                               Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+            <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+                   TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        </VerticalStackLayout>
+
+        <Grid IsVisible="{Binding IsCreateDialogOpen, Source={x:Reference Root}}"
+              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}"
+              ZIndex="10">
+            <ScrollView VerticalOptions="Center" HorizontalOptions="Center" MaximumHeightRequest="760">
+                <Border Margin="{StaticResource TWPadding4}" Padding="{StaticResource TWPadding5}" WidthRequest="460"
+                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                        StrokeShape="RoundRectangle 18"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                    <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                        <Label Text="Create account" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                        <ui:Input Placeholder="Full name" Text="{Binding CreateName, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <ui:Input Placeholder="Email (optional)" Keyboard="Email" Text="{Binding CreateEmail, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <ui:Input Placeholder="Phone number (optional)" Keyboard="Telephone" Text="{Binding CreatePhone, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <ui:Input Placeholder="Set password (at least 8 characters)" IsPassword="True"
+                                  Text="{Binding CreatePassword, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <Picker Title="Account role" ItemsSource="{Binding Roles, Source={x:Reference Root}}"
+                                SelectedItem="{Binding CreateRole, Source={x:Reference Root}, Mode=TwoWay}" />
+                        <VerticalStackLayout IsVisible="{Binding IsCreateStaff, Source={x:Reference Root}}" Spacing="{StaticResource TWSpacing2}">
+                            <Label Text="Additional staff permissions" FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <CollectionView ItemsSource="{Binding PermissionOptions, Source={x:Reference Root}}" HeightRequest="180">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" Padding="{StaticResource TWPadding1}">
+                                            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                            <Label Text="{Binding Label}" VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                        </HorizontalStackLayout>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <Label Text="Enter sales and stock counts are available to every staff account."
+                                   FontSize="{StaticResource TWTextXs}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        </VerticalStackLayout>
+                        <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" HorizontalOptions="End">
+                            <ui:Button Text="Cancel" Variant="Outline" Command="{Binding CloseCreateCommand, Source={x:Reference Root}}" />
+                            <ui:Button Text="Create account" Command="{Binding CreateAccountCommand, Source={x:Reference Root}}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+        </Grid>
+    </Grid>
+</ContentView>

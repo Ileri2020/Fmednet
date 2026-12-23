@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <Color x:Key="ThemeBackgroundLight">#FFFFFF</Color>
+    <Color x:Key="ThemeBackgroundDark">#090E1A</Color>
+    <Color x:Key="ThemeForegroundLight">#0E1525</Color>
+    <Color x:Key="ThemeForegroundDark">#F7FAFC</Color>
+    <Color x:Key="ThemeSurfaceLight">#FFFFFF</Color>
+    <Color x:Key="ThemeSurfaceDark">#0C1322</Color>
+    <Color x:Key="ThemeCardLight">#FFFFFF</Color>
+    <Color x:Key="ThemeCardDark">#0C1322</Color>
+    <Color x:Key="ThemeSurfaceForegroundLight">#0E1525</Color>
+    <Color x:Key="ThemeSurfaceForegroundDark">#F7FAFC</Color>
+    <Color x:Key="ThemePrimaryLight">#225836</Color>
+    <Color x:Key="ThemePrimaryDark">#EBB62D</Color>
+    <Color x:Key="ThemePrimaryForegroundLight">#F7FAFC</Color>
+    <Color x:Key="ThemePrimaryForegroundDark">#10192D</Color>
+    <Color x:Key="ThemeSecondaryLight">#F4F7FA</Color>
+    <Color x:Key="ThemeSecondaryDark">#1B2636</Color>
+    <Color x:Key="ThemeSecondaryForegroundLight">#141F38</Color>
+    <Color x:Key="ThemeSecondaryForegroundDark">#F7FAFC</Color>
+    <Color x:Key="ThemeMutedLight">#F1F5F9</Color>
+    <Color x:Key="ThemeMutedDark">#1B2636</Color>
+    <Color x:Key="ThemeMutedForegroundLight">#65758B</Color>
+    <Color x:Key="ThemeMutedForegroundDark">#A3B0C2</Color>
+    <Color x:Key="ThemeAccentLight">#225836</Color>
+    <Color x:Key="ThemeAccentDark">#EBB62D</Color>
+    <Color x:Key="ThemeAccentSecondaryLight">#EBB62D</Color>
+    <Color x:Key="ThemeAccentSecondaryDark">#225836</Color>
+    <Color x:Key="ThemeAccentForegroundLight">#F7FAFC</Color>
+    <Color x:Key="ThemeAccentForegroundDark">#0E1525</Color>
+    <Color x:Key="ThemeMintLight">#F0FAF3</Color>
+    <Color x:Key="ThemeMintDark">#16271E</Color>
+    <Color x:Key="ThemeMintForegroundLight">#1F512F</Color>
+    <Color x:Key="ThemeMintForegroundDark">#D9F0E0</Color>
+    <Color x:Key="ThemeMintBorderLight">#DCEFE2</Color>
+    <Color x:Key="ThemeMintBorderDark">#294536</Color>
+    <Color x:Key="ThemeDestructiveLight">#DC2828</Color>
+    <Color x:Key="ThemeDestructiveDark">#A82424</Color>
+    <Color x:Key="ThemeDestructiveForegroundLight">#F7FAFC</Color>
+    <Color x:Key="ThemeDestructiveForegroundDark">#F7FAFC</Color>
+    <Color x:Key="ThemeBorderLight">#E4EAF1</Color>
+    <Color x:Key="ThemeBorderDark">#1F2A3D</Color>
+    <Color x:Key="ThemeInputLight">#E4EAF1</Color>
+    <Color x:Key="ThemeInputDark">#1B2636</Color>
+    <Color x:Key="ThemeRingLight">#225836</Color>
+    <Color x:Key="ThemeRingDark">#EBB62D</Color>
+    <Color x:Key="ThemeOverlayLight">#990D1726</Color>
+    <Color x:Key="ThemeOverlayDark">#CC000000</Color>
+    <Color x:Key="ThemeTransparent">#00000000</Color>
+    <Color x:Key="ThemeWhite">#FFFFFF</Color>
+    <Color x:Key="ThemeBlack">#000000</Color>
+    <Color x:Key="ThemeFeatureTileLight">#F0F9F4</Color>
+    <Color x:Key="ThemeFeatureTileDark">#173F27</Color>
+    <Color x:Key="ThemeSuccessLight">#22C55E</Color>
+    <Color x:Key="ThemeSuccessDark">#4ADE80</Color>
+    <Color x:Key="ThemeSuccessSurfaceLight">#EAF8F0</Color>
+    <Color x:Key="ThemeSuccessSurfaceDark">#17372B</Color>
+    <Color x:Key="ThemeWarningLight">#B45309</Color>
+    <Color x:Key="ThemeWarningDark">#FBBF24</Color>
+    <Color x:Key="ThemeWarningSurfaceLight">#FFF7E5</Color>
+    <Color x:Key="ThemeWarningSurfaceDark">#352A16</Color>
+    <Color x:Key="ThemeWarningBorderLight">#F1D78C</Color>
+    <Color x:Key="ThemeWarningBorderDark">#6B5124</Color>
+    <Color x:Key="ThemeVisionLight">#6366F1</Color>
+    <Color x:Key="ThemeVisionDark">#A5B4FC</Color>
+    <Color x:Key="ThemePrimaryTintLight">#26000000</Color>
+    <Color x:Key="ThemePrimaryTintDark">#26FFFFFF</Color>
+
+    <Style x:Key="ThemeButtonPrimary" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}" />
+        <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+    <Style x:Key="ThemeButtonAccent" TargetType="Button" BasedOn="{StaticResource ThemeButtonPrimary}">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style x:Key="ThemeButtonSecondary" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeSecondaryForegroundLight}, Dark={StaticResource ThemeSecondaryForegroundDark}}" />
+        <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+    <Style x:Key="ThemeButtonOutline" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+    <Style x:Key="ThemeButtonGhost" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+    <Style x:Key="ThemeButtonDestructive" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
+        <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+    <Style x:Key="ThemeButtonLink" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <Setter Property="BorderColor" Value="{StaticResource ThemeTransparent}" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,130 @@
+namespace EEE.Components.UI;
+
+public sealed class AutocompleteEntry : VerticalStackLayout
+{
+    private readonly VerticalStackLayout _options;
+    private readonly Border _optionsBorder;
+    private IReadOnlyList<string> _suggestions = Array.Empty<string>();
+    private bool _isSelecting;
+
+    public AutocompleteEntry(string placeholder)
+    {
+        Spacing = 0;
+        HorizontalOptions = LayoutOptions.Fill;
+
+        Input = new Entry
+        {
+            Placeholder = placeholder,
+            HeightRequest = 42
+        };
+        Input.SetAppThemeColor(
+            Entry.TextColorProperty,
+            (Color)Application.Current!.Resources["ThemeForegroundLight"],
+            (Color)Application.Current.Resources["ThemeForegroundDark"]);
+        Input.SetAppThemeColor(
+            Entry.PlaceholderColorProperty,
+            (Color)Application.Current.Resources["ThemeMutedForegroundLight"],
+            (Color)Application.Current.Resources["ThemeMutedForegroundDark"]);
+        Input.SetAppThemeColor(
+            Entry.BackgroundColorProperty,
+            (Color)Application.Current.Resources["ThemeBackgroundLight"],
+            (Color)Application.Current.Resources["ThemeBackgroundDark"]);
+
+        _options = new VerticalStackLayout { Spacing = 0 };
+        var scrollView = new ScrollView
+        {
+            Orientation = ScrollOrientation.Vertical,
+            MaximumHeightRequest = 192,
+            Content = _options
+        };
+        _optionsBorder = new Border
+        {
+            IsVisible = false,
+            Padding = 4,
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+            Content = scrollView
+        };
+        _optionsBorder.SetAppThemeColor(
+            Border.BackgroundColorProperty,
+            (Color)Application.Current.Resources["ThemeSurfaceLight"],
+            (Color)Application.Current.Resources["ThemeSurfaceDark"]);
+        var stroke = new SolidColorBrush();
+        stroke.SetAppThemeColor(
+            SolidColorBrush.ColorProperty,
+            (Color)Application.Current.Resources["ThemeBorderLight"],
+            (Color)Application.Current.Resources["ThemeBorderDark"]);
+        _optionsBorder.Stroke = stroke;
+
+        Children.Add(Input);
+        Children.Add(_optionsBorder);
+        Input.TextChanged += OnTextChanged;
+        Input.Focused += (_, _) => RefreshOptions();
+        Input.Unfocused += (_, _) => Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), DismissOptions);
+    }
+
+    public Entry Input { get; }
+    public int MinimumQueryLength { get; set; } = 3;
+    public Func<string, string>? SuggestionLabelSelector { get; set; }
+
+    public void SetSuggestions(IEnumerable<string> suggestions)
+    {
+        _suggestions = suggestions
+            .Where(suggestion => !string.IsNullOrWhiteSpace(suggestion))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        RefreshOptions();
+    }
+
+    public void DismissOptions() => _optionsBorder.IsVisible = false;
+
+    public event Action<object?, string>? SuggestionSelected;
+
+    private void OnTextChanged(object? sender, TextChangedEventArgs args)
+    {
+        if (!_isSelecting)
+            RefreshOptions();
+    }
+
+    private void RefreshOptions()
+    {
+        _options.Children.Clear();
+        var query = Input.Text?.Trim() ?? string.Empty;
+        if (!Input.IsFocused || query.Length < Math.Max(1, MinimumQueryLength))
+        {
+            _optionsBorder.IsVisible = false;
+            return;
+        }
+
+        var matches = _suggestions
+            .OrderByDescending(suggestion => suggestion.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(suggestion => suggestion, StringComparer.OrdinalIgnoreCase)
+            .Where(suggestion => suggestion.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Take(8)
+            .ToArray();
+        foreach (var suggestion in matches)
+        {
+            var button = new Microsoft.Maui.Controls.Button
+            {
+                Text = SuggestionLabelSelector?.Invoke(suggestion) ?? suggestion,
+                HorizontalOptions = LayoutOptions.Fill,
+                HeightRequest = 36,
+                Padding = new Thickness(8, 4),
+                CornerRadius = 4,
+                FontSize = 14,
+                Style = (Style)Application.Current!.Resources["ThemeButtonGhost"]
+            };
+            button.Clicked += (_, _) =>
+            {
+                _isSelecting = true;
+                Input.Text = suggestion;
+                _isSelecting = false;
+                DismissOptions();
+                SuggestionSelected?.Invoke(this, suggestion);
+            };
+            _options.Children.Add(button);
+        }
+
+        _optionsBorder.IsVisible = matches.Length > 0;
+    }
+}

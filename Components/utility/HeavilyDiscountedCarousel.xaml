@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<utility:DeferredContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.HeavilyDiscountedCarousel"
+             x:Name="Root">
+    <VerticalStackLayout Padding="0,14" Spacing="12"
+                         IsVisible="{Binding ShouldShow, Source={x:Reference Root}}"
+                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}">
+        <VerticalStackLayout Spacing="12" Padding="14,0">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="RAPID SALE" FontSize="13" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+                <Label Text="Flash Deals &amp; Clearances" FontSize="30" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                <Label Text="Authentic medical supplies at clearance prices. Limited quantities available — move fast!"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </VerticalStackLayout>
+            <FlexLayout Direction="Row" Wrap="Wrap" AlignItems="Center">
+                <ui:Button Text="View All Deals" Variant="Ghost" FontAttributes="Bold"
+                           Command="{Binding NavigateCommand, Source={x:Reference Root}}"
+                           CommandParameter="/store?discounted=true" />
+                <ui:Button Text="List for Rapid Sale"
+                           IsVisible="{Binding IsProfessional, Source={x:Reference Root}}"
+                           Command="{Binding OpenManageCommand, Source={x:Reference Root}}" />
+            </FlexLayout>
+        </VerticalStackLayout>
+        <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                             Spacing="0" ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto">
+            <HorizontalStackLayout HeightRequest="340" Spacing="16" Padding="16,0">
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+            </HorizontalStackLayout>
+            <HorizontalStackLayout HeightRequest="340" Spacing="16" Padding="16,0">
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+        <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
+               IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+        <ui:AutoPlayCarousel x:Name="DealsCarouselOne" ItemsSource="{Binding RowOne, Source={x:Reference Root}}"
+                             IsVisible="{Binding HasDisplayItems, Source={x:Reference Root}}"
+                             HeightRequest="340"
+                             ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
+                             MediumColumns="3" LargeColumns="4" ExtraLargeColumns="5" TwoXlColumns="5"
+                             AutoPlayIntervalSeconds="3.5"
+                             HorizontalScrollBarVisibility="Never">
+            <ui:AutoPlayCarousel.ItemsLayout>
+                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" />
+            </ui:AutoPlayCarousel.ItemsLayout>
+            <ui:AutoPlayCarousel.ItemTemplate>
+                <DataTemplate>
+                    <Grid WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference DealsCarouselOne}}" MaximumWidthRequest="320" MaximumHeightRequest="340">
+                        <ui:Card Title="{Binding Name}" Subtitle="{Binding PriceText}"
+                                 Classes="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                            <ui:Card.BodyContent>
+                                <VerticalStackLayout Spacing="6">
+                                    <ui:CachedImage Source="{Binding ImageUrl}" HeightRequest="150" Aspect="AspectFill" />
+                                    <Label Text="{Binding Description}" MaxLines="2" LineBreakMode="TailTruncation"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    <ui:Badge Text="{Binding ApprovalText}"
+                                              IsVisible="{Binding IsPending}" />
+                                    <ui:Button Text="View product" Variant="Ghost"
+                                               Command="{Binding Source={x:Reference Root}, Path=SelectProductCommand}"
+                                               CommandParameter="{Binding Product}" />
+                                    <HorizontalStackLayout Spacing="6"
+                                                           IsVisible="{Binding Source={x:Reference Root}, Path=IsAdmin}">
+                                        <ui:Button Text="Approve" Variant="Outline"
+                                                   Command="{Binding Source={x:Reference Root}, Path=ApproveCommand}"
+                                                   CommandParameter="{Binding Item}" />
+                                        <ui:Button Text="Remove" Variant="Destructive"
+                                                   Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}"
+                                                   CommandParameter="{Binding Item}" />
+                                    </HorizontalStackLayout>
+                                    <ui:Button Text="Remove my listing" Variant="Outline"
+                                               IsVisible="{Binding IsCreator}"
+                                               Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}"
+                                               CommandParameter="{Binding Item}" />
+                                </VerticalStackLayout>
+                            </ui:Card.BodyContent>
+                        </ui:Card>
+                    </Grid>
+                </DataTemplate>
+            </ui:AutoPlayCarousel.ItemTemplate>
+        </ui:AutoPlayCarousel>
+        <ui:AutoPlayCarousel x:Name="DealsCarouselTwo" ItemsSource="{Binding RowTwo, Source={x:Reference Root}}"
+                             IsVisible="{Binding HasDisplayItems, Source={x:Reference Root}}"
+                             HeightRequest="340"
+                             ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
+                             MediumColumns="3" LargeColumns="4" ExtraLargeColumns="5" TwoXlColumns="5"
+                             AutoPlayIntervalSeconds="3.5"
+                             AutoPlayReverse="True"
+                             HorizontalScrollBarVisibility="Never">
+            <ui:AutoPlayCarousel.ItemsLayout>
+                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" />
+            </ui:AutoPlayCarousel.ItemsLayout>
+            <ui:AutoPlayCarousel.ItemTemplate>
+                <DataTemplate>
+                    <Grid WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference DealsCarouselTwo}}" MaximumWidthRequest="320" MaximumHeightRequest="340">
+                        <ui:Card Title="{Binding Name}" Subtitle="{Binding PriceText}"
+                                 Classes="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
+                            <ui:Card.BodyContent>
+                                <VerticalStackLayout Spacing="6">
+                                    <ui:CachedImage Source="{Binding ImageUrl}" HeightRequest="150" Aspect="AspectFill" />
+                                    <Label Text="{Binding Description}" MaxLines="2" LineBreakMode="TailTruncation"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    <ui:Badge Text="{Binding ApprovalText}" IsVisible="{Binding IsPending}" />
+                                    <ui:Button Text="View product" Variant="Ghost"
+                                               Command="{Binding Source={x:Reference Root}, Path=SelectProductCommand}"
+                                               CommandParameter="{Binding Product}" />
+                                    <HorizontalStackLayout Spacing="6"
+                                                           IsVisible="{Binding Source={x:Reference Root}, Path=IsAdmin}">
+                                        <ui:Button Text="Approve" Variant="Outline"
+                                                   Command="{Binding Source={x:Reference Root}, Path=ApproveCommand}"
+                                                   CommandParameter="{Binding Item}" />
+                                        <ui:Button Text="Remove" Variant="Destructive"
+                                                   Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}"
+                                                   CommandParameter="{Binding Item}" />
+                                    </HorizontalStackLayout>
+                                    <ui:Button Text="Remove my listing" Variant="Outline"
+                                               IsVisible="{Binding IsCreator}"
+                                               Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}"
+                                               CommandParameter="{Binding Item}" />
+                                </VerticalStackLayout>
+                            </ui:Card.BodyContent>
+                        </ui:Card>
+                    </Grid>
+                </DataTemplate>
+            </ui:AutoPlayCarousel.ItemTemplate>
+        </ui:AutoPlayCarousel>
+        <Label Text="No products in flash deal currently. Professionals can add products above."
+               IsVisible="{Binding ShowEmptyMessage, Source={x:Reference Root}}"
+               HorizontalTextAlignment="Center" FontAttributes="Italic"
+               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+        <ui:Dialog Title="Rapid Sale Manager" IsOpen="{Binding IsManageOpen, Source={x:Reference Root}}">
+            <ui:Dialog.BodyContent>
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Search for a product to add it to the rapid sale review list."
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    <ui:Input Placeholder="Filter available products..."
+                              Text="{Binding ProductSearch, Source={x:Reference Root}, Mode=TwoWay}" />
+                    <CollectionView ItemsSource="{Binding ProductOptions, Source={x:Reference Root}}" HeightRequest="240">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto" Padding="6" ColumnSpacing="8">
+                                    <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                    <ui:Button Grid.Column="1" Text="{Binding AddText}"
+                                               Variant="Outline"
+                                               IsEnabled="{Binding CanAdd}"
+                                               Command="{Binding Source={x:Reference Root}, Path=AddProductCommand}"
+                                               CommandParameter="{Binding Product}" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <ui:Button Text="Previous" Variant="Ghost"
+                                   IsEnabled="{Binding CanGoPrevious, Source={x:Reference Root}}"
+                                   Command="{Binding PreviousProductsCommand, Source={x:Reference Root}}" />
+                        <Label Grid.Column="1" Text="{Binding ProductPageText, Source={x:Reference Root}}"
+                               HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <ui:Button Grid.Column="2" Text="Next" Variant="Ghost"
+                                   IsEnabled="{Binding CanGoNext, Source={x:Reference Root}}"
+                                   Command="{Binding NextProductsCommand, Source={x:Reference Root}}" />
+                    </Grid>
+                    <Label Text="Your Submissions" FontSize="14" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <CollectionView ItemsSource="{Binding MySubmissions, Source={x:Reference Root}}" HeightRequest="160">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto" Padding="6" ColumnSpacing="6">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                        <Label Text="{Binding StatusText}" FontSize="11"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                    </VerticalStackLayout>
+                                    <ui:Button Grid.Column="1" Text="Remove" Variant="Ghost"
+                                               Command="{Binding Source={x:Reference Root}, Path=DeleteCommand}"
+                                               CommandParameter="{Binding Item}" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <ui:Button Text="Close" Variant="Ghost" Command="{Binding CloseManageCommand, Source={x:Reference Root}}" />
+                </VerticalStackLayout>
+            </ui:Dialog.BodyContent>
+        </ui:Dialog>
+    </VerticalStackLayout>
+</utility:DeferredContentView>

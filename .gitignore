@@ -1,0 +1,22 @@
+# Build outputs
+bin/
+obj/
+Platforms/dist/
+Platforms/installer/
+public/test/
+
+# User-specific files
+.vs/
+*.user
+*.suo
+.env*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+
+# OS-generated files
+.DS_Store
+Thumbs.db

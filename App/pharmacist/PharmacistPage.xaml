@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<app:RoutedView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                xmlns:app="clr-namespace:EEE.ClientApp"
+                xmlns:ui="clr-namespace:EEE.Components.UI"
+                xmlns:utility="clr-namespace:EEE.Components.Utility"
+                x:Class="EEE.ClientApp.Pages.PharmacistPage"
+                x:Name="Root"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+    <Grid>
+        <app:RouteLayout x:Name="PageLayout" CurrentPath="/pharmacist" IsFullBleedContent="True">
+            <app:RouteScrollView VerticalScrollBarVisibility="Always">
+                <Grid Padding="0"
+                      ui:TailwindStyle.Classes="w-full min-h-[65vh] bg-gradient-to-br from-background via-accent/5 to-accent-secondary/10">
+                    <VerticalStackLayout IsVisible="{Binding IsIdentityLoaded, Source={x:Reference Root}}"
+                                         Padding="16,40"
+                                         Spacing="{StaticResource TWSpacing4}"
+                                         HorizontalOptions="Center"
+                                         ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-10 md:px-8 md:py-14">
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing1}">
+                            <Label Text="Chat with our Pharmacist"
+                                   FontSize="{StaticResource TWText3Xl}"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Text="Send a private message to our pharmacy team and continue the conversation here."
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        </VerticalStackLayout>
+
+                        <Border x:Name="SignInPanel" IsVisible="False"
+                                Padding="{StaticResource TWPadding5}"
+                                Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
+                                StrokeShape="RoundRectangle 24"
+                                ui:TailwindStyle.Classes="rounded-3xl border border-accent/20 bg-gradient-to-br from-background/75 via-accent/10 to-accent-secondary/20 px-6 py-10 shadow-lg shadow-accent/30">
+                            <VerticalStackLayout Spacing="{StaticResource TWSpacing3}"
+                                                 HorizontalOptions="Center"
+                                                 MaximumWidthRequest="560">
+                                <Border WidthRequest="56" HeightRequest="56" Padding="12"
+                                        HorizontalOptions="Center"
+                                        StrokeThickness="1"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        StrokeShape="RoundRectangle 16"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                    <Label Text="●" FontSize="{StaticResource TWText2Xl}"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+                                </Border>
+                                <Label Text="Sign in to start chatting"
+                                       FontSize="{StaticResource TWTextXl}"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                <Label Text="Please log in to send messages to our pharmacist. Your conversation will be available here after you sign in."
+                                       HorizontalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                                <Label Text="{Binding IdentityError, Source={x:Reference Root}}"
+                                       IsVisible="{Binding HasIdentityError, Source={x:Reference Root}}"
+                                       FontSize="{StaticResource TWTextSm}"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                                <utility:Login x:Name="PharmacistLogin"
+                                               ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border x:Name="ChatPanel" IsVisible="False" Padding="0"
+                                Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
+                                StrokeShape="RoundRectangle 24"
+                                ui:TailwindStyle.Classes="rounded-3xl border border-accent/20 bg-gradient-to-br from-background/70 via-accent/10 to-accent-secondary/15 p-4 shadow-md shadow-accent/35">
+                            <utility:ChatInterface x:Name="PharmacistChat"
+                                                   ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Border IsVisible="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
+                            Margin="16"
+                            MinimumHeightRequest="192"
+                            HorizontalOptions="Fill"
+                            VerticalOptions="Center"
+                            Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
+                            StrokeShape="RoundRectangle 16"
+                            ui:TailwindStyle.Classes="rounded-2xl border border-accent/20 bg-gradient-to-br from-background/70 via-accent/10 to-accent-secondary/20 shadow-md shadow-accent/35">
+                        <ActivityIndicator IsRunning="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
+                                           Color="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                </Grid>
+            </app:RouteScrollView>
+        </app:RouteLayout>
+
+        <Border WidthRequest="52" HeightRequest="52" Margin="16"
+                HorizontalOptions="End" VerticalOptions="End" ZIndex="10"
+                StrokeThickness="1"
+                Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
+                StrokeShape="RoundRectangle 26"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                SemanticProperties.Description="Chat with FutureMed Pharmacy on WhatsApp">
+            <utility:SocialIcon PathData="{x:Static utility:SocialIconPaths.WhatsApp}"
+                                WidthRequest="24" HeightRequest="24"
+                                HorizontalOptions="Center" VerticalOptions="Center" />
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnOpenWhatsApp" />
+            </Border.GestureRecognizers>
+        </Border>
+    </Grid>
+</app:RoutedView>

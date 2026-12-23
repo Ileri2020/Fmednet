@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:app="clr-namespace:EEE.ClientApp"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
+             x:Class="EEE.Components.Utility.Stocks"
+             x:Name="Root">
+    <Grid>
+        <CollectionView x:Name="ProductsCollection"
+                        ItemsSource="{Binding Products, Source={x:Reference Root}}"
+                        Margin="14,0"
+                        VerticalOptions="FillAndExpand"
+                        VerticalScrollBarVisibility="Always"
+                        SelectionMode="None">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical"
+                                 Span="{Binding ColumnCount, Source={x:Reference Root}}"
+                                 HorizontalItemSpacing="12"
+                                 VerticalItemSpacing="16" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.Header>
+                <VerticalStackLayout Padding="0,14" Spacing="12">
+                    <ContentView Content="{Binding HeaderContent, Source={x:Reference Root}}" HorizontalOptions="FillAndExpand" />
+                    <ui:Button Text="Add product" HorizontalOptions="End"
+                               IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
+                               Command="{Binding AddProductCommand, Source={x:Reference Root}}" />
+                    <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
+                                       IsVisible="{Binding IsLoading, Source={x:Reference Root}}" />
+                    <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
+                           IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <utility:ProductCard WidthRequest="{Binding Source={x:Reference Root}, Path=CardWidth}"
+                                         HorizontalOptions="Center"
+                                         CardOrientation="{Binding Source={x:Reference Root}, Path=CardOrientation}"
+                                         Product="{Binding Product}"
+                                         ApiBaseUrl="{Binding Source={x:Reference Root}, Path=ApiBaseUrl}"
+                                         UserRole="{Binding Source={x:Reference Root}, Path=UserRole}"
+                                         IsAdmin="{Binding Source={x:Reference Root}, Path=IsAdmin}" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label Text="No products found."
+                       IsVisible="{Binding HasLoaded, Source={x:Reference Root}}"
+                       HorizontalTextAlignment="Center"
+                       Padding="24"
+                       FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </CollectionView.EmptyView>
+            <CollectionView.Footer>
+                <VerticalStackLayout Padding="0,14" Spacing="14">
+                    <HorizontalStackLayout HorizontalOptions="Center" Spacing="12">
+                        <ui:Button Text="Previous" Variant="Outline" IsEnabled="{Binding CanGoPrevious, Source={x:Reference Root}}"
+                                   Command="{Binding PreviousCommand, Source={x:Reference Root}}" />
+                        <Label Text="{Binding PageText, Source={x:Reference Root}}" VerticalOptions="Center" />
+                        <ui:Button Text="Next" Variant="Outline" IsEnabled="{Binding CanGoNext, Source={x:Reference Root}}"
+                                   Command="{Binding NextCommand, Source={x:Reference Root}}" />
+                    </HorizontalStackLayout>
+                    <app:RouteFooter />
+                </VerticalStackLayout>
+            </CollectionView.Footer>
+        </CollectionView>
+    </Grid>
+</ContentView>
