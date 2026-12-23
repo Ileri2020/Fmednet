@@ -14,7 +14,24 @@ public class ContextMenuTrigger : ContentView { }
 public class ContextMenuContent : VerticalStackLayout { }
 public class ContextMenuItem : Button { }
 public class ContextMenuSeparator : Separator { }
-public class DropdownMenu : ContentView { }
+public class DropdownMenu : ContentView
+{
+    public static readonly BindableProperty IsOpenProperty =
+        BindableProperty.Create(
+            nameof(IsOpen),
+            typeof(bool),
+            typeof(DropdownMenu),
+            false,
+            propertyChanged: (bindable, _, value) => ((DropdownMenu)bindable).IsVisible = (bool)value);
+
+    public DropdownMenu() => IsVisible = IsOpen;
+
+    public bool IsOpen
+    {
+        get => (bool)GetValue(IsOpenProperty);
+        set => SetValue(IsOpenProperty, value);
+    }
+}
 public class DropdownMenuTrigger : ContentView { }
 public class DropdownMenuContent : VerticalStackLayout { }
 public class DropdownMenuItem : Button { }

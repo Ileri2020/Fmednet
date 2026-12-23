@@ -592,49 +592,50 @@
                 <TapGestureRecognizer Command="{Binding ToggleOverflowCommand, Source={x:Reference PageNav}}" />
             </BoxView.GestureRecognizers>
         </BoxView>
-        <Border x:Name="NavigationOverflowMenu"
-                IsVisible="{Binding IsOverflowOpen, Source={x:Reference PageNav}}"
-                AbsoluteLayout.LayoutBounds="0,0,360,520"
-                ZIndex="201"
-                Padding="6"
-                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
-                StrokeThickness="1"
-                StrokeShape="RoundRectangle 12"
-                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
-            <ScrollView MaximumHeightRequest="520"
-                        MaximumWidthRequest="360"
-                        VerticalScrollBarVisibility="Default">
-                <VerticalStackLayout Spacing="2"
-                                     BindableLayout.ItemsSource="{Binding OverflowItems, Source={x:Reference PageNav}}">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeThickness="0" Padding="12,8" BackgroundColor="{StaticResource ThemeTransparent}">
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding NavigateCommand, Source={x:Reference PageNav}}"
-                                                          CommandParameter="{Binding .}" />
-                                </Border.GestureRecognizers>
-                                <Grid ColumnDefinitions="24,*" ColumnSpacing="10">
-                                    <Grid WidthRequest="18" HeightRequest="18" VerticalOptions="Center">
-                                        <Image Source="{Binding NavIcon}" WidthRequest="18" HeightRequest="18" />
-                                        <Border IsVisible="{Binding HasNotificationBadge}"
-                                                HorizontalOptions="End" VerticalOptions="Start" Margin="0,-5,-8,0"
-                                                Padding="3,0" MinimumWidthRequest="15" HeightRequest="15"
-                                                StrokeThickness="0" StrokeShape="RoundRectangle 8"
-                                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" InputTransparent="True">
-                                            <Label Text="{Binding NotificationBadgeText}" FontSize="9" FontAttributes="Bold"
-                                                   TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}"
-                                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                                        </Border>
+        <ui:DropdownMenu x:Name="NavigationOverflowMenu"
+                         IsOpen="{Binding IsOverflowOpen, Source={x:Reference PageNav}}"
+                         AbsoluteLayout.LayoutBounds="0,0,360,520"
+                         ZIndex="201">
+            <Border Padding="6"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                <ScrollView MaximumHeightRequest="520"
+                            MaximumWidthRequest="360"
+                            VerticalScrollBarVisibility="Default">
+                    <VerticalStackLayout Spacing="2"
+                                         BindableLayout.ItemsSource="{Binding OverflowItems, Source={x:Reference PageNav}}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border StrokeThickness="0" Padding="12,8" BackgroundColor="{StaticResource ThemeTransparent}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding NavigateCommand, Source={x:Reference PageNav}}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="24,*" ColumnSpacing="10">
+                                        <Grid WidthRequest="18" HeightRequest="18" VerticalOptions="Center">
+                                            <Image Source="{Binding NavIcon}" WidthRequest="18" HeightRequest="18" />
+                                            <Border IsVisible="{Binding HasNotificationBadge}"
+                                                    HorizontalOptions="End" VerticalOptions="Start" Margin="0,-5,-8,0"
+                                                    Padding="3,0" MinimumWidthRequest="15" HeightRequest="15"
+                                                    StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" InputTransparent="True">
+                                                <Label Text="{Binding NotificationBadgeText}" FontSize="9" FontAttributes="Bold"
+                                                       TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}"
+                                                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                        <Label Grid.Column="1" Text="{Binding Title}" VerticalOptions="Center" FontSize="13"
+                                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                                     </Grid>
-                                    <Label Grid.Column="1" Text="{Binding Title}" VerticalOptions="Center" FontSize="13"
-                                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
-            </ScrollView>
-        </Border>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </ui:DropdownMenu>
         </AbsoluteLayout>
     </ContentView.Content>
 </ContentView>

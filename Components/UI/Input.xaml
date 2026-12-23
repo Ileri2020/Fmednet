@@ -4,7 +4,9 @@
              xmlns:material="http://schemas.enisn-projects.io/dotnet/maui/uraniumui/material"
              xmlns:utility="clr-namespace:EEE.Components.Utility"
              x:Class="EEE.Components.UI.Input"
-             x:Name="Root">
+             x:Name="Root"
+             HorizontalOptions="Fill"
+             MaximumWidthRequest="{StaticResource TWMaxWidthSm}">
     <VerticalStackLayout x:Name="InputLayout" Spacing="{StaticResource TWSpacing1}">
     <Label Text="{Binding DisplayLabel, Source={x:Reference Root}}"
            IsVisible="{Binding HasLabel, Source={x:Reference Root}}"

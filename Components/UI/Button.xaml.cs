@@ -62,6 +62,7 @@ public partial class Button : ContentView
     public Button()
     {
         InitializeComponent();
+        NativeButton.Clicked += OnNativeButtonClicked;
         ApplyVariant();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -89,6 +90,7 @@ public partial class Button : ContentView
     public Style? NativeStyle { get => (Style?)GetValue(NativeStyleProperty); set => SetValue(NativeStyleProperty, value); }
     public bool IsLoading { get => (bool)GetValue(IsLoadingProperty); set => SetValue(IsLoadingProperty, value); }
     public bool CanClick => IsEnabled && !IsLoading;
+    public event EventHandler? Clicked;
 
     private static void OnVariantChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((Button)bindable).ApplyVariant();
@@ -138,6 +140,14 @@ public partial class Button : ContentView
             return;
 
         NativeButton.Style = NativeStyle ?? (Style)Application.Current!.Resources[$"ThemeButton{Variant}"];
+        NativeButton.BorderWidth = Math.Max(2, NativeButton.BorderWidth);
+        if (NativeStyle is null)
+        {
+            NativeButton.SetAppThemeColor(
+                Microsoft.Maui.Controls.Button.BorderColorProperty,
+                (Color)Application.Current!.Resources["ThemeAccentLight"],
+                (Color)Application.Current.Resources["ThemeAccentDark"]);
+        }
         var defaultFontSize = FontSize > 0 ? FontSize : AppSettings.DefaultTextSize;
         var (padding, height, width, fontSize) = Size switch
         {
@@ -146,7 +156,7 @@ public partial class Button : ContentView
             ButtonSize.Icon => (Thickness.Zero, 44d, 44d, Math.Max(defaultFontSize, 18)),
             _ => (ButtonPadding, -1d, -1d, defaultFontSize)
         };
-        NativeButton.CornerRadius = Math.Clamp((int)Math.Round(CornerRadius), 0, 6);
+        NativeButton.CornerRadius = Math.Clamp((int)Math.Round(CornerRadius), 4, 6);
         NativeButton.Padding = padding;
         NativeButton.FontSize = fontSize;
         ButtonTextLabel.FontSize = fontSize;
@@ -161,6 +171,9 @@ public partial class Button : ContentView
         LoadingIndicator.IsRunning = IsLoading;
         LoadingIndicator.Color = NativeButton.TextColor;
     }
+
+    private void OnNativeButtonClicked(object? sender, EventArgs args) =>
+        Clicked?.Invoke(this, args);
 
     private void OnLoaded(object? sender, EventArgs args) =>
         AppSettings.Changed += OnAppSettingsChanged;

@@ -4,5 +4,5 @@
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.CAMERA" />
 	<uses-feature android:name="android.hardware.camera" android:required="false" />
-	<application android:allowBackup="true" android:icon="@mipmap/brand_icon_rounded" android:roundIcon="@mipmap/brand_icon_rounded_round" android:supportsRtl="true"></application>
+	<application android:allowBackup="true" android:icon="@mipmap/futuremed_app_icon" android:roundIcon="@mipmap/futuremed_app_icon_round" android:supportsRtl="true"></application>
 </manifest>

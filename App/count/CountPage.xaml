@@ -7,10 +7,34 @@
              Title="Stock count"
              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
     <app:RouteLayout x:Name="PageLayout" CurrentPath="/count" IsFullBleedContent="True">
-        <app:RouteScrollView>
-            <VerticalStackLayout x:Name="Workspace" Padding="0" Spacing="{StaticResource TWSpacing3}"
-                                 HorizontalOptions="Center"
-                                 ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-6 md:px-8 md:py-8" />
-        </app:RouteScrollView>
+        <Grid>
+            <app:RouteScrollView>
+                <VerticalStackLayout x:Name="Workspace" Padding="0" Spacing="{StaticResource TWSpacing3}"
+                                     HorizontalOptions="Center"
+                                     ui:TailwindStyle.Classes="w-full min-h-[85vh] max-w-7xl mx-auto px-4 py-8 md:px-8 md:py-10" />
+            </app:RouteScrollView>
+            <ui:Dialog x:Name="CountBarcodeDialog" Title="Scan product barcode">
+                <ui:Dialog.BodyContent>
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Focus the field and scan with a USB or Bluetooth keyboard-mode scanner, or enter the barcode."
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                        <Entry x:Name="CountBarcodeInput" Placeholder="Scan or enter barcode" ReturnType="Go"
+                               Completed="OnCountBarcodeCompleted"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
+                               PlaceholderColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}"
+                               BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}" />
+                        <Label x:Name="CountBarcodeStatus" IsVisible="False" FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                    </VerticalStackLayout>
+                </ui:Dialog.BodyContent>
+                <ui:Dialog.FooterContent>
+                    <HorizontalStackLayout HorizontalOptions="End" Spacing="8">
+                        <Button Text="Cancel" Style="{StaticResource ThemeButtonOutline}" Clicked="OnCountBarcodeCancelClicked" />
+                        <Button Text="Find product" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnCountBarcodeFindClicked" />
+                    </HorizontalStackLayout>
+                </ui:Dialog.FooterContent>
+            </ui:Dialog>
+        </Grid>
     </app:RouteLayout>
 </app:RoutedView>

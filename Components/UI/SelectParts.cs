@@ -38,6 +38,7 @@ public class SelectTrigger : ContentView
 
     public SelectTrigger()
     {
+        InputSizing.Apply(this);
         var picker = new Picker();
         picker.SetBinding(Picker.TitleProperty, new Binding(nameof(Title), source: this));
         picker.SetBinding(Picker.ItemsSourceProperty, new Binding(nameof(ItemsSource), source: this));

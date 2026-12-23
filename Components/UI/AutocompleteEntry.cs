@@ -10,7 +10,7 @@ public sealed class AutocompleteEntry : VerticalStackLayout
     public AutocompleteEntry(string placeholder)
     {
         Spacing = 0;
-        HorizontalOptions = LayoutOptions.Fill;
+        InputSizing.Apply(this);
 
         Input = new Entry
         {

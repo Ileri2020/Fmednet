@@ -144,6 +144,16 @@ public partial class StockPage : RoutedView, IQueryAttributable
 
     private async Task RenderStockFormAsync(string? editId)
     {
+        if (editId is null)
+        {
+            AddStockModeTabs();
+            if (_activeStockMode == "individual")
+            {
+                await RenderIndividualStockFormAsync();
+                return;
+            }
+        }
+
         _stockEditors.Clear();
         var datePicker = new DatePicker
         {

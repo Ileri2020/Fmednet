@@ -3,7 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:material="http://schemas.enisn-projects.io/dotnet/maui/uraniumui/material"
              x:Class="EEE.Components.UI.Select"
-             x:Name="Root">
+             x:Name="Root"
+             HorizontalOptions="Fill"
+             MaximumWidthRequest="{StaticResource TWMaxWidthSm}">
     <Grid>
         <material:DropdownField Title="{Binding Title, Source={x:Reference Root}}"
                                 ItemsSource="{Binding ItemsSource, Source={x:Reference Root}}"

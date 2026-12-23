@@ -5,6 +5,12 @@ using System.Text.Json;
 using EEE.Components.Utility;
 using AutocompleteEntry = EEE.Components.UI.AutocompleteEntry;
 using TailwindScale = EEE.Components.UI.TailwindScale;
+using AppButton = EEE.Components.UI.Button;
+using AppButtonSize = EEE.Components.UI.ButtonSize;
+using AppButtonVariant = EEE.Components.UI.ButtonVariant;
+using AppFlexLayout = EEE.Components.UI.TailwindFlexLayout;
+using AppFlexItems = EEE.Components.UI.TailwindItems;
+using AppFlexJustify = EEE.Components.UI.TailwindJustify;
 
 namespace EEE.ClientApp.Pages;
 
@@ -146,26 +152,36 @@ public partial class SalesPage : RoutedView
                 UpdateSelectedProductCard();
             }
         };
-        var searchGrid = new Grid
+        _productAutocomplete.WidthRequest = 300;
+        _productAutocomplete.MinimumWidthRequest = 300;
+        var searchRow = new AppFlexLayout
         {
-            ColumnDefinitions =
-            [
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Auto)
-            ],
-            ColumnSpacing = 10
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Justify = AppFlexJustify.Center,
+            Items = AppFlexItems.Center,
+            HorizontalOptions = LayoutOptions.Fill
         };
-        searchGrid.Children.Add(_productAutocomplete);
-        var scanButton = CreateActionButton("Scan barcode", OpenBarcodeDialog, outline: true);
-        Grid.SetColumn(scanButton, 1);
-        searchGrid.Children.Add(scanButton);
+        searchRow.Children.Add(_productAutocomplete);
+        var scanButton = new AppButton
+        {
+            Text = "Scan barcode",
+            Variant = AppButtonVariant.Outline,
+            Size = AppButtonSize.Small,
+            CornerRadius = 0,
+            ButtonPadding = new Thickness(12, 6),
+            HorizontalOptions = LayoutOptions.Start,
+            Command = new Command(async () => await OpenBarcodeDialog())
+        };
+        scanButton.MinimumWidthRequest = 110;
+        searchRow.Children.Add(scanButton);
         Workspace.Children.Add(CreateCard(new VerticalStackLayout
         {
             Spacing = 10,
             Children =
             {
                 CreateLabel("Select product to sell", 14, true),
-                searchGrid
+                searchRow
             }
         }));
 
@@ -214,32 +230,47 @@ public partial class SalesPage : RoutedView
         Grid.SetColumn(increaseQuantity, 2);
         quantityControls.Children.Add(increaseQuantity);
 
-        var priceAndQuantityRow = new Grid
+        var priceField = new VerticalStackLayout
         {
-            ColumnDefinitions =
-            [
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(new GridLength(2, GridUnitType.Star)),
-                new ColumnDefinition(GridLength.Star)
-            ],
-            ColumnSpacing = 12
-        };
-        priceAndQuantityRow.Add(new VerticalStackLayout
-        {
+            MinimumWidthRequest = 110,
             Spacing = 2,
             Children = { CreateLabel("Unit sale price", 12), _selectedUnitPrice }
-        }, 0);
-        priceAndQuantityRow.Add(new VerticalStackLayout
+        };
+        var quantityField = new VerticalStackLayout
         {
+            MinimumWidthRequest = 170,
             Spacing = 2,
             Children = { CreateLabel("Quantity", 12, true), quantityControls }
-        }, 1);
-        priceAndQuantityRow.Add(new VerticalStackLayout
+        };
+        var totalField = new VerticalStackLayout
         {
+            MinimumWidthRequest = 110,
             Spacing = 2,
             HorizontalOptions = LayoutOptions.End,
             Children = { CreateLabel("Total price", 12, true), _selectedTotalPrice }
-        }, 2);
+        };
+        FlexLayout.SetGrow(priceField, 1);
+        FlexLayout.SetGrow(quantityField, 1);
+        FlexLayout.SetGrow(totalField, 1);
+        var priceAndQuantityRow = new AppFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Gap = TailwindScale.Space(3),
+            Items = AppFlexItems.Center,
+            HorizontalOptions = LayoutOptions.Fill,
+            Children = { priceField, quantityField, totalField }
+        };
+        var remainingStockRow = new AppFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Gap = TailwindScale.Space(2),
+            Items = AppFlexItems.Center,
+            HorizontalOptions = LayoutOptions.Fill,
+            Children = { _remainingStockButton, _remainingStockText }
+        };
+        _remainingStockText.MinimumWidthRequest = 150;
         var selectedLayout = new VerticalStackLayout
         {
             Spacing = 10,
@@ -248,11 +279,7 @@ public partial class SalesPage : RoutedView
                 CreateLabel("Selected product", 12, true),
                 _selectedProductName,
                 priceAndQuantityRow,
-                new HorizontalStackLayout
-                {
-                    Spacing = 8,
-                    Children = { _remainingStockButton, _remainingStockText }
-                },
+                remainingStockRow,
                 _addToSalesButton
             }
         };

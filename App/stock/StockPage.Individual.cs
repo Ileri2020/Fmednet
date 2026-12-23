@@ -1,0 +1,972 @@
+using System.Globalization;
+using System.Net.Http;
+using System.Text.Json;
+using AppButton = EEE.Components.UI.Button;
+using AppButtonSize = EEE.Components.UI.ButtonSize;
+using AppButtonVariant = EEE.Components.UI.ButtonVariant;
+using AutocompleteEntry = EEE.Components.UI.AutocompleteEntry;
+using TailwindScale = EEE.Components.UI.TailwindScale;
+
+namespace EEE.ClientApp.Pages;
+
+public partial class StockPage
+{
+    private readonly Dictionary<string, List<string>> _individualStockBarcodes = new(StringComparer.Ordinal);
+    private readonly List<IndividualStockDraft> _individualStockDrafts = [];
+    private readonly List<InventoryProductAvailability> _individualStockAvailability = [];
+    private readonly List<InventoryShelf> _individualStockShelves = [];
+    private string _activeStockMode = "individual";
+    private string _individualStockQuantityMode = "Pieces";
+    private IndividualStockDraft? _individualStockEntry;
+    private IndividualStockDraft? _editingIndividualStockLine;
+    private AutocompleteEntry? _individualStockSearch;
+    private Entry? _individualStockCompany;
+    private Entry? _individualStockRepresentative;
+    private Entry? _individualStockAmountPaid;
+    private VerticalStackLayout? _individualStockSelectedHost;
+    private VerticalStackLayout? _individualStockLinesHost;
+    private Border? _individualStockOrderCard;
+    private AppButton? _individualStockSaveButton;
+    private Label? _individualStockTotalLabel;
+    private Label? _individualStockBalanceLabel;
+    private Label? _individualStockIncomingLabel;
+    private bool _isUpdatingIndividualStockSearch;
+    private bool _isSavingIndividualStock;
+
+    private void AddStockModeTabs()
+    {
+        var tabs = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
+        tabs.Children.Add(CreateStockModeButton("Individual stock", "individual"));
+        tabs.Children.Add(CreateStockModeButton("Multi stock", "multi"));
+        Workspace.Children.Add(new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            Content = tabs,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never
+        });
+    }
+
+    private AppButton CreateStockModeButton(string text, string mode)
+    {
+        var button = new AppButton
+        {
+            Text = text,
+            Variant = _activeStockMode == mode ? AppButtonVariant.Primary : AppButtonVariant.Outline,
+            Size = AppButtonSize.Small,
+            CornerRadius = 4,
+            ButtonPadding = new Thickness(12, 6),
+            HorizontalOptions = LayoutOptions.Start,
+            Command = new Command(async () =>
+            {
+                if (_activeStockMode == mode)
+                    return;
+                _activeStockMode = mode;
+                await RenderAsync();
+            })
+        };
+        return button;
+    }
+
+    private async Task RenderIndividualStockFormAsync()
+    {
+        await LoadIndividualStockReferenceDataAsync();
+
+        var companyAutocomplete = new AutocompleteEntry("Supplier company");
+        _individualStockCompany = companyAutocomplete.Input;
+        companyAutocomplete.SetSuggestions(_stockCompanies.Select(company => company.CompanyName));
+        var representative = new Entry { Placeholder = "Supplier representative" };
+        _individualStockRepresentative = representative;
+        var amountPaid = NumberEntry("Amount paid");
+        _individualStockAmountPaid = amountPaid;
+        foreach (var entry in new[] { _individualStockCompany, representative, amountPaid })
+        {
+            entry.BackgroundColor = Colors.Transparent;
+            SetThemeColor(entry, Entry.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
+        }
+        companyAutocomplete.SuggestionSelected += (_, selectedCompany) =>
+        {
+            var match = _stockCompanies.FirstOrDefault(item =>
+                string.Equals(item.CompanyName, selectedCompany, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(match?.RepName))
+                representative.Text = match.RepName;
+        };
+        companyAutocomplete.Input.TextChanged += (_, _) =>
+        {
+            var match = _stockCompanies.FirstOrDefault(item =>
+                string.Equals(item.CompanyName, companyAutocomplete.Input.Text?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrWhiteSpace(representative.Text) && !string.IsNullOrWhiteSpace(match?.RepName))
+                representative.Text = match.RepName;
+        };
+        amountPaid.TextChanged += (_, _) => UpdateIndividualStockTotals();
+
+        var datePicker = new DatePicker { Date = _selectedDate, MaximumDate = DateTime.Today.AddYears(2) };
+        SetThemeColor(datePicker, DatePicker.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
+        datePicker.DateSelected += (_, args) => _selectedDate = args.NewDate.GetValueOrDefault().Date;
+
+        var supplierGrid = new EEE.Components.UI.TailwindGrid
+        {
+            Gap = TailwindScale.Space(3),
+            RowGap = TailwindScale.Space(3),
+            HorizontalOptions = LayoutOptions.Center
+        };
+        EEE.Components.UI.TailwindStyle.SetClasses(supplierGrid, "w-full max-w-3xl mx-auto grid-cols-1 md:grid-cols-2 gap-3");
+        supplierGrid.Children.Add(new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(1),
+            Children = { CreateLabel("Supplier", 13, true), companyAutocomplete }
+        });
+        supplierGrid.Children.Add(new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(1),
+            Children = { CreateLabel("Representative", 13, true), representative }
+        });
+
+        var dateAndPayment = new EEE.Components.UI.TailwindFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Gap = TailwindScale.Space(2),
+            Items = EEE.Components.UI.TailwindItems.Center,
+            HorizontalOptions = LayoutOptions.Fill
+        };
+        dateAndPayment.Children.Add(new VerticalStackLayout
+        {
+            MinimumWidthRequest = 150,
+            Spacing = TailwindScale.Space(1),
+            Children = { CreateLabel("Purchase date", 13, true), datePicker }
+        });
+        dateAndPayment.Children.Add(new VerticalStackLayout
+        {
+            MinimumWidthRequest = 150,
+            Spacing = TailwindScale.Space(1),
+            Children = { CreateLabel("Amount paid", 13, true), amountPaid }
+        });
+        Workspace.Children.Add(CreateCard(new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(3),
+            Children = { CreateLabel("Purchase details", 17, true), supplierGrid, dateAndPayment }
+        }));
+
+        _individualStockSearch = new AutocompleteEntry("Type a database product name");
+        _individualStockSearch.MinimumQueryLength = 1;
+        _individualStockSearch.SetSuggestions(_stockProductNames);
+        _individualStockSearch.SuggestionSelected += (_, productName) => SelectIndividualStockProduct(productName);
+        _individualStockSearch.Input.TextChanged += (_, args) =>
+        {
+            if (_isUpdatingIndividualStockSearch || _individualStockEntry is null)
+                return;
+            if (!string.Equals(args.NewTextValue?.Trim(), _individualStockEntry.ProductName, StringComparison.OrdinalIgnoreCase))
+            {
+                _individualStockEntry = null;
+                _editingIndividualStockLine = null;
+                RenderIndividualStockSelectedCard();
+            }
+        };
+        _individualStockSearch.WidthRequest = 300;
+        _individualStockSearch.MinimumWidthRequest = 300;
+        var searchRow = new EEE.Components.UI.TailwindFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Justify = EEE.Components.UI.TailwindJustify.Center,
+            Items = EEE.Components.UI.TailwindItems.Center,
+            HorizontalOptions = LayoutOptions.Fill
+        };
+        searchRow.Children.Add(_individualStockSearch);
+        var scanButton = CreateIndividualStockButton("Scan barcode", OpenStockBarcodeDialogAsync, outline: true);
+        scanButton.MinimumWidthRequest = 110;
+        scanButton.HorizontalOptions = LayoutOptions.Start;
+        searchRow.Children.Add(scanButton);
+        Workspace.Children.Add(CreateCard(new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(2),
+            Children =
+            {
+                CreateLabel("Select product", 16, true),
+                searchRow,
+                CreateLabel("Only products in the shared database catalog can be added.", 12)
+            }
+        }));
+
+        _individualStockSelectedHost = new VerticalStackLayout { Spacing = TailwindScale.Space(2) };
+        Workspace.Children.Add(_individualStockSelectedHost);
+        RenderIndividualStockSelectedCard();
+
+        _individualStockLinesHost = new VerticalStackLayout { Spacing = TailwindScale.Space(2) };
+        _individualStockTotalLabel = CreateLabel("Total: ₦0", 16, true);
+        _individualStockBalanceLabel = CreateLabel("Balance: ₦0");
+        _individualStockSaveButton = CreateIndividualStockButton("Save purchase", SaveIndividualStockAsync);
+        var paymentSummary = new EEE.Components.UI.TailwindFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Gap = TailwindScale.Space(2),
+            Items = EEE.Components.UI.TailwindItems.Center,
+            Children = { _individualStockTotalLabel, _individualStockBalanceLabel }
+        };
+        _individualStockTotalLabel.MinimumWidthRequest = 120;
+        _individualStockBalanceLabel.MinimumWidthRequest = 150;
+        _individualStockOrderCard = CreateCard(new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(3),
+            Children =
+            {
+                CreateLabel("Products in this purchase", 18, true),
+                _individualStockLinesHost,
+                paymentSummary,
+                _individualStockSaveButton
+            }
+        });
+        Workspace.Children.Add(_individualStockOrderCard);
+        RenderIndividualStockLines();
+        UpdateIndividualStockTotals();
+    }
+
+    private async Task LoadIndividualStockReferenceDataAsync()
+    {
+        var productsTask = InventoryApi.GetAsync<List<StockBarcodeProduct>>(
+            PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
+        var availabilityTask = InventoryApi.GetAsync<List<InventoryProductAvailability>>(
+            PageLayout.ApiBaseUrl, "api/inventory/products/availability");
+        var pricingTask = InventoryApi.GetAsync<List<InventoryStockPrice>>(
+            PageLayout.ApiBaseUrl, "api/inventory/stock");
+        var companiesTask = InventoryApi.GetAsync<List<InventoryCompany>>(
+            PageLayout.ApiBaseUrl, "api/inventory/companies");
+        var shelvesTask = InventoryApi.GetAsync<List<InventoryShelf>>(
+            PageLayout.ApiBaseUrl, "api/inventory/shelves");
+        await Task.WhenAll(productsTask, availabilityTask, pricingTask, companiesTask, shelvesTask);
+
+        var products = await productsTask;
+        _stockProductNames = products
+            .Select(product => product.Name?.Trim() ?? string.Empty)
+            .Where(name => name.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        _individualStockAvailability.Clear();
+        _individualStockAvailability.AddRange(await availabilityTask);
+        _stockPricing.Clear();
+        foreach (var pricing in await pricingTask)
+            if (!string.IsNullOrWhiteSpace(pricing.ProductName))
+                _stockPricing[pricing.ProductName.Trim()] = pricing;
+        _stockCompanies = await companiesTask;
+        _individualStockShelves.Clear();
+        _individualStockShelves.AddRange(await shelvesTask);
+        BuildIndividualStockBarcodeMap(products);
+    }
+
+    private void BuildIndividualStockBarcodeMap(IEnumerable<StockBarcodeProduct> products)
+    {
+        _individualStockBarcodes.Clear();
+        foreach (var product in products)
+        {
+            var name = product.Name?.Trim() ?? string.Empty;
+            var barcode = product.Barcode?.Trim();
+            if (name.Length == 0 || string.IsNullOrWhiteSpace(barcode))
+                continue;
+            if (!_individualStockBarcodes.TryGetValue(barcode, out var names))
+                _individualStockBarcodes[barcode] = names = [];
+            if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
+                names.Add(name);
+        }
+    }
+
+    private void SelectIndividualStockProduct(string productName)
+    {
+        var catalogName = _stockProductNames.FirstOrDefault(name =>
+            string.Equals(name, productName, StringComparison.OrdinalIgnoreCase));
+        if (catalogName is null)
+            return;
+
+        _editingIndividualStockLine = _individualStockDrafts.FirstOrDefault(line =>
+            string.Equals(line.ProductName, catalogName, StringComparison.OrdinalIgnoreCase));
+        _individualStockEntry = _editingIndividualStockLine?.Copy() ?? CreateIndividualStockDraft(catalogName);
+        _individualStockQuantityMode = _individualStockEntry.QuantityMode;
+        if (_individualStockSearch is not null)
+        {
+            _isUpdatingIndividualStockSearch = true;
+            _individualStockSearch.Input.Text = string.Empty;
+            _individualStockSearch.DismissOptions();
+            _isUpdatingIndividualStockSearch = false;
+        }
+        RenderIndividualStockSelectedCard();
+    }
+
+    private IndividualStockDraft CreateIndividualStockDraft(string productName)
+    {
+        _stockPricing.TryGetValue(productName, out var pricing);
+        var availability = FindIndividualStockAvailability(productName);
+        return new IndividualStockDraft
+        {
+            ProductName = productName,
+            PacksPerCarton = NumberText(pricing?.PacksPerCarton ?? availability?.PacksPerCarton),
+            PiecesPerPack = NumberText(pricing?.PcsCount ?? availability?.PiecesPerPack),
+            RetailPiecesPrice = NumberText(pricing?.PcsSalesPrice),
+            RetailPackPrice = NumberText(pricing?.PackSalesPrice),
+            RetailCartonPrice = NumberText(pricing?.CartonSalesPrice),
+            WholesalePiecesPrice = NumberText(pricing?.WholesalePcsSalesPrice),
+            WholesalePackPrice = NumberText(pricing?.WholesalePackSalesPrice),
+            WholesaleCartonPrice = NumberText(pricing?.WholesaleCartonSalesPrice)
+        };
+    }
+
+    private void RenderIndividualStockSelectedCard()
+    {
+        if (_individualStockSelectedHost is null)
+            return;
+        _individualStockSelectedHost.Children.Clear();
+        var draft = _individualStockEntry;
+        if (draft is null)
+            return;
+
+        _individualStockQuantityMode = draft.QuantityMode;
+        var availability = FindIndividualStockAvailability(draft.ProductName);
+        var onHand = availability?.AvailablePieces ?? availability?.AvailablePcs ?? 0;
+        var retailButton = CreateIndividualStockButton("Retail", async () =>
+        {
+            draft.Wholesale = false;
+            RenderIndividualStockSelectedCard();
+            await Task.CompletedTask;
+        }, outline: draft.Wholesale);
+        var wholesaleButton = CreateIndividualStockButton("Wholesale", async () =>
+        {
+            draft.Wholesale = true;
+            RenderIndividualStockSelectedCard();
+            await Task.CompletedTask;
+        }, outline: !draft.Wholesale);
+        retailButton.MinimumWidthRequest = 100;
+        wholesaleButton.MinimumWidthRequest = 100;
+        var priceMode = new EEE.Components.UI.TailwindFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Gap = TailwindScale.Space(2),
+            Items = EEE.Components.UI.TailwindItems.Center,
+            Children = { retailButton, wholesaleButton }
+        };
+
+        var quantityMode = new Picker
+        {
+            Title = "Quantity entry",
+            ItemsSource = new[] { "Pieces", "Packages (carton / pack / pcs)" },
+            SelectedItem = _individualStockQuantityMode
+        };
+        quantityMode.SelectedIndexChanged += (_, _) =>
+        {
+            _individualStockQuantityMode = quantityMode.SelectedItem?.ToString() ?? "Pieces";
+            draft.QuantityMode = _individualStockQuantityMode;
+            RenderIndividualStockSelectedCard();
+        };
+
+        var qtyFields = new VerticalStackLayout { Spacing = TailwindScale.Space(2) };
+        if (_individualStockQuantityMode == "Pieces")
+        {
+            qtyFields.Children.Add(CreateIndividualStockEntry(
+                "Pieces to add", draft.PiecesQty, Keyboard.Numeric, value =>
+                {
+                    draft.PiecesQty = value;
+                    UpdateIndividualStockPreview(draft);
+                }));
+        }
+        else
+        {
+            qtyFields.Children.Add(CreateLabel(
+                $"Packaging: {FormatFactor(draft.PacksPerCarton)} packs/carton · {FormatFactor(draft.PiecesPerPack)} pcs/pack",
+                12));
+            var quantityRow = CreateStockInputFlexRow(
+                CreateIndividualStockEntry("Cartons", draft.CartonQty, Keyboard.Numeric, value =>
+                {
+                    draft.CartonQty = value;
+                    UpdateIndividualStockPreview(draft);
+                }),
+                CreateIndividualStockEntry("Packs", draft.PackQty, Keyboard.Numeric, value =>
+                {
+                    draft.PackQty = value;
+                    UpdateIndividualStockPreview(draft);
+                }),
+                CreateIndividualStockEntry("Loose pieces", draft.PiecesQty, Keyboard.Numeric, value =>
+                {
+                    draft.PiecesQty = value;
+                    UpdateIndividualStockPreview(draft);
+                }));
+            qtyFields.Children.Add(quantityRow);
+            var packagingFactors = CreateStockInputFlexRow(
+                CreateIndividualStockEntry("Packs / carton", draft.PacksPerCarton, Keyboard.Numeric, value =>
+                {
+                    draft.PacksPerCarton = value;
+                    UpdateIndividualStockPreview(draft);
+                }),
+                CreateIndividualStockEntry("Pieces / pack", draft.PiecesPerPack, Keyboard.Numeric, value =>
+                {
+                    draft.PiecesPerPack = value;
+                    UpdateIndividualStockPreview(draft);
+                }));
+            qtyFields.Children.Add(packagingFactors);
+            qtyFields.Children.Add(CreateLabel("Set packaging conversion factors for this product.", 12));
+        }
+
+        var salesPrices = new EEE.Components.UI.TailwindFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Gap = TailwindScale.Space(2),
+            Items = EEE.Components.UI.TailwindItems.Stretch,
+            HorizontalOptions = LayoutOptions.Fill
+        };
+        AddPriceEntry(salesPrices, "Price per piece (₦)", draft.Wholesale
+            ? draft.WholesalePiecesPrice
+            : draft.RetailPiecesPrice, value =>
+        {
+            if (draft.Wholesale) draft.WholesalePiecesPrice = value;
+            else draft.RetailPiecesPrice = value;
+        });
+        AddPriceEntry(salesPrices, "Price per pack (₦)", draft.Wholesale
+            ? draft.WholesalePackPrice
+            : draft.RetailPackPrice, value =>
+        {
+            if (draft.Wholesale) draft.WholesalePackPrice = value;
+            else draft.RetailPackPrice = value;
+        });
+        AddPriceEntry(salesPrices, "Price per carton (₦)", draft.Wholesale
+            ? draft.WholesaleCartonPrice
+            : draft.RetailCartonPrice, value =>
+        {
+            if (draft.Wholesale) draft.WholesaleCartonPrice = value;
+            else draft.RetailCartonPrice = value;
+        });
+
+        var costEntry = CreateIndividualStockEntry("Total purchase cost", draft.CostPrice, Keyboard.Numeric, value =>
+        {
+            draft.CostPrice = value;
+            UpdateIndividualStockTotals();
+        });
+        var expiryEnabled = new CheckBox { IsChecked = draft.HasExpiry };
+        var expiryDate = new DatePicker
+        {
+            Date = ParseDate(draft.Expiry) ?? DateTime.Today,
+            IsEnabled = draft.HasExpiry
+        };
+        SetThemeColor(expiryDate, DatePicker.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
+        expiryEnabled.CheckedChanged += (_, args) =>
+        {
+            draft.HasExpiry = args.Value;
+            expiryDate.IsEnabled = args.Value;
+        };
+        expiryDate.DateSelected += (_, args) =>
+            draft.Expiry = args.NewDate.GetValueOrDefault().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var shelfNames = new List<string> { "Keep current shelf assignment" };
+        shelfNames.AddRange(_individualStockShelves.Select(shelf => shelf.Name));
+        var shelfPicker = new Picker
+        {
+            Title = "Shelf",
+            ItemsSource = shelfNames,
+            SelectedIndex = string.IsNullOrWhiteSpace(draft.ShelfId)
+                ? 0
+                : Math.Max(0, _individualStockShelves.FindIndex(shelf => shelf.Id == draft.ShelfId) + 1)
+        };
+        shelfPicker.SelectedIndexChanged += (_, _) =>
+        {
+            var index = shelfPicker.SelectedIndex - 1;
+            draft.ShelfId = index >= 0 && index < _individualStockShelves.Count
+                ? _individualStockShelves[index].Id
+                : string.Empty;
+        };
+
+        _individualStockIncomingLabel = CreateLabel(
+            $"Incoming quantity: {GetIndividualStockTotalPieces(draft):N0} pcs", 14, true);
+        var addButton = CreateIndividualStockButton(
+            _editingIndividualStockLine is null ? "Add product to purchase" : "Update product",
+            AddIndividualStockLineAsync);
+        var nearestExpiry = availability?.ShortestExpiry ?? availability?.Expiry;
+        var cardContent = new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(2),
+            Children =
+            {
+                CreateLabel(draft.ProductName, 20, true),
+                CreateLabel($"Current stock: {onHand:N0} pcs · Nearest expiry: {InventoryApi.DateText(nearestExpiry)}"),
+                quantityMode,
+                qtyFields,
+                _individualStockIncomingLabel,
+                CreateLabel("Sales price", 14, true),
+                priceMode,
+                salesPrices,
+                costEntry,
+                CreateLabel("Expiry and shelf", 14, true),
+                new HorizontalStackLayout
+                {
+                    Spacing = TailwindScale.Space(1),
+                    VerticalOptions = LayoutOptions.Center,
+                    Children = { expiryEnabled, CreateLabel("Track an expiry date") }
+                },
+                expiryDate,
+                shelfPicker,
+                addButton
+            }
+        };
+        _individualStockSelectedHost.Children.Add(CreateCard(cardContent));
+    }
+
+    private void AddPriceEntry(
+        EEE.Components.UI.TailwindFlexLayout layout,
+        string label,
+        string value,
+        Action<string> update)
+    {
+        layout.Children.Add(new VerticalStackLayout
+        {
+            MinimumWidthRequest = 170,
+            Spacing = TailwindScale.Space(1),
+            Children =
+            {
+                CreateLabel(label, 12, true),
+                CreateIndividualStockEntry(label, value, Keyboard.Numeric, update)
+            }
+        });
+    }
+
+    private Entry CreateIndividualStockEntry(
+        string placeholder,
+        string value,
+        Keyboard keyboard,
+        Action<string> update)
+    {
+        var entry = new Entry
+        {
+            Placeholder = placeholder,
+            Keyboard = keyboard,
+            Text = value,
+            MinimumWidthRequest = 120,
+            BackgroundColor = Colors.Transparent
+        };
+        SetThemeColor(entry, Entry.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
+        entry.TextChanged += (_, args) => update(args.NewTextValue ?? string.Empty);
+        return entry;
+    }
+
+    private static EEE.Components.UI.TailwindFlexLayout CreateStockInputFlexRow(params View[] children)
+    {
+        var layout = new EEE.Components.UI.TailwindFlexLayout
+        {
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Gap = TailwindScale.Space(2),
+            Items = EEE.Components.UI.TailwindItems.Center,
+            HorizontalOptions = LayoutOptions.Fill
+        };
+        foreach (var child in children)
+        {
+            child.MinimumWidthRequest = Math.Max(child.MinimumWidthRequest, 120);
+            layout.Children.Add(child);
+        }
+        return layout;
+    }
+
+    private async Task AddIndividualStockLineAsync()
+    {
+        var draft = _individualStockEntry;
+        if (draft is null)
+            return;
+        if (!_stockProductNames.Contains(draft.ProductName, StringComparer.OrdinalIgnoreCase))
+        {
+            AddMessage("Select a product from the database suggestions.", true);
+            return;
+        }
+
+        var cartons = draft.QuantityMode == "Pieces" ? 0 : ParseNumber(draft.CartonQty);
+        var packs = draft.QuantityMode == "Pieces" ? 0 : ParseNumber(draft.PackQty);
+        var pieces = ParseNumber(draft.PiecesQty);
+        var packsPerCarton = ParseNumber(draft.PacksPerCarton);
+        var piecesPerPack = ParseNumber(draft.PiecesPerPack);
+        if (new[] { cartons, packs, pieces }.Any(value => value < 0 || value != Math.Truncate(value)))
+        {
+            AddMessage("Stock quantities must be non-negative whole numbers.", true);
+            return;
+        }
+        if ((cartons > 0 && (packsPerCarton <= 0 || piecesPerPack <= 0))
+            || (packs > 0 && piecesPerPack <= 0))
+        {
+            AddMessage("Enter valid packs-per-carton and pieces-per-pack conversion values.", true);
+            return;
+        }
+        if (new[] { packsPerCarton, piecesPerPack }.Any(value =>
+                value < 0 || value != Math.Truncate(value)))
+        {
+            AddMessage("Packaging conversion values must be non-negative whole numbers.", true);
+            return;
+        }
+
+        var totalPieces = GetIndividualStockTotalPieces(draft);
+        if (totalPieces <= 0)
+        {
+            AddMessage("Enter a quantity greater than zero.", true);
+            return;
+        }
+        var cost = ParseNumber(draft.CostPrice);
+        if (cost <= 0)
+        {
+            AddMessage("Enter the total purchase cost for this product.", true);
+            return;
+        }
+        var selectedPiecePrice = ParseNumber(draft.Wholesale ? draft.WholesalePiecesPrice : draft.RetailPiecesPrice);
+        var selectedPackPrice = ParseNumber(draft.Wholesale ? draft.WholesalePackPrice : draft.RetailPackPrice);
+        var selectedCartonPrice = ParseNumber(draft.Wholesale ? draft.WholesaleCartonPrice : draft.RetailCartonPrice);
+        if ((pieces > 0 && selectedPiecePrice <= 0)
+            || (packs > 0 && selectedPackPrice <= 0)
+            || (cartons > 0 && selectedCartonPrice <= 0))
+        {
+            AddMessage($"Enter the applicable {(draft.Wholesale ? "wholesale" : "retail")} sales price for the quantity being added.", true);
+            return;
+        }
+        if (draft.HasExpiry && string.IsNullOrWhiteSpace(draft.Expiry))
+        {
+            AddMessage("Choose an expiry date or turn off expiry tracking.", true);
+            return;
+        }
+
+        if (_editingIndividualStockLine is not null)
+        {
+            var index = _individualStockDrafts.IndexOf(_editingIndividualStockLine);
+            if (index >= 0)
+                _individualStockDrafts[index] = draft.Copy();
+            else
+                _individualStockDrafts.Add(draft.Copy());
+        }
+        else
+        {
+            var existing = _individualStockDrafts.FindIndex(line =>
+                string.Equals(line.ProductName, draft.ProductName, StringComparison.OrdinalIgnoreCase));
+            if (existing >= 0)
+                _individualStockDrafts[existing] = draft.Copy();
+            else
+                _individualStockDrafts.Add(draft.Copy());
+        }
+
+        _individualStockEntry = null;
+        _editingIndividualStockLine = null;
+        _individualStockQuantityMode = "Pieces";
+        if (_individualStockSearch is not null)
+            _individualStockSearch.Input.Text = string.Empty;
+        RenderIndividualStockSelectedCard();
+        RenderIndividualStockLines();
+        UpdateIndividualStockTotals();
+        await Task.CompletedTask;
+    }
+
+    private void RenderIndividualStockLines()
+    {
+        if (_individualStockLinesHost is null)
+            return;
+        _individualStockLinesHost.Children.Clear();
+        if (_individualStockOrderCard is not null)
+            _individualStockOrderCard.IsVisible = _individualStockDrafts.Count > 0;
+        if (_individualStockSaveButton is not null)
+            _individualStockSaveButton.IsEnabled = _individualStockDrafts.Count > 0 && !_isSavingIndividualStock;
+
+        for (var index = 0; index < _individualStockDrafts.Count; index++)
+        {
+            var line = _individualStockDrafts[index];
+            var quantity = GetIndividualStockTotalPieces(line);
+            var actions = new FlexLayout
+            {
+                Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
+                Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+                Children =
+                {
+                    CreateIndividualStockButton("Edit", async () =>
+                    {
+                        _editingIndividualStockLine = line;
+                        _individualStockEntry = line.Copy();
+                        _individualStockQuantityMode = line.QuantityMode;
+                        RenderIndividualStockSelectedCard();
+                        await Task.CompletedTask;
+                    }, outline: true),
+                    CreateIndividualStockButton("Remove", async () =>
+                    {
+                        _individualStockDrafts.Remove(line);
+                        if (ReferenceEquals(_editingIndividualStockLine, line))
+                        {
+                            _editingIndividualStockLine = null;
+                            _individualStockEntry = null;
+                            RenderIndividualStockSelectedCard();
+                        }
+                        RenderIndividualStockLines();
+                        UpdateIndividualStockTotals();
+                        await Task.CompletedTask;
+                    }, outline: true)
+                }
+            };
+            _individualStockLinesHost.Children.Add(CreateCard(new VerticalStackLayout
+            {
+                Spacing = TailwindScale.Space(1),
+                Children =
+                {
+                    CreateLabel($"{index + 1}. {line.ProductName}", 16, true),
+                    CreateLabel($"{quantity:N0} pcs · Cost {InventoryApi.MoneyText(ParseNumber(line.CostPrice))}"),
+                    CreateLabel($"Expiry: {(line.HasExpiry ? line.Expiry : "Not specified")} · Shelf: {GetShelfName(line.ShelfId)}"),
+                    actions
+                }
+            }));
+        }
+    }
+
+    private void UpdateIndividualStockTotals()
+    {
+        if (_individualStockTotalLabel is null || _individualStockBalanceLabel is null)
+            return;
+        var total = _individualStockDrafts.Sum(line => ParseNumber(line.CostPrice));
+        var paid = ParseNumber(_individualStockAmountPaid?.Text);
+        _individualStockTotalLabel.Text = $"Total: {InventoryApi.MoneyText(total)}";
+        _individualStockBalanceLabel.Text = paid >= total
+            ? "Paid in full"
+            : $"Balance: {InventoryApi.MoneyText(total - paid)}";
+    }
+
+    private async Task SaveIndividualStockAsync()
+    {
+        if (_isSavingIndividualStock || _individualStockDrafts.Count == 0)
+            return;
+
+        var rows = _individualStockDrafts.Select((line, index) =>
+        {
+            var cartons = line.QuantityMode == "Pieces" ? 0 : ParseNumber(line.CartonQty);
+            var packs = line.QuantityMode == "Pieces" ? 0 : ParseNumber(line.PackQty);
+            var pieces = ParseNumber(line.PiecesQty);
+            var packsPerCarton = ParseNumber(line.PacksPerCarton);
+            var piecesPerPack = ParseNumber(line.PiecesPerPack);
+            var totalPieces = cartons * packsPerCarton * piecesPerPack + packs * piecesPerPack + pieces;
+            var cost = ParseNumber(line.CostPrice);
+            var costPerPiece = totalPieces > 0 ? cost / totalPieces : 0;
+            var savedPricing = _stockPricing.TryGetValue(line.ProductName, out var previous) ? previous : null;
+            double? Price(string value, double? previousPrice, double factor, double markup) =>
+                ParseNullableNumber(value) ?? previousPrice
+                    ?? (costPerPiece > 0 ? costPerPiece * factor * markup : null);
+            return new
+            {
+                sn = index + 1,
+                productName = line.ProductName,
+                carton = cartons > 0 || (packsPerCarton > 0 && piecesPerPack > 0),
+                cartonQty = cartons,
+                packsPerCarton,
+                pack = packs > 0 || piecesPerPack > 0,
+                packQty = packs,
+                pcsCount = piecesPerPack,
+                pcsQty = pieces,
+                totalPcs = totalPieces,
+                costPrice = cost,
+                retailPcsSalesPrice = Price(line.RetailPiecesPrice, savedPricing?.PcsSalesPrice, 1, 1.3),
+                wholesalePcsSalesPrice = Price(line.WholesalePiecesPrice, savedPricing?.WholesalePcsSalesPrice, 1, 1.1),
+                retailPackSalesPrice = Price(line.RetailPackPrice, savedPricing?.PackSalesPrice, Math.Max(1, piecesPerPack), 1.3),
+                wholesalePackSalesPrice = Price(line.WholesalePackPrice, savedPricing?.WholesalePackSalesPrice, Math.Max(1, piecesPerPack), 1.1),
+                retailCartonSalesPrice = Price(line.RetailCartonPrice, savedPricing?.CartonSalesPrice, Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack), 1.3),
+                wholesaleCartonSalesPrice = Price(line.WholesaleCartonPrice, savedPricing?.WholesaleCartonSalesPrice, Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack), 1.1),
+                wholesale = line.Wholesale,
+                expiry = line.HasExpiry ? line.Expiry : string.Empty
+            };
+        }).ToArray();
+
+        if (rows.Any(row => !_stockProductNames.Contains(row.productName, StringComparer.OrdinalIgnoreCase)))
+        {
+            AddMessage("Every purchase item must be selected from the database catalog.", true);
+            return;
+        }
+
+        _isSavingIndividualStock = true;
+        var purchaseSaved = false;
+        if (_individualStockSaveButton is not null)
+            _individualStockSaveButton.IsEnabled = false;
+        try
+        {
+            await InventoryApi.SendAsync(
+                PageLayout.ApiBaseUrl,
+                HttpMethod.Post,
+                "api/inventory/stock",
+                new
+                {
+                    date = new { date = _selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+                    companyName = _individualStockCompany?.Text?.Trim() ?? string.Empty,
+                    repName = _individualStockRepresentative?.Text?.Trim() ?? string.Empty,
+                    amountPaid = ParseNumber(_individualStockAmountPaid?.Text),
+                    rows
+                });
+
+            purchaseSaved = true;
+            var shelfFailure = await AssignIndividualStockShelvesAsync();
+            var destination = $"/stock/{_selectedDate:yyyy-MM-dd}";
+            if (shelfFailure is not null)
+            {
+                await DisplayAlertAsync(
+                    "Purchase saved",
+                    $"The stock purchase was saved, but shelf assignment failed: {shelfFailure}",
+                    "OK");
+            }
+            try
+            {
+                await PageLayout.NavigateToAsync(destination);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or TaskCanceledException)
+            {
+                await DisplayAlertAsync(
+                    "Purchase saved",
+                    $"The purchase was saved, but the history page could not be opened: {exception.Message}",
+                    "OK");
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            AddMessage(purchaseSaved
+                ? $"The purchase was saved, but a follow-up action failed: {exception.Message}"
+                : $"Unable to save stock purchase: {exception.Message}", true);
+        }
+        finally
+        {
+            _isSavingIndividualStock = false;
+            if (_individualStockSaveButton is not null)
+                _individualStockSaveButton.IsEnabled = _individualStockDrafts.Count > 0 && !purchaseSaved;
+        }
+    }
+
+    private async Task<string?> AssignIndividualStockShelvesAsync()
+    {
+        foreach (var line in _individualStockDrafts.Where(line => !string.IsNullOrWhiteSpace(line.ShelfId)))
+        {
+            try
+            {
+                await InventoryApi.SendAsync(
+                    PageLayout.ApiBaseUrl,
+                    HttpMethod.Post,
+                    "api/inventory/products/shelf",
+                    new { productName = line.ProductName, shelfId = line.ShelfId });
+            }
+            catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+            {
+                return $"{line.ProductName}: {exception.Message}";
+            }
+        }
+        return null;
+    }
+
+    private async Task OpenStockBarcodeDialogAsync()
+    {
+        if (_individualStockBarcodes.Count == 0)
+        {
+            await DisplayAlertAsync("Barcode unavailable", "No barcode catalog is available. You can still select a product by typing its name.", "OK");
+            return;
+        }
+        StockBarcodeInput.Text = string.Empty;
+        StockBarcodeStatus.Text = string.Empty;
+        StockBarcodeStatus.IsVisible = false;
+        StockBarcodeDialog.IsOpen = true;
+        StockBarcodeInput.Focus();
+    }
+
+    private void OnStockBarcodeCompleted(object? sender, EventArgs args) => FindIndividualStockBarcode();
+    private void OnStockBarcodeFindClicked(object? sender, EventArgs args) => FindIndividualStockBarcode();
+    private void OnStockBarcodeCancelClicked(object? sender, EventArgs args) => StockBarcodeDialog.IsOpen = false;
+
+    private void FindIndividualStockBarcode()
+    {
+        var barcode = StockBarcodeInput.Text?.Trim() ?? string.Empty;
+        if (barcode.Length == 0)
+        {
+            ShowStockBarcodeError("Scan or enter a product barcode first.");
+            return;
+        }
+        if (!_individualStockBarcodes.TryGetValue(barcode, out var matches) || matches.Count == 0)
+        {
+            ShowStockBarcodeError("No database product matches this barcode.");
+            return;
+        }
+        if (matches.Count > 1)
+        {
+            ShowStockBarcodeError("This barcode matches multiple products. Search by product name instead.");
+            return;
+        }
+        StockBarcodeDialog.IsOpen = false;
+        SelectIndividualStockProduct(matches[0]);
+    }
+
+    private void ShowStockBarcodeError(string message)
+    {
+        StockBarcodeStatus.Text = message;
+        StockBarcodeStatus.IsVisible = true;
+    }
+
+    private InventoryProductAvailability? FindIndividualStockAvailability(string productName) =>
+        _individualStockAvailability.FirstOrDefault(item =>
+            string.Equals(item.ProductName, productName, StringComparison.OrdinalIgnoreCase));
+
+    private string GetShelfName(string shelfId) =>
+        _individualStockShelves.FirstOrDefault(shelf => shelf.Id == shelfId)?.Name ?? "Not assigned";
+
+    private static double GetIndividualStockTotalPieces(IndividualStockDraft line)
+    {
+        var cartons = ParseNumber(line.CartonQty);
+        var packs = ParseNumber(line.PackQty);
+        var pieces = ParseNumber(line.PiecesQty);
+        if (line.QuantityMode == "Pieces")
+            return pieces;
+        return cartons * ParseNumber(line.PacksPerCarton) * ParseNumber(line.PiecesPerPack)
+            + packs * ParseNumber(line.PiecesPerPack)
+            + pieces;
+    }
+
+    private void UpdateIndividualStockPreview(IndividualStockDraft draft)
+    {
+        if (_individualStockIncomingLabel is not null)
+            _individualStockIncomingLabel.Text =
+                $"Incoming quantity: {GetIndividualStockTotalPieces(draft):N0} pcs";
+    }
+
+    private static AppButton CreateIndividualStockButton(string text, Func<Task> onClick, bool outline = false)
+    {
+        var button = new AppButton
+        {
+            Text = text,
+            Variant = outline ? AppButtonVariant.Outline : AppButtonVariant.Primary,
+            Size = AppButtonSize.Small,
+            CornerRadius = 4,
+            ButtonPadding = new Thickness(12, 6),
+            HorizontalOptions = LayoutOptions.Start,
+            Command = new Command(async () => await onClick())
+        };
+        return button;
+    }
+
+    private static string NumberText(double? value) =>
+        value.HasValue ? value.Value.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+
+    private static string FormatFactor(string value) =>
+        ParseNumber(value).ToString("N0", CultureInfo.InvariantCulture);
+
+    private sealed class IndividualStockDraft
+    {
+        public string ProductName { get; set; } = string.Empty;
+        public string QuantityMode { get; set; } = "Pieces";
+        public string CartonQty { get; set; } = string.Empty;
+        public string PackQty { get; set; } = string.Empty;
+        public string PiecesQty { get; set; } = string.Empty;
+        public string PacksPerCarton { get; set; } = string.Empty;
+        public string PiecesPerPack { get; set; } = string.Empty;
+        public string CostPrice { get; set; } = string.Empty;
+        public string RetailPiecesPrice { get; set; } = string.Empty;
+        public string RetailPackPrice { get; set; } = string.Empty;
+        public string RetailCartonPrice { get; set; } = string.Empty;
+        public string WholesalePiecesPrice { get; set; } = string.Empty;
+        public string WholesalePackPrice { get; set; } = string.Empty;
+        public string WholesaleCartonPrice { get; set; } = string.Empty;
+        public bool Wholesale { get; set; }
+        public bool HasExpiry { get; set; }
+        public string Expiry { get; set; } = string.Empty;
+        public string ShelfId { get; set; } = string.Empty;
+
+        public IndividualStockDraft Copy() => (IndividualStockDraft)MemberwiseClone();
+    }
+
+    private sealed class StockBarcodeProduct
+    {
+        public string? Name { get; set; }
+        public string? Barcode { get; set; }
+    }
+}

@@ -72,8 +72,8 @@ public partial class CountPage : RoutedView, IQueryAttributable
     private async Task RenderPageAsync()
     {
         Workspace.Children.Clear();
-        AddHeading(IsHistory ? "Stock count history" : "Stock count", "Review expected stock and record physical counts.");
-        AddNavigation();
+        if (IsHistory)
+            AddHeading("Stock count history", "Review saved product counts.");
         try
         {
             _user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
@@ -82,13 +82,16 @@ public partial class CountPage : RoutedView, IQueryAttributable
                     && !string.Equals(_user.Role, "staff", StringComparison.OrdinalIgnoreCase)))
             {
                 Workspace.Children.Clear();
-                AddHeading("Stock count", "Stock counts are available to signed-in staff and administrators.");
+                AddLabel("Stock counts are available to signed-in staff and administrators.");
                 Workspace.Children.Add(CreateButton("Open my account", async () => await PageLayout.NavigateToAsync("/account")));
                 return;
             }
 
             if (IsHistory)
+            {
+                AddNavigation();
                 await RenderHistoryAsync();
+            }
             else
                 await RenderCountFormAsync();
         }
@@ -110,7 +113,13 @@ public partial class CountPage : RoutedView, IQueryAttributable
             return;
         }
 
-        Workspace.Children.Add(new Label { Text = "Count date", FontAttributes = FontAttributes.Bold });
+        AddCountModeTabs();
+        if (_activeCountMode == "individual")
+        {
+            await RenderIndividualCountFormAsync();
+            return;
+        }
+
         var datePicker = new DatePicker { Date = _date, MaximumDate = DateTime.Today.AddYears(2) };
         datePicker.DateSelected += async (_, args) =>
         {
@@ -383,7 +392,6 @@ public partial class CountPage : RoutedView, IQueryAttributable
                     await SaveCountAsync(saveProducts, response,
                         selectedShelf == allShelves || selectedShelf == addToShelf ? null : selectedShelf);
                 }));
-        Workspace.Children.Add(CreateButton("Count history", async () => await PageLayout.NavigateToAsync("/count/all"), outline: true));
     }
 
     private static Grid CreateCountTableHeader()
@@ -560,30 +568,37 @@ public partial class CountPage : RoutedView, IQueryAttributable
 
     private void AddSessionSummary(StockCountSession session)
     {
-        AddSessionSummary(session.Id, session.Date, session.ShelfName, session.Normalized, session.Lines.Count);
+        AddSessionSummary(session.Id, session.Date, session.ShelfName, session.Note, session.Normalized, session.Lines.Count);
     }
 
     private void AddSessionSummary(StockCountHistorySummary summary)
     {
-        AddSessionSummary(summary.Id, summary.Date, summary.ShelfName, summary.Normalized, summary.Count?.Lines ?? 0);
+        AddSessionSummary(summary.Id, summary.Date, summary.ShelfName, summary.Note, summary.Normalized, summary.Count?.Lines ?? 0);
     }
 
     private void AddSessionSummary(string id, DateTime date, string? shelfName, bool normalized, int productCount)
+        => AddSessionSummary(id, date, shelfName, null, normalized, productCount);
+
+    private void AddSessionSummary(string id, DateTime date, string? shelfName, string? note, bool normalized, int productCount)
     {
+        var content = new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(1.25),
+            Children =
+            {
+                new Label { Text = date.ToLocalTime().ToString("MMM d, yyyy"), FontAttributes = FontAttributes.Bold },
+                new Label { Text = $"Shelf: {shelfName ?? "All shelves"} · {productCount} product(s)" },
+                new Label { Text = normalized ? "Baseline normalized" : "Pending review" }
+            }
+        };
+        if (!string.IsNullOrWhiteSpace(note))
+            content.Children.Insert(0, new Label { Text = note, FontAttributes = FontAttributes.Bold });
+
         var card = new Border
         {
             Padding = TailwindScale.Space(3),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Content = new VerticalStackLayout
-            {
-                Spacing = TailwindScale.Space(1.25),
-                Children =
-                {
-                    new Label { Text = date.ToLocalTime().ToString("MMM d, yyyy"), FontAttributes = FontAttributes.Bold },
-                    new Label { Text = $"Shelf: {shelfName ?? "All shelves"} · {productCount} product(s)" },
-                    new Label { Text = normalized ? "Baseline normalized" : "Pending review" }
-                }
-            }
+            Content = content
         };
         Workspace.Children.Add(card);
         Workspace.Children.Add(CreateButton("View count", async () =>
@@ -636,7 +651,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
     private async Task RenderSessionAsync(StockCountSession session)
     {
         Workspace.Children.Add(CreateButton("Back to history", async () => await PageLayout.NavigateToAsync("/count/all"), outline: true));
-        AddLabel($"{session.Date.ToLocalTime():MMM d, yyyy} · {session.ShelfName ?? "All shelves"}", 20, true);
+        AddLabel(string.IsNullOrWhiteSpace(session.Note) ? $"{session.Date.ToLocalTime():MMM d, yyyy} · {session.ShelfName ?? "All shelves"}" : $"{session.Note} · {session.Date.ToLocalTime():MMM d, yyyy}", 20, true);
         if (session.Lines.Count == 0)
             AddLabel("This stock count contains no product lines.");
         foreach (var line in session.Lines)
@@ -686,11 +701,15 @@ public partial class CountPage : RoutedView, IQueryAttributable
 
     private void AddNavigation()
     {
-        var links = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
-        links.Children.Add(CreateButton("New count", async () => await PageLayout.NavigateToAsync("/count")));
-        links.Children.Add(CreateButton("Count history", async () => await PageLayout.NavigateToAsync("/count/all")));
-        links.Children.Add(CreateButton("Expenses", async () => await PageLayout.NavigateToAsync("/expenses")));
-        Workspace.Children.Add(new ScrollView { Orientation = ScrollOrientation.Horizontal, Content = links, HeightRequest = TailwindScale.Space(12) });
+        var links = new HorizontalStackLayout { Spacing = TailwindScale.Space(3) };
+        links.Children.Add(CreateCountLinkButton("New count", "/count"));
+        links.Children.Add(CreateCountLinkButton("Count history", "/count/all"));
+        Workspace.Children.Add(new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            Content = links,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never
+        });
     }
 
     private void AddHeading(string title, string subtitle)

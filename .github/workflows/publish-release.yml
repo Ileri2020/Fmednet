@@ -1,0 +1,162 @@
+name: Publish Android and Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+
+      - name: Install Android SDK Platform 36 and Build Tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install .NET MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Publish Android APK
+        run: >-
+          dotnet publish EEE.csproj
+          -f net10.0-android
+          -c Release
+          --artifacts-path "$RUNNER_TEMP/healthclique-artifacts"
+          -p:PublishReadyToRun=false
+          -p:PublishTrimmed=false
+          -p:RunAOTCompilation=false
+          -p:AndroidPackageFormats=apk
+          -p:RuntimeIdentifier=android-arm64
+
+      - name: Prepare Android APK
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          SIGNED_APK=$(find "$RUNNER_TEMP/healthclique-artifacts" -type f -name "*-Signed.apk" -print -quit)
+          if [ -z "$SIGNED_APK" ]; then
+            echo "Error: Signed APK not found in publish output"
+            exit 1
+          fi
+          cp "$SIGNED_APK" "$RUNNER_TEMP/release-assets/HealthClique-android-arm64.apk"
+
+      - name: Upload Android release asset
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-android
+          path: ${{ runner.temp }}/release-assets/HealthClique-android-arm64.apk
+          if-no-files-found: error
+
+  build-windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install .NET MAUI workload
+        run: dotnet workload install maui
+
+      - name: Publish Windows MSIX installer
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $arguments = @(
+            "publish", "EEE.csproj",
+            "-f", "net10.0-windows10.0.19041.0",
+            "-c", "Release",
+            "--artifacts-path", (Join-Path $env:RUNNER_TEMP "healthclique-artifacts"),
+            "-p:PublishReadyToRun=false",
+            "-p:WindowsInstallerBuild=true",
+            "-p:WindowsPackageType=MSIX",
+            "-p:GenerateAppxPackageOnBuild=true",
+            "-p:AppxBundle=Never",
+            "-p:AppxPackageDir=Platforms/installer/"
+          )
+
+          if (($env:WINDOWS_CERTIFICATE_BASE64 -and -not $env:WINDOWS_CERTIFICATE_PASSWORD) -or (-not $env:WINDOWS_CERTIFICATE_BASE64 -and $env:WINDOWS_CERTIFICATE_PASSWORD)) {
+            throw "Configure both WINDOWS_CERTIFICATE_BASE64 and WINDOWS_CERTIFICATE_PASSWORD, or leave both unset."
+          }
+
+          if ($env:WINDOWS_CERTIFICATE_BASE64) {
+            $certificatePath = Join-Path $env:RUNNER_TEMP "healthclique-signing.pfx"
+            [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+            $arguments += "-p:AppxPackageSigningEnabled=true"
+            $arguments += "-p:PackageCertificateKeyFile=$certificatePath"
+            $arguments += "-p:PackageCertificatePassword=$env:WINDOWS_CERTIFICATE_PASSWORD"
+          } else {
+            $arguments += "-p:AppxPackageSigningEnabled=false"
+            "Configure WINDOWS_CERTIFICATE_BASE64 and WINDOWS_CERTIFICATE_PASSWORD repository secrets for a signed MSIX. Without them, the installer is unsigned and must be signed before installation." >> $env:GITHUB_STEP_SUMMARY
+          }
+
+          & dotnet @arguments
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          $installer = Get-ChildItem -Path "Platforms/installer" -Filter "*.msix" -Recurse |
+            Select-Object -First 1
+          if (-not $installer) {
+            throw "The Windows MSIX installer was not found in Platforms/installer."
+          }
+
+          $releaseAssets = Join-Path $env:RUNNER_TEMP "release-assets"
+          New-Item -ItemType Directory -Path $releaseAssets -Force | Out-Null
+          Copy-Item $installer.FullName (Join-Path $releaseAssets "FutureMed-Pharmacy-Windows-x64.msix")
+
+      - name: Upload Windows release asset
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-windows
+          path: ${{ runner.temp }}/release-assets/FutureMed-Pharmacy-Windows-x64.msix
+          if-no-files-found: error
+
+  publish-release:
+    runs-on: ubuntu-24.04
+    needs:
+      - build-android
+      - build-windows-installer
+    steps:
+      - name: Download Android release asset
+        uses: actions/download-artifact@v5
+        with:
+          name: release-android
+          path: release-assets
+
+      - name: Download Windows release asset
+        uses: actions/download-artifact@v5
+        with:
+          name: release-windows
+          path: release-assets
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: FutureMed Pharmacy ${{ github.ref_name }}
+          generate_release_notes: true
+          make_latest: true
+          files: release-assets/*

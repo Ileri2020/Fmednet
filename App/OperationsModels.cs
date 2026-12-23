@@ -37,6 +37,7 @@ public sealed class StockCountProductsResponse
 
 public sealed class StockCountProduct
 {
+    public string ProductId { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
     public string ProductKey { get; set; } = string.Empty;
     public double AvailablePieces { get; set; }
@@ -59,6 +60,7 @@ public sealed class StockCountSession
 {
     public string Id { get; set; } = string.Empty;
     public DateTime Date { get; set; }
+    public string? Note { get; set; }
     public string? ShelfName { get; set; }
     public bool Normalized { get; set; }
     public DateTime? NormalizedAt { get; set; }
@@ -72,11 +74,14 @@ public sealed class StockCountLine
     public string Id { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
     public string? ShelfName { get; set; }
+    public int? CountOrder { get; set; }
     public double ExpectedPcs { get; set; }
     public double? CountedPcs { get; set; }
     public double? DifferencePcs { get; set; }
     public double? NormalizedPcs { get; set; }
     public DateTime? Expiry { get; set; }
+    public int? PacksPerCarton { get; set; }
+    public int? PiecesPerPack { get; set; }
 }
 
 public sealed class StockCountSaveLine
@@ -97,6 +102,7 @@ public sealed class StockCountHistorySummary
 {
     public string Id { get; set; } = string.Empty;
     public DateTime Date { get; set; }
+    public string? Note { get; set; }
     public string? ShelfName { get; set; }
     public bool Normalized { get; set; }
     public DateTime? CreatedAt { get; set; }
