@@ -22,8 +22,8 @@ public partial class ProductReviews : ContentView
 
     public ProductReviews()
     {
-        InitializeComponent();
         Reviews = [];
+        InitializeComponent();
         SetRatingCommand = new Command<string>(SetRating);
         SubmitCommand = new Command(async () => await SubmitAsync(), () => !IsSubmitting);
         RefreshCommand = new Command(async () => await LoadAsync());

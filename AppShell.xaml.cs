@@ -98,9 +98,8 @@ public partial class AppShell : ContentPage
         try
         {
             var navigated = false;
-            await MainThread.InvokeOnMainThreadAsync(async () =>
+            await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                await Task.Yield();
                 if (!_history.TryPeek(out var previous) || !ShowRoute(previous))
                     return;
 
@@ -129,10 +128,8 @@ public partial class AppShell : ContentPage
         await _navigationGate.WaitAsync();
         try
         {
-            await MainThread.InvokeOnMainThreadAsync(async () =>
+            await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                await Task.Yield();
-
                 var target = NormalizeRoute(route);
                 var previousRoute = CurrentRoute;
                 var changed = ShowRoute(target);

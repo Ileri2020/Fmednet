@@ -92,12 +92,16 @@ public partial class GlobalSearch : ContentView
         control.SearchFrame.Shadow = visible ? new Shadow { Brush = Colors.Black, Opacity = 0.08f, Radius = 8, Offset = new Point(0, 2) } : NoShadow;
     }
 
-    private static void OnApiBaseUrlChanged(BindableObject bindable, object oldValue, object newValue) =>
-        _ = LoadFiltersIfVisibleAsync((GlobalSearch)bindable);
+    private static void OnApiBaseUrlChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var control = (GlobalSearch)bindable;
+        if (control.IsLoaded)
+            _ = LoadFiltersIfVisibleAsync(control);
+    }
 
     private static async Task LoadFiltersIfVisibleAsync(GlobalSearch control)
     {
-        if (control.ShowFilters)
+        if (control.IsLoaded && control.ShowFilters)
             await control.LoadFiltersAsync();
     }
 

@@ -292,7 +292,7 @@ public partial class RootLayout : ContentView
         if (pageContent is null)
             return;
 
-        foreach (var child in RouteContent.Children.ToArray())
+        foreach (var child in RouteContent.Children.OfType<View>().ToArray())
         {
             if (!ReferenceEquals(child, pageContent))
                 RouteContent.Children.Remove(child);

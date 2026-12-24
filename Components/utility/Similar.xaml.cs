@@ -17,8 +17,8 @@ public partial class Similar : ContentView
 
     public Similar()
     {
-        InitializeComponent();
         Items = [];
+        InitializeComponent();
         AddToCartCommand = new Command<SimilarProductView>(item =>
         {
             if (item is not null)
