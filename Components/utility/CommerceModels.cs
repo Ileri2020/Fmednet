@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Text.Json.Serialization;
 
 namespace EEE.Components.Utility;
@@ -152,10 +153,15 @@ public static class CommerceSessionState
 {
     private static readonly SemaphoreSlim SessionCheckGate = new(1, 1);
     private static CommerceChatUser? _currentUser;
+    private static ExceptionDispatchInfo? _sessionCheckFailure;
     private static bool _hasCheckedSession;
 
     public static bool HasCheckedSession => _hasCheckedSession;
-    public static void MarkSessionChecked() => _hasCheckedSession = true;
+    public static void MarkSessionChecked()
+    {
+        _sessionCheckFailure = null;
+        _hasCheckedSession = true;
+    }
 
     public static async Task<CommerceChatUser?> GetOrLoadCurrentUserAsync(
         string baseUrl,
@@ -163,15 +169,29 @@ public static class CommerceSessionState
     {
         if (_hasCheckedSession)
             return _currentUser;
+        ThrowCachedSessionFailure();
 
         await SessionCheckGate.WaitAsync(cancellationToken);
         try
         {
             if (_hasCheckedSession)
                 return _currentUser;
+            ThrowCachedSessionFailure();
 
-            CurrentUser = await UtilityApi.GetSignedInUserAsync(baseUrl, cancellationToken);
-            return _currentUser;
+            try
+            {
+                CurrentUser = await UtilityApi.GetSignedInUserAsync(baseUrl, cancellationToken);
+                return _currentUser;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                _sessionCheckFailure = ExceptionDispatchInfo.Capture(exception);
+                throw;
+            }
         }
         finally
         {
@@ -179,11 +199,30 @@ public static class CommerceSessionState
         }
     }
 
+    internal static void ResetFailedSessionCheck()
+    {
+        if (_sessionCheckFailure is null)
+            return;
+
+        _sessionCheckFailure = null;
+        _hasCheckedSession = false;
+    }
+
+    private static void ThrowCachedSessionFailure()
+    {
+        if (_sessionCheckFailure is null)
+            return;
+
+        UtilityApi.MarkCurrentRequestScopeFailed();
+        _sessionCheckFailure.Throw();
+    }
+
     public static CommerceChatUser? CurrentUser
     {
         get => _currentUser;
         set
         {
+            _sessionCheckFailure = null;
             _currentUser = value;
             _hasCheckedSession = true;
             CurrentUserChanged?.Invoke();

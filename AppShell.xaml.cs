@@ -81,7 +81,6 @@ public partial class AppShell : ContentPage
             SharedLayout.PageContent = CreateStartupPlaceholder();
         }
         Content = SharedLayout;
-        SharedLayout.IsPrewarming = true;
         await ResetAsync("sales");
         _started = true;
         _ = PrewarmRoutesAsync();
@@ -160,29 +159,26 @@ public partial class AppShell : ContentPage
     private async Task PrewarmRoutesAsync()
     {
         var failures = new List<string>();
-        try
+        foreach (var name in Routes.Keys)
         {
-            foreach (var name in Routes.Keys)
+            try
             {
-                try
-                {
-                    await MainThread.InvokeOnMainThreadAsync(() => GetRouteView(name));
-                    await Task.Yield();
-                }
-                catch (Exception exception)
-                {
-                    failures.Add($"{name}: {exception.Message}");
-                }
+                var view = await MainThread.InvokeOnMainThreadAsync(() => GetRouteView(name));
+                await MainThread.InvokeOnMainThreadAsync(() => SharedLayout.PrepareRouteViewAsync(view));
+                await Task.Yield();
             }
-        }
-        finally
-        {
-            await MainThread.InvokeOnMainThreadAsync(() => SharedLayout.IsPrewarming = false);
+            catch (Exception exception)
+            {
+                failures.Add(name);
+                System.Diagnostics.Debug.WriteLine($"Route '{name}' prewarm failed: {exception}");
+            }
         }
 
         if (failures.Count > 0)
             await MainThread.InvokeOnMainThreadAsync(() =>
-                SharedLayout.ShowNotification("Some screens could not be preloaded", string.Join("; ", failures)));
+                SharedLayout.ShowNotification(
+                    "Some screens could not be preloaded",
+                    $"These screens will load when opened: {string.Join(", ", failures)}."));
     }
 
     private bool ShowRoute(string target)
@@ -195,8 +191,6 @@ public partial class AppShell : ContentPage
         var measurement = UiPerformance.BeginNavigation(name);
         var sameRoute = string.Equals(CurrentRoute.Split('?')[0], name, StringComparison.OrdinalIgnoreCase);
         var view = sameRoute && SharedLayout.PageContent is RoutedView active ? active : GetRouteView(name);
-        view.InitialLoadCompleted -= OnRouteInitialLoadCompleted;
-        view.InitialLoadCompleted += OnRouteInitialLoadCompleted;
         measurement?.MarkConstructed();
         var layout = FindRouteLayout(view);
         if (layout is null)
@@ -221,17 +215,11 @@ public partial class AppShell : ContentPage
         SharedLayout.ApiBaseUrl = layout.ApiBaseUrl;
         SharedLayout.CurrentPath = layout.CurrentPath;
         SharedLayout.IsFullBleedContent = layout.IsFullBleedContent;
-        SharedLayout.IsPageLoading = !view.IsInitialLoadComplete;
         if (!ReferenceEquals(SharedLayout.PageContent, view))
             SharedLayout.PageContent = view;
+        view.RetryInitialLoadIfFailed();
         measurement?.Observe(view);
         return true;
-    }
-
-    private void OnRouteInitialLoadCompleted(object? sender, EventArgs args)
-    {
-        if (sender is RoutedView view && ReferenceEquals(SharedLayout.PageContent, view))
-            SharedLayout.IsPageLoading = false;
     }
 
     private RoutedView GetRouteView(string name)

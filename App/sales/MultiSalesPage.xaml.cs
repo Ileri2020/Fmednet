@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text;
@@ -70,11 +71,16 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             if (version != _renderVersion) return;
             Workspace.Children.Clear();
             Workspace.IsVisible = true;
-            if (user is null
-                || (!string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(user.Role, "staff", StringComparison.OrdinalIgnoreCase)))
+            if (user is null)
             {
-                AddHeading("Multisales", "Multisales is available to signed-in staff and administrators.");
+                AddHeading("Sign in required", "You are not signed in. Sign in with a staff or administrator account to use Multisales.");
+                WorkspaceNavigation.IsVisible = false;
+                Workspace.Children.Add(CreateButton("Sign in", async () => await PageLayout.NavigateToAsync("/login")));
+                return;
+            }
+            if (!HasSalesAccess(user.Role))
+            {
+                AddHeading("Access restricted", $"You are signed in as {user.Role}, but Multisales is limited to staff and administrators.");
                 WorkspaceNavigation.IsVisible = false;
                 Workspace.Children.Add(CreateButton("Open my account", async () => await PageLayout.NavigateToAsync("/account")));
                 return;
@@ -109,8 +115,21 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             Workspace.Children.Clear();
             Workspace.IsVisible = true;
             WorkspaceNavigation.IsVisible = true;
-            AddHeading(GetPageTitle(), "The inventory service could not complete this request.");
-            AddMessage(exception.Message, true);
+            var isForbidden = exception is HttpRequestException { StatusCode: HttpStatusCode.Forbidden };
+            var isUnauthorized = exception is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized };
+            AddHeading(
+                isForbidden ? "Access denied" : "Unable to load sales",
+                GetSignInFailureMessage(exception));
+            if (isUnauthorized)
+                Workspace.Children.Add(CreateButton("Sign in", async () => await PageLayout.NavigateToAsync("/login")));
+            else if (isForbidden)
+                Workspace.Children.Add(CreateButton("Open my account", async () => await PageLayout.NavigateToAsync("/account")));
+            else
+                Workspace.Children.Add(CreateButton("Retry", async () =>
+                {
+                    CommerceSessionState.ResetFailedSessionCheck();
+                    await RunInitialLoadAsync(RenderAsync);
+                }));
             AddNavigation();
         }
         finally
@@ -118,6 +137,44 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             if (version == _renderVersion) AccessLoading.IsVisible = AccessLoading.IsRunning = false;
         }
     }
+
+    private static bool HasSalesAccess(string role) =>
+        string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(role, "staff", StringComparison.OrdinalIgnoreCase);
+
+    private static string GetSignInFailureMessage(Exception exception) =>
+        exception switch
+        {
+            HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } =>
+                "You are not signed in or your session expired. Sign in with a staff or administrator account.",
+            HttpRequestException { StatusCode: HttpStatusCode.Forbidden } =>
+                "You are signed in, but this account is not authorized to use Multisales. Contact an administrator.",
+            JsonException =>
+                "We couldn't verify your sign-in because the session service returned invalid data. Check your connection and try again.",
+            TaskCanceledException =>
+                "We couldn't verify your sign-in because the service timed out. Check your connection and try again.",
+            HttpRequestException =>
+                "We couldn't verify your sign-in because the service is unreachable. Check your connection and try again.",
+            _ =>
+                "We couldn't verify your sign-in status. Please try again.",
+        };
+
+    private static string GetSalesOperationFailureMessage(Exception exception, string operation) =>
+        exception switch
+        {
+            HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } =>
+                $"Your session expired. Sign in again to {operation}.",
+            HttpRequestException { StatusCode: HttpStatusCode.Forbidden } =>
+                $"You are signed in, but your account isn't authorized to {operation}. Contact an administrator.",
+            JsonException =>
+                $"The server returned invalid data while trying to {operation}. Please retry.",
+            TaskCanceledException =>
+                $"The request to {operation} timed out. Check your connection and retry.",
+            HttpRequestException =>
+                $"Unable to connect to the service to {operation}. Check your network and retry.",
+            _ =>
+                $"Unable to {operation}. Please try again.",
+        };
 
     private string GetPageTitle() =>
         _path.Equals("unstocked", StringComparison.OrdinalIgnoreCase) ? "Unstocked sales"
@@ -356,7 +413,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 }
                 catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
                 {
-                    syncStatus = $"Pending offline sales could not sync: {exception.Message}";
+                    syncStatus = GetSalesOperationFailureMessage(exception, "sync pending sales");
                 }
             }
 
@@ -424,7 +481,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         {
             foreach (var editor in _lineEditors)
                 editor.ProductAutocomplete.SetSuggestions([]);
-            AddMessage($"The product catalog could not be loaded: {exception.Message}", true);
+            AddMessage(GetSalesOperationFailureMessage(exception, "load the product catalog"), true);
         }
     }
 
@@ -437,7 +494,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-            AddMessage($"Customer suggestions could not be loaded: {exception.Message}", true);
+            AddMessage(GetSalesOperationFailureMessage(exception, "load customer suggestions"), true);
         }
     }
 
@@ -842,7 +899,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-            AddMessage(exception.Message, true);
+            AddMessage(GetSalesOperationFailureMessage(exception, "save the sale"), true);
         }
     }
 

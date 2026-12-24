@@ -1,3 +1,5 @@
+using EEE.Components.Utility;
+
 namespace EEE.ClientApp;
 
 // A route body hosted by the persistent app page. Dialogs belong to that page.
@@ -5,6 +7,8 @@ public class RoutedView : ContentView
 {
     private bool _managesInitialLoad;
     private bool _isInitialLoadComplete;
+    private bool _initialLoadFailed;
+    private Func<Task>? _initialLoad;
 
     public RoutedView()
     {
@@ -20,30 +24,46 @@ public class RoutedView : ContentView
     }
 
     public string? Title { get; set; }
-    public bool IsInitialLoadComplete => _isInitialLoadComplete;
-    public event EventHandler? InitialLoadCompleted;
 
     protected void ManageInitialLoad() => _managesInitialLoad = true;
 
+    protected void SetInitialLoadRetry(Func<Task> retry) => _initialLoad = retry;
+
+    protected void MarkInitialLoadFailed() => _initialLoadFailed = true;
+
     protected async Task RunInitialLoadAsync(Func<Task> load)
     {
+        _initialLoad = load;
+        using var requestScope = UtilityApi.BeginRequestScope();
         try
         {
             await load();
         }
         finally
         {
-            CompleteInitialLoad();
+            _initialLoadFailed = requestScope.HasFailures;
+            if (!_initialLoadFailed)
+                CompleteInitialLoad();
         }
+    }
+
+    internal void RetryInitialLoadIfFailed()
+    {
+        if (!_initialLoadFailed || _initialLoad is null)
+            return;
+
+        CommerceSessionState.ResetFailedSessionCheck();
+        _initialLoadFailed = false;
+        _isInitialLoadComplete = false;
+        _ = RunInitialLoadAsync(_initialLoad);
     }
 
     protected void CompleteInitialLoad()
     {
-        if (_isInitialLoadComplete)
+        if (_isInitialLoadComplete || UtilityApi.CurrentRequestHasFailed)
             return;
 
         _isInitialLoadComplete = true;
-        InitialLoadCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     private static Page Host => AppShell.Current

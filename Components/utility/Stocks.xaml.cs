@@ -118,6 +118,8 @@ public partial class Stocks : ContentView
     public event EventHandler? AddProductRequested;
     public event Action<object?, Exception>? RequestFailed;
 
+    public Task RefreshAsync() => LoadAsync(force: true);
+
     private async void OnLoaded(object? sender, EventArgs args)
     {
         AppSettings.Changed += OnAppSettingsChanged;
@@ -174,6 +176,7 @@ public partial class Stocks : ContentView
 
     private async Task LoadAsync(bool force = false)
     {
+        using var requestScope = UtilityApi.BeginRequestScope();
         if (string.IsNullOrWhiteSpace(ApiBaseUrl))
             return;
         var requestUri = UtilityApi.CreateUri(ApiBaseUrl, BuildProductPath());

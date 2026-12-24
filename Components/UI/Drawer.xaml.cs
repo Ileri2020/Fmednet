@@ -84,7 +84,7 @@ public partial class Drawer : ContentView
 
         if (Position == DrawerPosition.Bottom)
         {
-            DrawerPanel.WidthRequest = Width > 0 ? Width : -1;
+            DrawerPanel.WidthRequest = -1;
             DrawerPanel.HeightRequest = DrawerHeight;
             DrawerPanel.HorizontalOptions = LayoutOptions.Fill;
             DrawerPanel.VerticalOptions = LayoutOptions.End;

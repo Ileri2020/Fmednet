@@ -26,6 +26,8 @@ internal static class UtilityApi
         Timeout = TimeSpan.FromSeconds(8)
     };
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    internal static event Action<string, string>? UserNotificationRequested;
+    private static readonly AsyncLocal<ApiRequestScope?> CurrentRequestScope = new();
 #if WINDOWS
     private static string DesktopUserKey => $"{AppEnvironment.AppSlug}.desktop.signed-in-user.v1";
     private static string DesktopCredentialKey => $"{AppEnvironment.AppSlug}.desktop.login-verifier.v1";
@@ -75,6 +77,41 @@ internal static class UtilityApi
         T? body,
         CancellationToken cancellationToken = default,
         bool useLocalData = true)
+    {
+        HttpResponseMessage response;
+        try
+        {
+            response = await SendCoreAsync(method, uri, body, cancellationToken, useLocalData);
+        }
+        catch (ApiResponseException exception)
+        {
+            var message = TranslateFailure(exception.StatusCode, exception.ResponseBody);
+            NotifyFailure(exception.StatusCode, message);
+            throw new HttpRequestException(message, exception, exception.StatusCode);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            var message = TranslateFailure(
+                (exception as HttpRequestException)?.StatusCode,
+                exception.Message,
+                exception);
+            NotifyFailure((exception as HttpRequestException)?.StatusCode, message);
+            throw new HttpRequestException(message, exception, (exception as HttpRequestException)?.StatusCode);
+        }
+
+        return await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
+    }
+
+    private static async Task<HttpResponseMessage> SendCoreAsync<T>(
+        HttpMethod method,
+        Uri uri,
+        T? body,
+        CancellationToken cancellationToken,
+        bool useLocalData)
     {
         using var request = new HttpRequestMessage(method, uri);
         if (body is not null)
@@ -204,11 +241,10 @@ internal static class UtilityApi
             return response;
 #endif
 
-        var detail = await response.Content.ReadAsStringAsync(cancellationToken);
-        var message = string.IsNullOrWhiteSpace(detail) ? response.ReasonPhrase : detail;
         var statusCode = response.StatusCode;
+        var detail = await response.Content.ReadAsStringAsync(cancellationToken);
         response.Dispose();
-        throw new HttpRequestException($"API request failed ({(int)statusCode}): {message}", null, statusCode);
+        throw new ApiResponseException(statusCode, detail);
     }
 
     public static Task<T> ReadJsonAsync<T>(HttpContent content, CancellationToken cancellationToken = default) =>
@@ -217,18 +253,43 @@ internal static class UtilityApi
     public static async Task<T> ReadJsonAsync<T>(
         HttpContent content,
         JsonSerializerOptions options,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool notifyFailures = true)
     {
         var payload = await content.ReadAsStringAsync(cancellationToken);
         if (string.IsNullOrWhiteSpace(payload))
-            throw new JsonException($"The API returned an empty response for {typeof(T).Name}.");
+        {
+            const string message = "The server returned an empty response. Please try again.";
+            NotifyOrMarkFailure(null, message, notifyFailures);
+            throw new JsonException(message);
+        }
 
-        var result = await Task.Run(
-            () => JsonSerializer.Deserialize<T>(payload, options),
-            cancellationToken);
-        return result is null
-            ? throw new JsonException($"The API returned invalid data for {typeof(T).Name}.")
-            : result;
+        try
+        {
+            var result = await Task.Run(
+                () => JsonSerializer.Deserialize<T>(payload, options),
+                cancellationToken);
+            if (result is not null)
+                return result;
+        }
+        catch (JsonException exception)
+        {
+            const string message = "The server returned data that couldn't be processed. Please try again.";
+            NotifyOrMarkFailure(null, message, notifyFailures);
+            throw new JsonException(message, exception);
+        }
+
+        const string invalidMessage = "The server returned data that couldn't be processed. Please try again.";
+        NotifyOrMarkFailure(null, invalidMessage, notifyFailures);
+        throw new JsonException(invalidMessage);
+    }
+
+    private static void NotifyOrMarkFailure(HttpStatusCode? statusCode, string message, bool notify)
+    {
+        if (notify)
+            NotifyFailure(statusCode, message);
+        else
+            MarkCurrentRequestScopeFailed();
     }
 
     public static async Task<HttpResponseMessage> SendFileAsync(
@@ -248,18 +309,364 @@ internal static class UtilityApi
             fileContent.Headers.ContentType = mediaType;
         content.Add(fileContent, "file", file.FileName);
         using var request = new HttpRequestMessage(method, uri) { Content = content };
-        var response = await HttpClient.SendAsync(request, cancellationToken);
-        if (response.IsSuccessStatusCode)
-            return response;
+        HttpResponseMessage response;
+        try
+        {
+            response = await HttpClient.SendAsync(request, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            var message = TranslateFailure(null, exception.Message, exception);
+            NotifyFailure(null, message);
+            throw new HttpRequestException(message, exception);
+        }
 
-        var detail = await response.Content.ReadAsStringAsync(cancellationToken);
-        var message = string.IsNullOrWhiteSpace(detail) ? response.ReasonPhrase : detail;
+        if (response.IsSuccessStatusCode)
+            return await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
+
         var statusCode = response.StatusCode;
+        var detail = await response.Content.ReadAsStringAsync(cancellationToken);
         response.Dispose();
-        throw new HttpRequestException($"API request failed ({(int)statusCode}): {message}", null, statusCode);
+        var translated = TranslateFailure(statusCode, detail);
+        NotifyFailure(statusCode, translated);
+        throw new HttpRequestException(translated, null, statusCode);
     }
 
-    public static async Task<CommerceChatUser> SignInAsync(string baseUrl, string identifier, string password, CancellationToken cancellationToken = default)
+    private static async Task<HttpResponseMessage> ProcessSuccessfulResponseAsync(
+        HttpMethod method,
+        Uri uri,
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        string? responseBody = null;
+        if (ShouldInspectSuccessfulBody(method, uri, response))
+        {
+            responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (TryGetBackendError(responseBody, out var backendError))
+            {
+                response.Dispose();
+                var message = TranslateFailure(HttpStatusCode.InternalServerError, backendError);
+                NotifyFailure(HttpStatusCode.InternalServerError, message);
+                throw new HttpRequestException(message, null, HttpStatusCode.InternalServerError);
+            }
+        }
+
+        if (ShouldNotifyOperationSuccess(method, uri))
+        {
+            var isPendingOfflineSync = response.Headers.TryGetValues("X-App-Data-Source", out var dataSources)
+                && dataSources.Contains("local-pending-sync", StringComparer.OrdinalIgnoreCase);
+            var description = isPendingOfflineSync
+                ? "Saved on this device and will sync when you're online."
+                : TryGetBackendMessage(responseBody) ?? GetGenericSuccessDescription(method, uri);
+            NotifyUser(GetOperationTitle(method, uri), description);
+        }
+
+        return response;
+    }
+
+    private static bool ShouldInspectSuccessfulBody(
+        HttpMethod method,
+        Uri uri,
+        HttpResponseMessage response)
+    {
+        var isLegacyStockRoute = uri.AbsolutePath.EndsWith("/api/stock", StringComparison.OrdinalIgnoreCase);
+        var isJson = response.Content.Headers.ContentType?.MediaType is string mediaType
+            && (mediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase)
+                || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
+        return isJson
+            && (method != HttpMethod.Get || isLegacyStockRoute)
+            && (response.Content.Headers.ContentLength is not long length || length <= 128 * 1024);
+    }
+
+    private static bool TryGetBackendError(string payload, out string? message)
+    {
+        message = null;
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                return false;
+
+            if (TryGetStringProperty(document.RootElement, "error", out message)
+                && !string.IsNullOrWhiteSpace(message))
+                return true;
+
+            if (document.RootElement.TryGetProperty("success", out var success)
+                && success.ValueKind == JsonValueKind.False)
+            {
+                TryGetStringProperty(document.RootElement, "message", out message);
+                return true;
+            }
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+
+        return false;
+    }
+
+    private static string? TryGetBackendMessage(string? payload)
+    {
+        if (string.IsNullOrWhiteSpace(payload))
+            return null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            return TryGetStringProperty(document.RootElement, "message", out var message)
+                && !string.IsNullOrWhiteSpace(message)
+                    ? message
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool TryGetStringProperty(JsonElement element, string name, out string? value)
+    {
+        value = null;
+        if (element.ValueKind != JsonValueKind.Object)
+            return false;
+
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!property.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            value = property.Value.ValueKind == JsonValueKind.String
+                ? property.Value.GetString()
+                : null;
+            return value is not null;
+        }
+
+        return false;
+    }
+
+    private static bool ShouldNotifyOperationSuccess(HttpMethod method, Uri uri)
+    {
+        if (method == HttpMethod.Get || method == HttpMethod.Head)
+            return false;
+
+        var path = uri.AbsolutePath;
+        return !path.EndsWith("/api/visit", StringComparison.OrdinalIgnoreCase)
+            && !path.EndsWith("/api/inventory/sales/sync", StringComparison.OrdinalIgnoreCase)
+            && !path.EndsWith("/api/inventory/count/sync", StringComparison.OrdinalIgnoreCase)
+            && !(method == HttpMethod.Post
+                && path.EndsWith("/api/desktop-sync", StringComparison.OrdinalIgnoreCase))
+            && !path.EndsWith("/api/products/search-batch", StringComparison.OrdinalIgnoreCase)
+            && !path.EndsWith("/api/products/parse-prescription", StringComparison.OrdinalIgnoreCase)
+            && !path.EndsWith("/api/sheet/search", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetOperationTitle(HttpMethod method, Uri uri)
+    {
+        var path = uri.AbsolutePath;
+        if (path.EndsWith("/api/auth/register", StringComparison.OrdinalIgnoreCase))
+            return "Account created";
+        if (path.Contains("/inventory/sales", StringComparison.OrdinalIgnoreCase))
+            return method == HttpMethod.Delete ? "Sale deleted" : "Sale saved";
+        if (path.Contains("/inventory/stock-count", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("/inventory/count", StringComparison.OrdinalIgnoreCase))
+            return method == HttpMethod.Delete ? "Count deleted" : "Count saved";
+        if (path.Contains("/inventory/stock", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("/api/stock", StringComparison.OrdinalIgnoreCase))
+            return method == HttpMethod.Delete ? "Stock deleted" : "Stock updated";
+        if (path.EndsWith("/api/expenses", StringComparison.OrdinalIgnoreCase))
+            return method == HttpMethod.Delete ? "Expense deleted" : "Expense saved";
+        if (path.EndsWith("/api/vitals", StringComparison.OrdinalIgnoreCase))
+            return "Vitals saved";
+
+        return method == HttpMethod.Delete
+            ? "Deleted successfully"
+            : method == HttpMethod.Put || method == HttpMethod.Patch
+                ? "Updated successfully"
+                : "Saved successfully";
+    }
+
+    private static string GetGenericSuccessDescription(HttpMethod method, Uri uri) =>
+        uri.AbsolutePath.EndsWith("/api/auth/register", StringComparison.OrdinalIgnoreCase)
+            ? "Your account is ready."
+            : method == HttpMethod.Delete
+                ? "The item was removed."
+                : "Your changes were saved.";
+
+    private static string TranslateFailure(HttpStatusCode? statusCode, string? detail, Exception? exception = null)
+    {
+        var serverMessage = ExtractBackendMessage(detail);
+        if (statusCode == HttpStatusCode.Unauthorized)
+        {
+            if (ContainsAny(serverMessage, "credential", "password", "CredentialsSignin"))
+                return "The email or phone number and password were not accepted. Check them and try again.";
+            return "You are not signed in or your session has expired. Please sign in and try again.";
+        }
+        if (statusCode == HttpStatusCode.Forbidden)
+            return "You are not authorized to perform this action.";
+        if (statusCode == HttpStatusCode.BadRequest)
+        {
+            if (ContainsAny(serverMessage, "already exists", "already taken", "duplicate"))
+                return "A record with these details already exists.";
+            if (ContainsAny(serverMessage, "not found", "no longer available"))
+                return "The selected item could not be found. Refresh and try again.";
+            if (ContainsAny(serverMessage, "required", "provide", "select", "enter"))
+                return "Complete the required information and try again.";
+            return "Please check the information and try again.";
+        }
+        if (statusCode == HttpStatusCode.NotFound)
+            return "The requested item could not be found. Refresh and try again.";
+        if (statusCode == HttpStatusCode.Conflict)
+            return "This item has changed or already exists. Refresh and try again.";
+        if (statusCode == HttpStatusCode.RequestEntityTooLarge)
+            return "The selected file or request is too large.";
+        if (statusCode == HttpStatusCode.UnsupportedMediaType)
+            return "This file type is not supported.";
+        if (statusCode == HttpStatusCode.UnprocessableEntity)
+            return "The information could not be processed. Review it and try again.";
+        if (statusCode == HttpStatusCode.RequestTimeout)
+            return "The server took too long to respond. Check your connection and try again.";
+        if ((int?)statusCode == 429)
+            return "Too many requests. Wait a moment and try again.";
+        if (statusCode == HttpStatusCode.ServiceUnavailable || (int?)statusCode == 502 || (int?)statusCode == 503 || (int?)statusCode == 504)
+            return "This service is temporarily unavailable. Please try again later.";
+        if ((int?)statusCode >= 500)
+            return "The server could not complete your request. Please try again later.";
+
+        if (exception is TaskCanceledException or TimeoutException)
+            return "The server took too long to respond. Check your connection and try again.";
+        if (exception is InvalidOperationException
+            && ContainsAny(exception.Message, "offline", "local data", "online mode"))
+            return "This action is unavailable offline. Reconnect and try again.";
+        if (exception is HttpRequestException or TaskCanceledException)
+            return "Unable to connect to the service. Check your network and try again.";
+        return "The request could not be completed. Please try again.";
+    }
+
+    private static string? ExtractBackendMessage(string? detail)
+    {
+        if (string.IsNullOrWhiteSpace(detail))
+            return null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(detail);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                if (TryGetStringProperty(document.RootElement, "error", out var error))
+                    return error;
+                if (TryGetStringProperty(document.RootElement, "message", out var message))
+                    return message;
+                if (TryGetStringProperty(document.RootElement, "detail", out var detailMessage))
+                    return detailMessage;
+            }
+        }
+        catch (JsonException)
+        {
+            return detail;
+        }
+
+        return detail;
+    }
+
+    private static bool ContainsAny(string? value, params string[] terms) =>
+        value is not null && terms.Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+    private static void NotifyFailure(HttpStatusCode? statusCode, string message)
+    {
+        MarkCurrentRequestScopeFailed();
+        var title = statusCode switch
+        {
+            HttpStatusCode.Unauthorized => "Sign-in required",
+            HttpStatusCode.Forbidden => "Access denied",
+            HttpStatusCode.NotFound => "Not found",
+            HttpStatusCode.Conflict => "Conflict",
+            HttpStatusCode.RequestTimeout => "Request timed out",
+            _ when (int?)statusCode >= 500 => "Service unavailable",
+            _ when statusCode is null && ContainsAny(message, "too long", "timed out") => "Request timed out",
+            _ when statusCode is null && ContainsAny(message, "connect", "network") => "Connection problem",
+            _ => "Request failed",
+        };
+        NotifyUser(title, message);
+    }
+
+    private static void NotifyUser(string title, string description) =>
+        UserNotificationRequested?.Invoke(title, description);
+
+    internal static ApiRequestScope BeginRequestScope()
+    {
+        var scope = new ApiRequestScope(CurrentRequestScope.Value);
+        CurrentRequestScope.Value = scope;
+        return scope;
+    }
+
+    internal static bool CurrentRequestHasFailed => CurrentRequestScope.Value?.HasFailures ?? false;
+
+    internal static void MarkCurrentRequestScopeFailed() =>
+        CurrentRequestScope.Value?.MarkFailed();
+
+    internal sealed class ApiRequestScope : IDisposable
+    {
+        private readonly ApiRequestScope? _previous;
+        private int _hasFailures;
+
+        internal ApiRequestScope(ApiRequestScope? previous) => _previous = previous;
+
+        public bool HasFailures => Volatile.Read(ref _hasFailures) != 0;
+
+        internal void MarkFailed() => Interlocked.Exchange(ref _hasFailures, 1);
+
+        public void Dispose()
+        {
+            if (ReferenceEquals(CurrentRequestScope.Value, this))
+                CurrentRequestScope.Value = _previous;
+        }
+    }
+
+    private sealed class ApiResponseException : HttpRequestException
+    {
+        public ApiResponseException(HttpStatusCode statusCode, string responseBody)
+            : base("The backend returned an unsuccessful response.", null, statusCode)
+        {
+            ResponseBody = responseBody;
+        }
+
+        public string ResponseBody { get; }
+    }
+
+    public static async Task<CommerceChatUser> SignInAsync(
+        string baseUrl,
+        string identifier,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var user = await SignInCoreAsync(baseUrl, identifier, password, cancellationToken);
+            NotifyUser("Signed in", "You are now signed in.");
+            return user;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            var message = TranslateFailure((exception as HttpRequestException)?.StatusCode, exception.Message, exception);
+            NotifyFailure((exception as HttpRequestException)?.StatusCode, message);
+            throw new HttpRequestException(message, exception, (exception as HttpRequestException)?.StatusCode);
+        }
+    }
+
+    private static async Task<CommerceChatUser> SignInCoreAsync(
+        string baseUrl,
+        string identifier,
+        string password,
+        CancellationToken cancellationToken)
     {
         var normalizedIdentifier = NormalizeAccountIdentifier(identifier);
         await RestoreRememberedCookiesAsync(baseUrl, cancellationToken);
@@ -359,7 +766,10 @@ internal static class UtilityApi
         return digits.Length >= 7 && digits.Length <= 15 ? $"+{digits}" : trimmed;
     }
 
-    public static async Task<CommerceChatUser?> GetSignedInUserAsync(string baseUrl, CancellationToken cancellationToken = default)
+    public static async Task<CommerceChatUser?> GetSignedInUserAsync(
+        string baseUrl,
+        CancellationToken cancellationToken = default,
+        bool notifyFailures = true)
     {
         try
         {
@@ -368,27 +778,92 @@ internal static class UtilityApi
 
             await RestoreRememberedCookiesAsync(baseUrl, cancellationToken);
             using var response = await HttpClient.GetAsync(CreateUri(baseUrl, "api/auth/session"), cancellationToken);
-            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
                 return null;
             if (!response.IsSuccessStatusCode)
+            {
+                var message = TranslateFailure(response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
+                NotifyOrMarkFailure(response.StatusCode, message, notifyFailures);
+                throw new HttpRequestException(message, null, response.StatusCode);
+            }
+
+            var sessionPayload = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (string.Equals(sessionPayload.Trim(), "null", StringComparison.OrdinalIgnoreCase))
                 return null;
 
-            var session = await EEE.Components.Utility.UtilityApi.ReadJsonAsync<AuthSession>(response.Content, JsonOptions, cancellationToken);
+            AuthSession? session;
+            try
+            {
+                using var sessionContent = new StringContent(sessionPayload, Encoding.UTF8, "application/json");
+                session = await EEE.Components.Utility.UtilityApi.ReadJsonAsync<AuthSession>(
+                    sessionContent,
+                    JsonOptions,
+                    cancellationToken,
+                    notifyFailures: false);
+            }
+            catch (JsonException exception)
+            {
+                const string message = "We couldn't verify your sign-in status because the session response was invalid. Check your connection and try again.";
+                NotifyOrMarkFailure(null, message, notifyFailures);
+                throw new JsonException(message, exception);
+            }
+
             var user = session?.User;
-            if (string.IsNullOrWhiteSpace(user?.Id))
+            if (user is null)
                 return null;
+            if (string.IsNullOrWhiteSpace(user.Id))
+            {
+                const string message = "We couldn't verify your sign-in because the session didn't include a valid account. Sign in again.";
+                NotifyOrMarkFailure(null, message, notifyFailures);
+                throw new JsonException(message);
+            }
 #if WINDOWS
             await SaveDesktopUserAsync(user, cancellationToken);
 #endif
             return user;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode is not null)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
-            return null;
+            var message = TranslateFailure(
+                (exception as HttpRequestException)?.StatusCode,
+                exception.Message,
+                exception);
+            NotifyOrMarkFailure(
+                (exception as HttpRequestException)?.StatusCode,
+                message,
+                notifyFailures);
+            throw new HttpRequestException(message, exception, (exception as HttpRequestException)?.StatusCode);
         }
     }
 
     public static async Task SignOutAsync(string baseUrl, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await SignOutCoreAsync(baseUrl, cancellationToken);
+            NotifyUser("Signed out", "You have signed out.");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            var message = TranslateFailure((exception as HttpRequestException)?.StatusCode, exception.Message, exception);
+            NotifyFailure((exception as HttpRequestException)?.StatusCode, message);
+            throw new HttpRequestException(message, exception, (exception as HttpRequestException)?.StatusCode);
+        }
+    }
+
+    private static async Task SignOutCoreAsync(string baseUrl, CancellationToken cancellationToken)
     {
         using var csrfResponse = await HttpClient.GetAsync(CreateUri(baseUrl, "api/auth/csrf"), cancellationToken);
         csrfResponse.EnsureSuccessStatusCode();
@@ -414,7 +889,7 @@ internal static class UtilityApi
             throw new HttpRequestException($"Sign-out failed ({(int)response.StatusCode}): {detail}", null, response.StatusCode);
         }
 
-        if (await GetSignedInUserAsync(baseUrl, cancellationToken) is not null)
+        if (await GetSignedInUserAsync(baseUrl, cancellationToken, notifyFailures: false) is not null)
             throw new HttpRequestException("The sign-out service did not clear the active session.");
         await RemoveRememberedCookiesAsync(baseUrl);
 #if WINDOWS

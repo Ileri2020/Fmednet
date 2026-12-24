@@ -24,7 +24,7 @@ public partial class RootLayout : ContentView
             propertyChanged: (bindable, oldValue, newValue) =>
             {
                 if (bindable is RootLayout layout && layout.PageContentPresenter is not null)
-                    layout.RouteContent.Content = newValue as View;
+                    layout.ShowPageContent(newValue as View);
             });
     public static readonly BindableProperty IsFullBleedContentProperty =
         BindableProperty.Create(nameof(IsFullBleedContent), typeof(bool), typeof(RootLayout), false,
@@ -33,12 +33,6 @@ public partial class RootLayout : ContentView
                 if (bindable is RootLayout layout)
                     layout.UpdatePageContentWidth();
             });
-    public static readonly BindableProperty IsPageLoadingProperty =
-        BindableProperty.Create(nameof(IsPageLoading), typeof(bool), typeof(RootLayout), false,
-            propertyChanged: (bindable, _, _) => ((RootLayout)bindable).OnPropertyChanged(nameof(ShowPageLoading)));
-    public static readonly BindableProperty IsPrewarmingProperty =
-        BindableProperty.Create(nameof(IsPrewarming), typeof(bool), typeof(RootLayout), false,
-            propertyChanged: (bindable, _, _) => ((RootLayout)bindable).OnPropertyChanged(nameof(ShowPageLoading)));
     public static readonly BindableProperty ApiBaseUrlProperty =
         BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(RootLayout), AppEnvironment.ApiBaseUrl);
     public static readonly BindableProperty CurrentPathProperty =
@@ -97,6 +91,7 @@ public partial class RootLayout : ContentView
     private bool _isMobileSearchLayout;
     private bool _isMobileSearchOpen;
     private bool _notificationErrorShown;
+    private bool _apiNotificationsSubscribed;
     private bool _sidebarConcernsLoaded;
     private bool _showAllSidebarConcerns;
     private string? _navigationSignature;
@@ -288,6 +283,59 @@ public partial class RootLayout : ContentView
         };
     }
 
+    internal async Task PrepareRouteViewAsync(RoutedView view)
+    {
+        if (!RouteContent.Children.Contains(view))
+        {
+            view.IsVisible = true;
+            view.Opacity = 0;
+            view.InputTransparent = true;
+            view.ZIndex = 0;
+            RouteContent.Children.Add(view);
+        }
+
+        if (view.Width <= 0 || view.Height <= 0)
+        {
+            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            EventHandler? sizeChanged = null;
+            sizeChanged = (_, _) =>
+            {
+                if (view.Width <= 0 || view.Height <= 0)
+                    return;
+
+                view.SizeChanged -= sizeChanged;
+                completion.TrySetResult();
+            };
+            view.SizeChanged += sizeChanged;
+            sizeChanged(view, EventArgs.Empty);
+            await completion.Task;
+        }
+
+        if (!ReferenceEquals(PageContent, view))
+            await MainThread.InvokeOnMainThreadAsync(() => view.IsVisible = false);
+    }
+
+    private void ShowPageContent(View? pageContent)
+    {
+        if (pageContent is null)
+            return;
+
+        if (!RouteContent.Children.Contains(pageContent))
+            RouteContent.Children.Add(pageContent);
+
+        foreach (var child in RouteContent.Children)
+        {
+            if (child is not View childView)
+                continue;
+
+            var isActive = ReferenceEquals(childView, pageContent);
+            childView.IsVisible = isActive;
+            childView.Opacity = isActive ? 1 : 0;
+            childView.InputTransparent = !isActive;
+            childView.ZIndex = isActive ? 1 : 0;
+        }
+    }
+
     protected override void OnSizeAllocated(double width, double height)
     {
         var layoutStart = UiPerformance.LayoutStart();
@@ -403,9 +451,6 @@ public partial class RootLayout : ContentView
 
     public View? PageContent { get => (View?)GetValue(PageContentProperty); set => SetValue(PageContentProperty, value); }
     public bool IsFullBleedContent { get => (bool)GetValue(IsFullBleedContentProperty); set => SetValue(IsFullBleedContentProperty, value); }
-    public bool IsPageLoading { get => (bool)GetValue(IsPageLoadingProperty); set => SetValue(IsPageLoadingProperty, value); }
-    public bool IsPrewarming { get => (bool)GetValue(IsPrewarmingProperty); set => SetValue(IsPrewarmingProperty, value); }
-    public bool ShowPageLoading => IsPageLoading || IsPrewarming;
     public string ApiBaseUrl { get => (string)GetValue(ApiBaseUrlProperty); set => SetValue(ApiBaseUrlProperty, value); }
     public string CurrentPath { get => (string)GetValue(CurrentPathProperty); set => SetValue(CurrentPathProperty, value); }
     public bool IsMobileSearchLayout
@@ -536,6 +581,12 @@ public partial class RootLayout : ContentView
 
     private void OnLoaded(object? sender, EventArgs args)
     {
+        if (!_apiNotificationsSubscribed)
+        {
+            UtilityApi.UserNotificationRequested += OnApiNotificationRequested;
+            _apiNotificationsSubscribed = true;
+        }
+
         ProductCard.EditRequested -= OnProductEditRequested;
         ProductCard.EditRequested += OnProductEditRequested;
         ProductCard.QuickViewRequested -= OnProductQuickViewRequested;
@@ -644,6 +695,12 @@ public partial class RootLayout : ContentView
 
     private void OnUnloaded(object? sender, EventArgs args)
     {
+        if (_apiNotificationsSubscribed)
+        {
+            UtilityApi.UserNotificationRequested -= OnApiNotificationRequested;
+            _apiNotificationsSubscribed = false;
+        }
+
         ProductCard.EditRequested -= OnProductEditRequested;
         ProductCard.QuickViewRequested -= OnProductQuickViewRequested;
         ProductCard.ProductOpenRequested -= OnProductOpenRequested;
@@ -657,6 +714,9 @@ public partial class RootLayout : ContentView
         CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
         _navigationEventsSubscribed = false;
     }
+
+    private void OnApiNotificationRequested(string title, string description) =>
+        ShowNotification(title, description);
 
     private void OnPrescriptionOpenRequested(object? sender, EventArgs args) =>
         MainThread.BeginInvokeOnMainThread(() => GlobalSnapPrescription.IsOpen = true);

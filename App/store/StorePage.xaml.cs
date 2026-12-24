@@ -16,6 +16,7 @@ public partial class StorePage : RoutedView, IQueryAttributable
         InitializeComponent();
         BindingContext = this;
         ManageInitialLoad();
+        SetInitialLoadRetry(() => StoreProducts.RefreshAsync());
         StoreProducts.PropertyChanged += OnStoreProductsPropertyChanged;
         ContactCommand = new Command(async () => await PageLayout.NavigateToAsync("/contact"));
         OpenSpecialOrderCommand = new Command(() => SpecialOrderForm.IsOpen = true);
@@ -64,8 +65,10 @@ public partial class StorePage : RoutedView, IQueryAttributable
         CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
         AppSettings.Changed += OnAppSettingsChanged;
         UpdateSessionBindings();
-        if (StoreProducts.HasLoaded || StoreProducts.HasStatus)
+        if (StoreProducts.HasLoaded)
             CompleteInitialLoad();
+        else if (StoreProducts.HasStatus)
+            MarkInitialLoadFailed();
         else if (StoreProducts.IsLoading)
             _storeProductsLoadStarted = true;
     }
@@ -78,7 +81,12 @@ public partial class StorePage : RoutedView, IQueryAttributable
         if (StoreProducts.IsLoading)
             _storeProductsLoadStarted = true;
         else if (_storeProductsLoadStarted)
-            CompleteInitialLoad();
+        {
+            if (UtilityApi.CurrentRequestHasFailed || StoreProducts.HasStatus)
+                MarkInitialLoadFailed();
+            else
+                CompleteInitialLoad();
+        }
     }
 
     private void OnStoreUnloaded(object? sender, EventArgs args)

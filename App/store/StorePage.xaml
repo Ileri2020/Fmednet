@@ -83,7 +83,6 @@
                     WidthRequest="52"
                     HeightRequest="52"
                     Padding="14"
-                    ContentLayout="Center,0"
                     CornerRadius="6"
                     HorizontalOptions="End"
                     VerticalOptions="End"

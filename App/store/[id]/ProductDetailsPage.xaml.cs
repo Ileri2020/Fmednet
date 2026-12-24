@@ -160,7 +160,10 @@ public partial class ProductDetailsPage : RoutedView, IQueryAttributable
 
         _productId = Convert.ToString(value);
         if (!string.IsNullOrWhiteSpace(_productId))
-            _ = LoadProductAsync(_productId);
+        {
+            var productId = _productId;
+            _ = RunInitialLoadAsync(() => LoadProductAsync(productId));
+        }
         else
             CompleteInitialLoad();
     }

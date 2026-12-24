@@ -74,10 +74,10 @@ public class Toast : ContentView
             (Color)Application.Current.Resources["ThemeBorderLight"],
             (Color)Application.Current.Resources["ThemeBorderDark"]);
         border.Stroke = stroke;
-        _title.SetAppThemeColor(Label.TextColorProperty,
+        _title.SetAppThemeColor(Microsoft.Maui.Controls.Label.TextColorProperty,
             (Color)Application.Current.Resources["ThemeForegroundLight"],
             (Color)Application.Current.Resources["ThemeForegroundDark"]);
-        _description.SetAppThemeColor(Label.TextColorProperty,
+        _description.SetAppThemeColor(Microsoft.Maui.Controls.Label.TextColorProperty,
             (Color)Application.Current.Resources["ThemeMutedForegroundLight"],
             (Color)Application.Current.Resources["ThemeMutedForegroundDark"]);
         Content = border;
@@ -95,12 +95,9 @@ public class ToastHost : Grid
     {
         var toast = new Toast { Title = title, Description = description };
         toast.Dismissed += Dismiss;
-        if (_activeToasts.Count == 4)
-            Dismiss(_activeToasts[^1]);
         _activeToasts.Insert(0, toast);
         Children.Add(toast);
         ArrangeToasts();
-        Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(5), () => Dismiss(toast));
     }
 
     public void Dismiss(Toast toast)
@@ -116,10 +113,12 @@ public class ToastHost : Grid
         for (var index = 0; index < _activeToasts.Count; index++)
         {
             var toast = _activeToasts[index];
+            var visibleLayer = Math.Min(index, 5);
             toast.HorizontalOptions = LayoutOptions.End;
             toast.VerticalOptions = LayoutOptions.Start;
-            toast.Margin = new Thickness(0, index * 8, 0, 0);
-            toast.Opacity = 1 - index * 0.08;
+            toast.TranslationX = -visibleLayer * 10;
+            toast.TranslationY = visibleLayer * 12;
+            toast.Opacity = 1 - visibleLayer * 0.06;
             toast.ZIndex = _activeToasts.Count - index;
         }
     }
