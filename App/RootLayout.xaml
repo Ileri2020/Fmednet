@@ -156,7 +156,7 @@
                     StrokeThickness="1"
                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
-                <Grid x:Name="BottomTabItems" ColumnDefinitions="*,*,*,*" ColumnSpacing="4" />
+                <Grid x:Name="BottomTabItems" ColumnSpacing="4" />
             </Border>
 
             <!-- Drawer (Mobile Sidenav Sheet) spanning all app rows -->

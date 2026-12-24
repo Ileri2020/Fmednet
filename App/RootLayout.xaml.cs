@@ -10,7 +10,6 @@ using EEE.Components.Utility;
 using EEE.Components.UI;
 using Microsoft.Maui.ApplicationModel;
 using TailwindScale = EEE.Components.UI.TailwindScale;
-using MauiLabel = Microsoft.Maui.Controls.Label;
 
 namespace EEE.ClientApp;
 
@@ -71,6 +70,8 @@ public partial class RootLayout : ContentView
                 {
                     layout.OnPropertyChanged(nameof(IsDesktopLayout));
                     layout.OnPropertyChanged(nameof(CartButtonText));
+                    layout.OnPropertyChanged(nameof(ShowBottomTabs));
+                    layout.UpdateNavigationItems();
                 }
             });
     public static readonly BindableProperty IsProductEditOpenProperty =
@@ -102,7 +103,8 @@ public partial class RootLayout : ContentView
     private CartClient? _headerCartClient;
     private ScrollView? _headerCartScrollView;
     private string _editingProductApiBaseUrl = string.Empty;
-    private readonly Dictionary<string, (Border Border, MauiLabel Label)> _bottomTabItems = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (Border Border, Image Icon)> _bottomTabItems = new(StringComparer.OrdinalIgnoreCase);
+    private string? _bottomTabSignature;
 
     public RootLayout()
     {
@@ -461,7 +463,7 @@ public partial class RootLayout : ContentView
         }
     }
     public bool ShowMobileSearchButton => IsMobileSearchLayout && CanShowHeaderSearch(CurrentPath);
-    public bool ShowBottomTabs => OperatingSystem.IsAndroid();
+    public bool ShowBottomTabs => IsCompactLayout;
     public bool ShowDesktopHeaderSearch => !IsMobileSearchLayout && CanShowHeaderSearch(CurrentPath);
     public bool ShowDrawerQuickFind => !IsInventoryPage(CurrentPath);
     public bool IsCartOpen { get => (bool)GetValue(IsCartOpenProperty); set => SetValue(IsCartOpenProperty, value); }
@@ -996,74 +998,67 @@ public partial class RootLayout : ContentView
         UpdateBottomTabs();
     }
 
-    private void BuildBottomTabs()
-    {
-        if (!OperatingSystem.IsAndroid())
-            return;
+    private void BuildBottomTabs() => UpdateBottomTabs();
 
-        var tabs = new[]
-        {
-            (Route: "/home", Title: "Home"),
-            (Route: "/store", Title: "Store"),
-            (Route: "/sales", Title: "Sales"),
-            (Route: "/account", Title: "Account")
-        };
-        for (var index = 0; index < tabs.Length; index++)
-        {
-            var tab = tabs[index];
-            var label = new MauiLabel
-            {
-                Text = tab.Title,
-                FontSize = 11,
-                HorizontalTextAlignment = TextAlignment.Center,
-                VerticalTextAlignment = TextAlignment.Center
-            };
-            var border = new Border
-            {
-                Padding = new Thickness(4, 6),
-                StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(12) },
-                Content = new VerticalStackLayout
-                {
-                    Spacing = 3,
-                    HorizontalOptions = LayoutOptions.Fill,
-                    VerticalOptions = LayoutOptions.Center,
-                    Children =
-                    {
-                        new Image
-                        {
-                            Source = GetNavigationIcon(tab.Route),
-                            WidthRequest = 20,
-                            HeightRequest = 20,
-                            HorizontalOptions = LayoutOptions.Center
-                        },
-                        label
-                    }
-                }
-            };
-            border.GestureRecognizers.Add(new TapGestureRecognizer
-            {
-                Command = new Command(async () =>
-                {
-                    if (AppShell.Current is { } shell)
-                        await shell.NavigateTabAsync(tab.Route);
-                })
-            });
-            Grid.SetColumn(border, index);
-            BottomTabItems.Children.Add(border);
-            _bottomTabItems[tab.Route] = (border, label);
-        }
-        UpdateBottomTabs();
+    private (string Route, string Title)[] GetBottomTabRoutes()
+    {
+        var role = CommerceSessionState.CurrentUser?.Role;
+        var hasSalesAccess = string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(role, "staff", StringComparison.OrdinalIgnoreCase);
+        return hasSalesAccess
+            ? [("/home", "Home"), ("/sales", "Sales"), ("/stock", "Stock"), ("/account", "Account")]
+            : [("/home", "Home"), ("/store", "Store"), ("/about", "About"), ("/account", "Account")];
     }
 
     private void UpdateBottomTabs()
     {
-        if (_bottomTabItems.Count == 0)
-            return;
+        var tabs = GetBottomTabRoutes();
+        var signature = string.Join("|", tabs.Select(tab => tab.Route));
+        if (!string.Equals(_bottomTabSignature, signature, StringComparison.Ordinal))
+        {
+            BottomTabItems.Children.Clear();
+            BottomTabItems.ColumnDefinitions.Clear();
+            _bottomTabItems.Clear();
+            for (var index = 0; index < tabs.Length; index++)
+            {
+                var tab = tabs[index];
+                var icon = new Image
+                {
+                    Source = GetNavigationIcon(tab.Route),
+                    WidthRequest = 24,
+                    HeightRequest = 24,
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.Center
+                };
+                var border = new Border
+                {
+                    Padding = new Thickness(12, 8),
+                    HeightRequest = 48,
+                    StrokeThickness = 0,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(12) },
+                    Content = icon
+                };
+                SemanticProperties.SetDescription(border, tab.Title);
+                border.GestureRecognizers.Add(new TapGestureRecognizer
+                {
+                    Command = new Command(async () =>
+                    {
+                        if (AppShell.Current is { } shell)
+                            await shell.NavigateTabAsync(tab.Route);
+                    })
+                });
+                BottomTabItems.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                Grid.SetColumn(border, index);
+                BottomTabItems.Children.Add(border);
+                _bottomTabItems[tab.Route] = (border, icon);
+            }
+            _bottomTabSignature = signature;
+        }
 
         foreach (var (route, controls) in _bottomTabItems)
         {
             var isActive = NavigationUtility.IsActiveRoute(CurrentPath, route)
+                || (route == "/home" && CurrentPath == "/")
                 || (route == "/sales" && NavigationUtility.IsActiveRoute(CurrentPath, "/multisales"));
             var lightBackground = isActive
                 ? (Color)Application.Current!.Resources["ThemePrimaryTintLight"]
@@ -1071,12 +1066,9 @@ public partial class RootLayout : ContentView
             var darkBackground = isActive
                 ? (Color)Application.Current!.Resources["ThemePrimaryTintDark"]
                 : Colors.Transparent;
-            var lightForeground = (Color)Application.Current!.Resources[
-                isActive ? "ThemePrimaryLight" : "ThemeMutedForegroundLight"];
-            var darkForeground = (Color)Application.Current!.Resources[
-                isActive ? "ThemePrimaryDark" : "ThemeMutedForegroundDark"];
             controls.Border.SetAppThemeColor(Border.BackgroundColorProperty, lightBackground, darkBackground);
-            controls.Label.SetAppThemeColor(MauiLabel.TextColorProperty, lightForeground, darkForeground);
+            controls.Icon.Source = GetNavigationIcon(route);
+            controls.Icon.Opacity = isActive ? 1 : 0.68;
         }
     }
 
@@ -1156,7 +1148,7 @@ public partial class RootLayout : ContentView
         var isAdmin = role == "admin";
         var hasInventoryAccess = isAdmin || role == "staff";
         var isSignedIn = CommerceSessionState.CurrentUser is not null;
-        var signature = $"{isAdmin}|{hasInventoryAccess}|{isSignedIn}";
+        var signature = $"{isAdmin}|{hasInventoryAccess}|{isSignedIn}|{ShowBottomTabs}";
         if (string.Equals(_navigationSignature, signature, StringComparison.Ordinal))
             return;
 
@@ -1223,12 +1215,21 @@ public partial class RootLayout : ContentView
         finally
         {
             SyncNavigation(DesktopNavItems, _pendingDesktopItems);
-            SyncNavigation(SideNavigationItems, _pendingSideItems);
+            var sideItems = _pendingSideItems!;
+            if (ShowBottomTabs)
+            {
+                var bottomRoutes = GetBottomTabRoutes()
+                    .Select(tab => tab.Route)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                sideItems = sideItems.Where(item => !bottomRoutes.Contains(item.Route)).ToList();
+            }
+            SyncNavigation(SideNavigationItems, sideItems);
             _pendingDesktopItems = null;
             _pendingSideItems = null;
         }
         UpdateItemsActiveState();
         _navigationSignature = signature;
+        UpdateBottomTabs();
     }
 
     private List<UtilityNavigationItem>? _pendingDesktopItems;
@@ -1329,8 +1330,11 @@ public partial class RootLayout : ContentView
         return item;
     }
 
-    private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs args) =>
+    private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs args)
+    {
         UpdateNavigationIconSources();
+        UpdateBottomTabs();
+    }
 
     private void UpdateNavigationIconSources()
     {

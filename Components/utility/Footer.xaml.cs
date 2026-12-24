@@ -42,8 +42,11 @@ public partial class Footer : ContentView
         AffiliateCommand = new Command(async () => await ApplyForAffiliateAsync(), () => !IsLoading);
         Loaded += async (_, _) =>
         {
+            if (Width > 0)
+                ShowFooter = Width >= EEE.Components.UI.TailwindScale.BreakpointLg;
             Dispatcher.Dispatch(() => { if (IsLoaded && Width > 0) ApplyResponsiveLayout(Width); });
-            await LoadCategoriesAsync();
+            if (ShowFooter)
+                await LoadCategoriesAsync();
         };
     }
 
@@ -91,6 +94,12 @@ public partial class Footer : ContentView
         if (width <= 0)
             return;
 
+        var shouldShowFooter = width >= EEE.Components.UI.TailwindScale.BreakpointLg;
+        if (ShowFooter != shouldShowFooter)
+            ShowFooter = shouldShowFooter;
+        if (shouldShowFooter && !_hasLoadedCategories)
+            _ = LoadCategoriesAsync();
+
         var isMobile = width < EEE.Components.UI.TailwindScale.BreakpointMd;
         if (_isMobileFooter == isMobile)
             return;
@@ -110,14 +119,15 @@ public partial class Footer : ContentView
 
     private static void OnApiBaseUrlChanged(BindableObject bindable, object oldValue, object newValue)
     {
-        if (bindable is Footer footer && footer.IsLoaded)
+        if (bindable is Footer footer && footer.IsLoaded && footer.ShowFooter)
             _ = footer.LoadCategoriesAsync(force: true);
     }
 
     private static void OnPathChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var footer = (Footer)bindable;
-        footer.ShowFooter = true;
+        if (footer.Width > 0)
+            footer.ShowFooter = footer.Width >= EEE.Components.UI.TailwindScale.BreakpointLg;
     }
 
     private async Task LoadCategoriesAsync(bool force = false)
