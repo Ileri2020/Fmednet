@@ -114,6 +114,7 @@ public partial class SalesPage : RoutedView
             AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center,
             HorizontalOptions = LayoutOptions.Fill
         };
+        headerActions.Children.Add(CreateActionButton("Quick sales", () => Task.CompletedTask));
         headerActions.Children.Add(CreateActionButton("Multisales", async () =>
             await PageLayout.NavigateToAsync("/multisales"), outline: true));
         headerActions.Children.Add(CreateActionButton("Today's sales", async () =>

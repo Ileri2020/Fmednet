@@ -104,12 +104,14 @@ public sealed class AppStartupPage : ContentPage
         _activityIndicator.IsRunning = true;
         _statusLabel.Text = $"Starting {AppEnvironment.Name}...";
 
+        AppShell? shell = null;
+        Window? window = null;
         try
         {
             LogStartupStage("Resolving app shell");
             await Task.Yield();
 
-            var window = Application.Current?.Windows
+            window = Application.Current?.Windows
                 .FirstOrDefault(candidate => ReferenceEquals(candidate.Page, this))
                 ?? throw new InvalidOperationException("The startup page is not attached to an application window.");
 #if WINDOWS
@@ -118,14 +120,17 @@ public sealed class AppStartupPage : ContentPage
                 && !CommerceSessionState.HasCheckedSession)
                 CommerceSessionState.CurrentUser = DesktopSessionDefaults.CreateStaffUser();
 #endif
-            var shell = _createShell();
+            shell = _createShell();
             LogStartupStage("App shell created; attaching to window");
             window.Page = shell;
             LogStartupStage("App shell attached");
+            await shell.StartAsync();
         }
         catch (Exception exception)
         {
             LogStartupFailure(exception);
+            if (window is not null && shell is not null && ReferenceEquals(window.Page, shell))
+                window.Page = this;
             _statusLabel.Text = $"{AppEnvironment.Name} could not finish starting: {exception.Message}";
             _activityIndicator.IsRunning = false;
             _retryButton.IsVisible = true;

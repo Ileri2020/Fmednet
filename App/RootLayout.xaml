@@ -12,7 +12,7 @@
         <Grid x:Name="PageRoot"
               AbsoluteLayout.LayoutBounds="0,0,1,1"
               AbsoluteLayout.LayoutFlags="All"
-              RowDefinitions="Auto,*"
+              RowDefinitions="Auto,*,Auto"
               BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
 
             <!-- Pinned Top Navbar -->
@@ -147,8 +147,17 @@
                          HorizontalOptions="Fill">
             </ContentView>
 
-            <!-- Drawer (Mobile Sidenav Sheet) spanning Grid.RowSpan="2" -->
-            <Grid Grid.Row="0" Grid.RowSpan="2"
+            <Border x:Name="BottomTabBar" Grid.Row="2"
+                    IsVisible="{Binding ShowBottomTabs, Source={x:Reference Root}}"
+                    Padding="8,4"
+                    StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                <Grid x:Name="BottomTabItems" ColumnDefinitions="*,*,*,*" ColumnSpacing="4" />
+            </Border>
+
+            <!-- Drawer (Mobile Sidenav Sheet) spanning all app rows -->
+            <Grid Grid.Row="0" Grid.RowSpan="3"
                   x:Name="DrawerOverlay"
                   IsVisible="False"
                   InputTransparent="True"
@@ -464,7 +473,7 @@
                 </Border>
             </Grid>
 
-            <Grid Grid.Row="0" Grid.RowSpan="2"
+            <Grid Grid.Row="0" Grid.RowSpan="3"
                   IsVisible="{Binding IsMobileSearchOpen, Source={x:Reference Root}}"
                   ZIndex="150"
                   BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">

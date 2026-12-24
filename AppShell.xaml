@@ -2,7 +2,5 @@
 <ContentPage
     x:Class="EEE.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:app="clr-namespace:EEE.ClientApp">
-    <app:RootLayout x:Name="SharedLayout" x:FieldModifier="internal" />
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 </ContentPage>

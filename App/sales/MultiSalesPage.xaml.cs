@@ -130,6 +130,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         if (WorkspaceNavigation.Content is not null) return;
         var links = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
         AddNavigationButton(links, "Quick sales", async () => await PageLayout.NavigateToAsync("/sales"));
+        AddNavigationButton(links, "Multisales", () => Task.CompletedTask, selected: true);
         AddNavigationButton(links, "Today's sales", async () => await PageLayout.NavigateToAsync($"/multisales/daily?date={DateTime.Today:yyyy-MM-dd}"));
         AddNavigationButton(links, "View sales", async () => await PageLayout.NavigateToAsync("/multisales/all"));
         AddNavigationButton(links, "Unstocked", async () => await PageLayout.NavigateToAsync("/multisales/unstocked"));
@@ -700,10 +701,10 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         return divider;
     }
 
-    private static void AddNavigationButton(HorizontalStackLayout links, string text, Func<Task> onClick)
+    private static void AddNavigationButton(HorizontalStackLayout links, string text, Func<Task> onClick, bool selected = false)
     {
         var button = CreateButton(text, onClick);
-        button.Style = (Style)Application.Current!.Resources["ThemeButtonOutline"];
+        button.Style = (Style)Application.Current!.Resources[selected ? "ThemeButtonPrimary" : "ThemeButtonOutline"];
         button.FontSize = 13;
         button.Padding = new Thickness(12, 6);
         button.MinimumHeightRequest = 38;

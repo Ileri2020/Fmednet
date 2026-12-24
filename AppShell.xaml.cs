@@ -2,6 +2,7 @@ using EEE.ClientApp;
 using EEE.ClientApp.Pages;
 using EEE.Components.UI;
 using EEE.Components.Utility;
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EEE;
@@ -11,31 +12,43 @@ public partial class AppShell : ContentPage
     private readonly IServiceProvider _services;
     private readonly Dictionary<string, RoutedView> _views = new(StringComparer.OrdinalIgnoreCase);
     private readonly Stack<string> _history = new();
+    private readonly SemaphoreSlim _navigationGate = new(1, 1);
     private RouteLayout? _activeLayout;
-    private bool _navigating;
-    private static readonly HashSet<string> CachedRoutes = new(StringComparer.OrdinalIgnoreCase)
-        { "home", "store", "blog", "about", "help" };
+    private bool _started;
 
     public static AppShell? Current { get; private set; }
+    internal RootLayout SharedLayout { get; private set; } = null!;
     public string CurrentRoute { get; private set; } = string.Empty;
 
-    private static readonly Dictionary<string, Type> Routes = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, Func<IServiceProvider, RoutedView>> Routes = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["home"] = typeof(HomePage), ["store"] = typeof(StorePage),
-        ["product"] = typeof(ProductDetailsPage), ["account"] = typeof(AccountPage),
-        ["settings"] = typeof(SettingsPage), ["sales"] = typeof(SalesPage),
-        ["multisales"] = typeof(MultiSalesPage),
-        ["stock"] = typeof(StockPage), ["blog"] = typeof(BlogPage),
-        ["cart"] = typeof(CartPage), ["contact"] = typeof(ContactPage),
-        ["pharmacist"] = typeof(PharmacistPage), ["count"] = typeof(CountPage),
-        ["expenses"] = typeof(ExpensesPage), ["admin"] = typeof(AdminPage),
-        ["analytics"] = typeof(AnalyticsPage), ["login"] = typeof(LoginPage),
-        ["signup"] = typeof(SignupPage), ["staff"] = typeof(StaffPage),
-        ["vitals"] = typeof(VitalsPage), ["sheet"] = typeof(SheetPage),
-        ["about"] = typeof(AboutPage), ["help"] = typeof(HelpPage),
-        ["privacy"] = typeof(PrivacyPage), ["terms"] = typeof(TermsPage),
+        ["home"] = services => services.GetRequiredService<HomePage>(),
+        ["store"] = services => services.GetRequiredService<StorePage>(),
+        ["product"] = services => services.GetRequiredService<ProductDetailsPage>(),
+        ["account"] = services => services.GetRequiredService<AccountPage>(),
+        ["settings"] = services => services.GetRequiredService<SettingsPage>(),
+        ["sales"] = services => services.GetRequiredService<SalesPage>(),
+        ["multisales"] = services => services.GetRequiredService<MultiSalesPage>(),
+        ["stock"] = services => services.GetRequiredService<StockPage>(),
+        ["blog"] = services => services.GetRequiredService<BlogPage>(),
+        ["cart"] = services => services.GetRequiredService<CartPage>(),
+        ["contact"] = services => services.GetRequiredService<ContactPage>(),
+        ["pharmacist"] = services => services.GetRequiredService<PharmacistPage>(),
+        ["count"] = services => services.GetRequiredService<CountPage>(),
+        ["expenses"] = services => services.GetRequiredService<ExpensesPage>(),
+        ["admin"] = services => services.GetRequiredService<AdminPage>(),
+        ["analytics"] = services => services.GetRequiredService<AnalyticsPage>(),
+        ["login"] = services => services.GetRequiredService<LoginPage>(),
+        ["signup"] = services => services.GetRequiredService<SignupPage>(),
+        ["staff"] = services => services.GetRequiredService<StaffPage>(),
+        ["vitals"] = services => services.GetRequiredService<VitalsPage>(),
+        ["sheet"] = services => services.GetRequiredService<SheetPage>(),
+        ["about"] = services => services.GetRequiredService<AboutPage>(),
+        ["help"] = services => services.GetRequiredService<HelpPage>(),
+        ["privacy"] = services => services.GetRequiredService<PrivacyPage>(),
+        ["terms"] = services => services.GetRequiredService<TermsPage>(),
 #if WINDOWS
-        ["sync"] = typeof(DesktopSyncPage),
+        ["sync"] = services => services.GetRequiredService<DesktopSyncPage>(),
 #endif
     };
 
@@ -44,70 +57,169 @@ public partial class AppShell : ContentPage
         _services = services;
         InitializeComponent();
         Current = this;
-        SharedLayout.NavigationFailed += (_, exception) => _activeLayout?.RaiseNavigationFailed(exception);
-        ShowRoute("sales", false);
+        Content = CreateStartupPlaceholder();
     }
 
-    public Task NavigateAsync(string route)
+    public Task StartAsync()
     {
-        ShowRoute(route, true);
-        return Task.CompletedTask;
+        if (_started)
+            return Task.CompletedTask;
+
+        return StartCoreAsync();
     }
 
-    internal void RefreshCurrentRoute()
+    private async Task StartCoreAsync()
     {
-        if (string.IsNullOrWhiteSpace(CurrentRoute))
-            return;
-
-        var refreshRoute = $"{CurrentRoute}{(CurrentRoute.Contains('?') ? '&' : '?')}refresh={Guid.NewGuid():N}";
-        ShowRoute(refreshRoute, false);
+        await Task.Yield();
+        if (SharedLayout is null)
+        {
+            SharedLayout = new RootLayout();
+            SharedLayout.NavigationFailed += (_, exception) => _activeLayout?.RaiseNavigationFailed(exception);
+            SharedLayout.PageContent = CreateStartupPlaceholder();
+        }
+        Content = SharedLayout;
+        await ResetAsync("sales");
+        _started = true;
+        _ = PrewarmRoutesAsync();
     }
 
-    private void ShowRoute(string route, bool remember)
+    public Task NavigateAsync(string route) => NavigateCoreAsync(route, NavigationAction.Push);
+    public Task PushAsync(string route) => NavigateCoreAsync(route, NavigationAction.Push);
+    public Task ReplaceAsync(string route) => NavigateCoreAsync(route, NavigationAction.Replace);
+    public Task ResetAsync(string route) => NavigateCoreAsync(route, NavigationAction.Reset);
+    public Task NavigateTabAsync(string route) => ResetAsync(route);
+
+    public async Task<bool> GoBackAsync()
     {
-        if (_navigating) return;
-        _navigating = true;
+        await _navigationGate.WaitAsync();
         try
         {
-            var target = route.TrimStart('/');
-            if (target.Length == 0) target = "home";
-            if (string.Equals(CurrentRoute, target, StringComparison.OrdinalIgnoreCase)) return;
-            var parts = target.Split('?', 2);
-            var name = parts[0].Trim('/');
-            var measurement = UiPerformance.BeginNavigation(name);
-            var sameRoute = string.Equals(CurrentRoute.Split('?')[0], name, StringComparison.OrdinalIgnoreCase);
-            var view = sameRoute && SharedLayout.PageContent is RoutedView active ? active : GetRouteView(name);
-            measurement?.MarkConstructed();
-            var layout = FindRouteLayout(view);
-            if (layout is null)
-                throw new InvalidOperationException($"Route '{name}' has no route layout.");
-
-            var query = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-            if (parts.Length > 1)
+            var navigated = false;
+            await MainThread.InvokeOnMainThreadAsync(async () =>
             {
-                foreach (var pair in parts[1].Split('&', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    var entry = pair.Split('=', 2);
-                    query[Uri.UnescapeDataString(entry[0])] = entry.Length > 1
-                        ? System.Net.WebUtility.UrlDecode(entry[1]) : string.Empty;
-                }
-            }
+                await Task.Yield();
+                if (!_history.TryPeek(out var previous) || !ShowRoute(previous))
+                    return;
 
-            if (view is IQueryAttributable queryTarget)
-                queryTarget.ApplyQueryAttributes(query);
-
-            if (remember && CurrentRoute.Length > 0 && CurrentRoute != target)
-                _history.Push(CurrentRoute);
-            CurrentRoute = target;
-            _activeLayout = layout;
-            SharedLayout.ApiBaseUrl = layout.ApiBaseUrl;
-            SharedLayout.CurrentPath = layout.CurrentPath;
-            SharedLayout.IsFullBleedContent = layout.IsFullBleedContent;
-            if (!ReferenceEquals(SharedLayout.PageContent, view))
-                SharedLayout.PageContent = view;
-            measurement?.Observe(view);
+                _history.Pop();
+                navigated = true;
+            });
+            return navigated;
         }
-        finally { _navigating = false; }
+        finally
+        {
+            _navigationGate.Release();
+        }
+    }
+
+    internal Task RefreshCurrentRouteAsync()
+    {
+        if (string.IsNullOrWhiteSpace(CurrentRoute))
+            return Task.CompletedTask;
+
+        var refreshRoute = $"{CurrentRoute}{(CurrentRoute.Contains('?') ? '&' : '?')}refresh={Guid.NewGuid():N}";
+        return NavigateCoreAsync(refreshRoute, NavigationAction.Replace);
+    }
+
+    private async Task NavigateCoreAsync(string route, NavigationAction action)
+    {
+        await _navigationGate.WaitAsync();
+        try
+        {
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                await Task.Yield();
+
+                var target = NormalizeRoute(route);
+                var previousRoute = CurrentRoute;
+                var changed = ShowRoute(target);
+                if (action == NavigationAction.Reset)
+                    _history.Clear();
+                else if (!changed)
+                    return;
+                else if (action == NavigationAction.Push && previousRoute.Length > 0)
+                    _history.Push(previousRoute);
+            });
+        }
+        finally
+        {
+            _navigationGate.Release();
+        }
+    }
+
+    private static string NormalizeRoute(string route)
+    {
+        var target = route.Trim().TrimStart('/');
+        return target.Length == 0 ? "home" : target;
+    }
+
+    private async Task PrewarmRoutesAsync()
+    {
+        await Task.Delay(750);
+        var failures = new List<string>();
+        foreach (var name in Routes.Keys)
+        {
+            try
+            {
+                await Task.Delay(120);
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    if (!_views.ContainsKey(name))
+                        GetRouteView(name);
+                });
+            }
+            catch (Exception exception)
+            {
+                failures.Add($"{name}: {exception.Message}");
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            var details = string.Join("; ", failures);
+            await MainThread.InvokeOnMainThreadAsync(() =>
+                SharedLayout.ShowNotification("Some screens could not be preloaded", details));
+        }
+    }
+
+    private bool ShowRoute(string target)
+    {
+        if (string.Equals(CurrentRoute, target, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var parts = target.Split('?', 2);
+        var name = parts[0].Trim('/');
+        var measurement = UiPerformance.BeginNavigation(name);
+        var sameRoute = string.Equals(CurrentRoute.Split('?')[0], name, StringComparison.OrdinalIgnoreCase);
+        var view = sameRoute && SharedLayout.PageContent is RoutedView active ? active : GetRouteView(name);
+        measurement?.MarkConstructed();
+        var layout = FindRouteLayout(view);
+        if (layout is null)
+            throw new InvalidOperationException($"Route '{name}' has no route layout.");
+
+        var query = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        if (parts.Length > 1)
+        {
+            foreach (var pair in parts[1].Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var entry = pair.Split('=', 2);
+                query[Uri.UnescapeDataString(entry[0])] = entry.Length > 1
+                    ? System.Net.WebUtility.UrlDecode(entry[1]) : string.Empty;
+            }
+        }
+
+        if (view is IQueryAttributable queryTarget)
+            queryTarget.ApplyQueryAttributes(query);
+
+        CurrentRoute = target;
+        _activeLayout = layout;
+        SharedLayout.ApiBaseUrl = layout.ApiBaseUrl;
+        SharedLayout.CurrentPath = layout.CurrentPath;
+        SharedLayout.IsFullBleedContent = layout.IsFullBleedContent;
+        if (!ReferenceEquals(SharedLayout.PageContent, view))
+            SharedLayout.PageContent = view;
+        measurement?.Observe(view);
+        return true;
     }
 
     private RoutedView GetRouteView(string name)
@@ -115,11 +227,10 @@ public partial class AppShell : ContentPage
         if (_views.TryGetValue(name, out var cached)) return cached;
         if (name.Equals("smoke", StringComparison.OrdinalIgnoreCase))
             return _views[name] = CreateSmokeView();
-        if (!Routes.TryGetValue(name, out var type))
+        if (!Routes.TryGetValue(name, out var createView))
             throw new InvalidOperationException($"Unknown app route: {name}");
-        var view = (RoutedView)_services.GetRequiredService(type);
-        if (CachedRoutes.Contains(name)) _views[name] = view;
-        return view;
+        var view = createView(_services);
+        return _views[name] = view;
     }
 
     private static RouteLayout? FindRouteLayout(View? view)
@@ -146,8 +257,30 @@ public partial class AppShell : ContentPage
     protected override bool OnBackButtonPressed()
     {
         if (_history.Count == 0) return base.OnBackButtonPressed();
-        ShowRoute(_history.Pop(), false);
+        _ = GoBackAsync();
         return true;
+    }
+
+    private static View CreateStartupPlaceholder() => new Grid
+    {
+        HorizontalOptions = LayoutOptions.Fill,
+        VerticalOptions = LayoutOptions.Fill,
+        Children =
+        {
+            new ActivityIndicator
+            {
+                IsRunning = true,
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.Center
+            }
+        }
+    };
+
+    private enum NavigationAction
+    {
+        Push,
+        Replace,
+        Reset
     }
 
     private static RoutedView CreateSmokeView()
