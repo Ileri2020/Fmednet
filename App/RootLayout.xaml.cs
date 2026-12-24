@@ -90,11 +90,13 @@ public partial class RootLayout : ContentView
     private bool _sessionChecked;
     private bool _isMobileSearchLayout;
     private bool _isMobileSearchOpen;
+    private bool _responsiveLayoutUpdateQueued;
     private bool _notificationErrorShown;
     private bool _apiNotificationsSubscribed;
     private bool _sidebarConcernsLoaded;
     private bool _showAllSidebarConcerns;
     private string? _navigationSignature;
+    private double _pendingAllocatedWidth;
     private ProductCard? _editingProductCard;
     private DiscoveryProduct? _quickViewProduct;
     private CartClient? _headerCartClient;
@@ -283,63 +285,43 @@ public partial class RootLayout : ContentView
         };
     }
 
-    internal async Task PrepareRouteViewAsync(RoutedView view)
-    {
-        if (!RouteContent.Children.Contains(view))
-        {
-            view.IsVisible = true;
-            view.Opacity = 0;
-            view.InputTransparent = true;
-            view.ZIndex = 0;
-            RouteContent.Children.Add(view);
-        }
-
-        if (view.Width <= 0 || view.Height <= 0)
-        {
-            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            EventHandler? sizeChanged = null;
-            sizeChanged = (_, _) =>
-            {
-                if (view.Width <= 0 || view.Height <= 0)
-                    return;
-
-                view.SizeChanged -= sizeChanged;
-                completion.TrySetResult();
-            };
-            view.SizeChanged += sizeChanged;
-            sizeChanged(view, EventArgs.Empty);
-            await completion.Task;
-        }
-
-        if (!ReferenceEquals(PageContent, view))
-            await MainThread.InvokeOnMainThreadAsync(() => view.IsVisible = false);
-    }
-
     private void ShowPageContent(View? pageContent)
     {
         if (pageContent is null)
             return;
 
+        foreach (var child in RouteContent.Children.ToArray())
+        {
+            if (!ReferenceEquals(child, pageContent))
+                RouteContent.Children.Remove(child);
+        }
+
         if (!RouteContent.Children.Contains(pageContent))
             RouteContent.Children.Add(pageContent);
 
-        foreach (var child in RouteContent.Children)
-        {
-            if (child is not View childView)
-                continue;
-
-            var isActive = ReferenceEquals(childView, pageContent);
-            childView.IsVisible = isActive;
-            childView.Opacity = isActive ? 1 : 0;
-            childView.InputTransparent = !isActive;
-            childView.ZIndex = isActive ? 1 : 0;
-        }
+        pageContent.IsVisible = true;
+        pageContent.Opacity = 1;
+        pageContent.InputTransparent = false;
+        pageContent.ZIndex = 1;
     }
 
     protected override void OnSizeAllocated(double width, double height)
     {
         var layoutStart = UiPerformance.LayoutStart();
         base.OnSizeAllocated(width, height);
+        _pendingAllocatedWidth = width;
+        if (!_responsiveLayoutUpdateQueued)
+        {
+            _responsiveLayoutUpdateQueued = true;
+            Dispatcher.Dispatch(ApplyPendingResponsiveLayout);
+        }
+        UiPerformance.LayoutCompleted(layoutStart);
+    }
+
+    private void ApplyPendingResponsiveLayout()
+    {
+        _responsiveLayoutUpdateQueued = false;
+        var width = _pendingAllocatedWidth;
         if (width > 0)
         {
             UpdatePageContentWidth();
@@ -357,7 +339,6 @@ public partial class RootLayout : ContentView
             }
         }
         PositionNavigationOverflowMenu();
-        UiPerformance.LayoutCompleted(layoutStart);
     }
 
     private void UpdatePageContentWidth()

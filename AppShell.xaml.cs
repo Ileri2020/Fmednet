@@ -163,8 +163,7 @@ public partial class AppShell : ContentPage
         {
             try
             {
-                var view = await MainThread.InvokeOnMainThreadAsync(() => GetRouteView(name));
-                await MainThread.InvokeOnMainThreadAsync(() => SharedLayout.PrepareRouteViewAsync(view));
+                await MainThread.InvokeOnMainThreadAsync(() => GetRouteView(name));
                 await Task.Yield();
             }
             catch (Exception exception)
