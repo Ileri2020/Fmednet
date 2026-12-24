@@ -39,7 +39,8 @@ public partial class AdminPage : RoutedView
         };
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     private async Task RenderAsync()

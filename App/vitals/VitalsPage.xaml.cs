@@ -23,7 +23,8 @@ public partial class VitalsPage : RoutedView
     public VitalsPage()
     {
         InitializeComponent();
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     private async Task RenderAsync()

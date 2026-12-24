@@ -24,6 +24,7 @@ public partial class ProductDetailsPage : RoutedView, IQueryAttributable
     {
         InitializeComponent();
         BindingContext = this;
+        ManageInitialLoad();
         AddToCartCommand = new Command(async () => await AddToCartAsync());
         WhatsAppCommand = new Command(async () => await OpenWhatsAppAsync());
         PreviousImageCommand = new Command(() => ChangeProductImage(-1));
@@ -152,11 +153,16 @@ public partial class ProductDetailsPage : RoutedView, IQueryAttributable
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         if (!query.TryGetValue("id", out var value))
+        {
+            CompleteInitialLoad();
             return;
+        }
 
         _productId = Convert.ToString(value);
         if (!string.IsNullOrWhiteSpace(_productId))
             _ = LoadProductAsync(_productId);
+        else
+            CompleteInitialLoad();
     }
 
     private async Task LoadProductAsync(string productId)
@@ -196,6 +202,7 @@ public partial class ProductDetailsPage : RoutedView, IQueryAttributable
         {
             IsLoading = false;
             NotifyProductChanged();
+            CompleteInitialLoad();
         }
     }
 

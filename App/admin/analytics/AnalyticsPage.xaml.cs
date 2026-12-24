@@ -22,7 +22,8 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
     {
         InitializeComponent();
         PageLayout.CurrentPath = "/admin/analytics";
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)

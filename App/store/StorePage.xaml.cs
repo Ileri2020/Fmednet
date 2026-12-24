@@ -9,11 +9,14 @@ namespace EEE.ClientApp.Pages;
 public partial class StorePage : RoutedView, IQueryAttributable
 {
     private bool _isCompactLayout;
+    private bool _storeProductsLoadStarted;
 
     public StorePage()
     {
         InitializeComponent();
         BindingContext = this;
+        ManageInitialLoad();
+        StoreProducts.PropertyChanged += OnStoreProductsPropertyChanged;
         ContactCommand = new Command(async () => await PageLayout.NavigateToAsync("/contact"));
         OpenSpecialOrderCommand = new Command(() => SpecialOrderForm.IsOpen = true);
         ToggleStoreCardLayoutCommand = new Command(ToggleStoreCardLayout);
@@ -61,6 +64,21 @@ public partial class StorePage : RoutedView, IQueryAttributable
         CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
         AppSettings.Changed += OnAppSettingsChanged;
         UpdateSessionBindings();
+        if (StoreProducts.HasLoaded || StoreProducts.HasStatus)
+            CompleteInitialLoad();
+        else if (StoreProducts.IsLoading)
+            _storeProductsLoadStarted = true;
+    }
+
+    private void OnStoreProductsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName != nameof(Stocks.IsLoading))
+            return;
+
+        if (StoreProducts.IsLoading)
+            _storeProductsLoadStarted = true;
+        else if (_storeProductsLoadStarted)
+            CompleteInitialLoad();
     }
 
     private void OnStoreUnloaded(object? sender, EventArgs args)

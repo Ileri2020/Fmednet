@@ -21,7 +21,8 @@ public partial class SheetPage : RoutedView, IQueryAttributable
     public SheetPage()
     {
         InitializeComponent();
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)

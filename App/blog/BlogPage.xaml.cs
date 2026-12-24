@@ -53,7 +53,8 @@ public partial class BlogPage : RoutedView
             await DisplayAlertAsync("Post could not be published", exception.Message, "OK");
         PostList.RequestFailed += async (_, exception) =>
             await DisplayAlertAsync("Posts unavailable", exception.Message, "OK");
-        Loaded += async (_, _) => await LoadIdentityAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(LoadIdentityAsync);
     }
 
     protected override void OnSizeAllocated(double width, double height)

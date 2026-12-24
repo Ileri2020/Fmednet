@@ -154,12 +154,13 @@ public sealed class PrivacyPage : StaticInfoPage
     {
         AddExternalLink("View the full privacy policy", AppEnvironment.PrivacyUrl);
         AddExternalLink("Contact privacy support", "contact");
-        Loaded += async (_, _) =>
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(async () =>
         {
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
             if (user is not null)
                 AddTermsAgreements(user.Id);
-        };
+        });
     }
 }
 
@@ -175,11 +176,12 @@ public sealed class TermsPage : StaticInfoPage
     {
         AddExternalLink("View the full terms", AppEnvironment.TermsUrl);
         AddExternalLink("Contact support", "contact");
-        Loaded += async (_, _) =>
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(async () =>
         {
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
             if (user is not null)
                 AddTermsAgreements(user.Id);
-        };
+        });
     }
 }

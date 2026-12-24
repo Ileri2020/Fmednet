@@ -69,7 +69,8 @@ public partial class SalesPage : RoutedView
                 ReceiptPrintStatus.IsVisible = true;
             }
         };
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     private async Task RenderAsync()

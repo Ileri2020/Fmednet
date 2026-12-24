@@ -19,7 +19,8 @@ public partial class PharmacistPage : RoutedView
             await DisplayAlertAsync("Sign in failed", exception.Message, "OK");
         PharmacistChat.RequestFailed += async (_, exception) =>
             await DisplayAlertAsync("Chat unavailable", exception.Message, "OK");
-        Loaded += async (_, _) => await LoadIdentityAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(LoadIdentityAsync);
     }
 
     public bool IsLoadingIdentity

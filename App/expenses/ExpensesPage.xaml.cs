@@ -27,7 +27,8 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         ConfigureViewDialog();
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)

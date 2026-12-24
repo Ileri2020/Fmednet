@@ -47,7 +47,8 @@ public partial class StockPage : RoutedView, IQueryAttributable
         InitializeComponent();
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)

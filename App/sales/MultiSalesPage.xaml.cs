@@ -40,7 +40,8 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 ReceiptPrintStatus.IsVisible = true;
             }
         };
-        Loaded += async (_, _) => await RenderAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -292,8 +293,9 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             AddSaleLine(lineContainer, totalSales);
         lineContainer.Children.Add(_saleAddRowButton);
         RefreshSaleTotal(totalSales);
-        _ = LoadSaleCatalogAsync();
-        _ = LoadCustomerNamesAsync(customerAutocomplete);
+        await Task.WhenAll(
+            LoadSaleCatalogAsync(),
+            LoadCustomerNamesAsync(customerAutocomplete));
         if (editId is null)
             return;
 

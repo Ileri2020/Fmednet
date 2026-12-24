@@ -76,12 +76,13 @@ public partial class DesktopSyncPage : RoutedView
         InitializeComponent();
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
+        ManageInitialLoad();
         Loaded += async (_, _) =>
         {
             if (_isLoaded)
                 return;
             _isLoaded = true;
-            await LoadAsync();
+            await RunInitialLoadAsync(LoadAsync);
         };
     }
 

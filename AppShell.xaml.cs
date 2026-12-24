@@ -52,6 +52,9 @@ public partial class AppShell : ContentPage
 #endif
     };
 
+    internal static bool IsNativeRoute(string route) =>
+        Routes.ContainsKey(route.Trim('/'));
+
     public AppShell(IServiceProvider services)
     {
         _services = services;
@@ -78,6 +81,7 @@ public partial class AppShell : ContentPage
             SharedLayout.PageContent = CreateStartupPlaceholder();
         }
         Content = SharedLayout;
+        SharedLayout.IsPrewarming = true;
         await ResetAsync("sales");
         _started = true;
         _ = PrewarmRoutesAsync();
@@ -155,31 +159,30 @@ public partial class AppShell : ContentPage
 
     private async Task PrewarmRoutesAsync()
     {
-        await Task.Delay(750);
         var failures = new List<string>();
-        foreach (var name in Routes.Keys)
+        try
         {
-            try
+            foreach (var name in Routes.Keys)
             {
-                await Task.Delay(120);
-                await MainThread.InvokeOnMainThreadAsync(() =>
+                try
                 {
-                    if (!_views.ContainsKey(name))
-                        GetRouteView(name);
-                });
+                    await MainThread.InvokeOnMainThreadAsync(() => GetRouteView(name));
+                    await Task.Yield();
+                }
+                catch (Exception exception)
+                {
+                    failures.Add($"{name}: {exception.Message}");
+                }
             }
-            catch (Exception exception)
-            {
-                failures.Add($"{name}: {exception.Message}");
-            }
+        }
+        finally
+        {
+            await MainThread.InvokeOnMainThreadAsync(() => SharedLayout.IsPrewarming = false);
         }
 
         if (failures.Count > 0)
-        {
-            var details = string.Join("; ", failures);
             await MainThread.InvokeOnMainThreadAsync(() =>
-                SharedLayout.ShowNotification("Some screens could not be preloaded", details));
-        }
+                SharedLayout.ShowNotification("Some screens could not be preloaded", string.Join("; ", failures)));
     }
 
     private bool ShowRoute(string target)
@@ -192,6 +195,8 @@ public partial class AppShell : ContentPage
         var measurement = UiPerformance.BeginNavigation(name);
         var sameRoute = string.Equals(CurrentRoute.Split('?')[0], name, StringComparison.OrdinalIgnoreCase);
         var view = sameRoute && SharedLayout.PageContent is RoutedView active ? active : GetRouteView(name);
+        view.InitialLoadCompleted -= OnRouteInitialLoadCompleted;
+        view.InitialLoadCompleted += OnRouteInitialLoadCompleted;
         measurement?.MarkConstructed();
         var layout = FindRouteLayout(view);
         if (layout is null)
@@ -216,10 +221,17 @@ public partial class AppShell : ContentPage
         SharedLayout.ApiBaseUrl = layout.ApiBaseUrl;
         SharedLayout.CurrentPath = layout.CurrentPath;
         SharedLayout.IsFullBleedContent = layout.IsFullBleedContent;
+        SharedLayout.IsPageLoading = !view.IsInitialLoadComplete;
         if (!ReferenceEquals(SharedLayout.PageContent, view))
             SharedLayout.PageContent = view;
         measurement?.Observe(view);
         return true;
+    }
+
+    private void OnRouteInitialLoadCompleted(object? sender, EventArgs args)
+    {
+        if (sender is RoutedView view && ReferenceEquals(SharedLayout.PageContent, view))
+            SharedLayout.IsPageLoading = false;
     }
 
     private RoutedView GetRouteView(string name)

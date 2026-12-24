@@ -24,7 +24,7 @@ public partial class RootLayout : ContentView
             propertyChanged: (bindable, oldValue, newValue) =>
             {
                 if (bindable is RootLayout layout && layout.PageContentPresenter is not null)
-                    layout.PageContentPresenter.Content = newValue as View;
+                    layout.RouteContent.Content = newValue as View;
             });
     public static readonly BindableProperty IsFullBleedContentProperty =
         BindableProperty.Create(nameof(IsFullBleedContent), typeof(bool), typeof(RootLayout), false,
@@ -33,6 +33,12 @@ public partial class RootLayout : ContentView
                 if (bindable is RootLayout layout)
                     layout.UpdatePageContentWidth();
             });
+    public static readonly BindableProperty IsPageLoadingProperty =
+        BindableProperty.Create(nameof(IsPageLoading), typeof(bool), typeof(RootLayout), false,
+            propertyChanged: (bindable, _, _) => ((RootLayout)bindable).OnPropertyChanged(nameof(ShowPageLoading)));
+    public static readonly BindableProperty IsPrewarmingProperty =
+        BindableProperty.Create(nameof(IsPrewarming), typeof(bool), typeof(RootLayout), false,
+            propertyChanged: (bindable, _, _) => ((RootLayout)bindable).OnPropertyChanged(nameof(ShowPageLoading)));
     public static readonly BindableProperty ApiBaseUrlProperty =
         BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(RootLayout), AppEnvironment.ApiBaseUrl);
     public static readonly BindableProperty CurrentPathProperty =
@@ -397,6 +403,9 @@ public partial class RootLayout : ContentView
 
     public View? PageContent { get => (View?)GetValue(PageContentProperty); set => SetValue(PageContentProperty, value); }
     public bool IsFullBleedContent { get => (bool)GetValue(IsFullBleedContentProperty); set => SetValue(IsFullBleedContentProperty, value); }
+    public bool IsPageLoading { get => (bool)GetValue(IsPageLoadingProperty); set => SetValue(IsPageLoadingProperty, value); }
+    public bool IsPrewarming { get => (bool)GetValue(IsPrewarmingProperty); set => SetValue(IsPrewarmingProperty, value); }
+    public bool ShowPageLoading => IsPageLoading || IsPrewarming;
     public string ApiBaseUrl { get => (string)GetValue(ApiBaseUrlProperty); set => SetValue(ApiBaseUrlProperty, value); }
     public string CurrentPath { get => (string)GetValue(CurrentPathProperty); set => SetValue(CurrentPathProperty, value); }
     public bool IsMobileSearchLayout
@@ -525,7 +534,7 @@ public partial class RootLayout : ContentView
     public event Action<object?, Exception>? NavigationFailed;
     public event Action<object?, Exception>? RequestFailed;
 
-    private async void OnLoaded(object? sender, EventArgs args)
+    private void OnLoaded(object? sender, EventArgs args)
     {
         ProductCard.EditRequested -= OnProductEditRequested;
         ProductCard.EditRequested += OnProductEditRequested;
@@ -552,38 +561,41 @@ public partial class RootLayout : ContentView
         }
 
         UpdateNavigationItems();
-        var shouldCheckRemoteSession = !_sessionChecked
-            && (!CommerceSessionState.HasCheckedSession || IsDesktopDefaultStaffAccount);
-        if (shouldCheckRemoteSession)
+        if (!_sessionChecked)
         {
             _sessionChecked = true;
-            try
-            {
-                var signedInUser = await UtilityApi.GetSignedInUserAsync(ApiBaseUrl);
-                if (signedInUser is not null)
-                    CommerceSessionState.CurrentUser = signedInUser;
-            }
-            catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
-            {
-                // Keep the local default staff identity available if the service is offline.
-#if !WINDOWS
-                CommerceSessionState.CurrentUser = null;
-#endif
-            }
+            _ = InitializeRootContextAsync();
         }
         else
         {
-            _sessionChecked = true;
 #if WINDOWS
             if (DesktopSessionDefaults.Enabled
                 && CommerceSessionState.CurrentUser?.Id == DesktopSessionDefaults.CreateStaffUser().Id)
                 _ = DesktopSyncDatabase.SetUserAsync(CommerceSessionState.CurrentUser.Id);
 #endif
+            _ = LoadSidebarConcernsAsync();
+            _ = RefreshOfflineSyncStatusAsync();
         }
+    }
+
+    private async Task InitializeRootContextAsync()
+    {
+        try
+        {
+            await CommerceSessionState.GetOrLoadCurrentUserAsync(ApiBaseUrl);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Root session request failed: {exception}");
+#if !WINDOWS
+            CommerceSessionState.CurrentUser = null;
+#endif
+        }
+
         UpdateNavigationItems();
         NotifyUserStateChanged();
-        await LoadSidebarConcernsAsync();
-        await RefreshOfflineSyncStatusAsync();
+        _ = LoadSidebarConcernsAsync();
+        _ = RefreshOfflineSyncStatusAsync();
     }
 
     private async Task LoadSidebarConcernsAsync()
@@ -1508,6 +1520,18 @@ public partial class RootLayout : ContentView
         {
             var productId = route["products/".Length..];
             await NavigateShellAsync($"product?id={Uri.EscapeDataString(Uri.UnescapeDataString(productId))}");
+            return;
+        }
+
+        if (route.Equals("orders", StringComparison.OrdinalIgnoreCase))
+        {
+            await NavigateShellAsync("cart");
+            return;
+        }
+
+        if (AppShell.IsNativeRoute(route))
+        {
+            await NavigateShellAsync(string.IsNullOrWhiteSpace(query) ? route : $"{route}?{query}");
             return;
         }
 

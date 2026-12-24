@@ -137,7 +137,8 @@ public partial class AccountPage : RoutedView
             SetCurrentUser(activeUser);
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
-        Loaded += async (_, _) => await LoadSessionAsync();
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(LoadSessionAsync);
     }
 
     public CommerceChatUser? CurrentUser

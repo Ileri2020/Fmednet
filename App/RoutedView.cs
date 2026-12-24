@@ -3,6 +3,9 @@ namespace EEE.ClientApp;
 // A route body hosted by the persistent app page. Dialogs belong to that page.
 public class RoutedView : ContentView
 {
+    private bool _managesInitialLoad;
+    private bool _isInitialLoadComplete;
+
     public RoutedView()
     {
         Loaded += (_, _) =>
@@ -11,10 +14,37 @@ public class RoutedView : ContentView
             EEE.Components.UI.TailwindStyle.SetClasses(
                 this,
                 "bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20");
+            if (!_managesInitialLoad)
+                CompleteInitialLoad();
         };
     }
 
     public string? Title { get; set; }
+    public bool IsInitialLoadComplete => _isInitialLoadComplete;
+    public event EventHandler? InitialLoadCompleted;
+
+    protected void ManageInitialLoad() => _managesInitialLoad = true;
+
+    protected async Task RunInitialLoadAsync(Func<Task> load)
+    {
+        try
+        {
+            await load();
+        }
+        finally
+        {
+            CompleteInitialLoad();
+        }
+    }
+
+    protected void CompleteInitialLoad()
+    {
+        if (_isInitialLoadComplete)
+            return;
+
+        _isInitialLoadComplete = true;
+        InitialLoadCompleted?.Invoke(this, EventArgs.Empty);
+    }
 
     private static Page Host => AppShell.Current
         ?? throw new InvalidOperationException("The app host is not available.");
