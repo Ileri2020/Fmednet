@@ -55,6 +55,7 @@ public partial class SalesPage : RoutedView
     private bool _isSubmitting;
     private bool _catalogLoaded;
     private bool _isUpdatingProductSearch;
+    private bool _isRefreshingAfterSignIn;
 
     public SalesPage()
     {
@@ -71,11 +72,15 @@ public partial class SalesPage : RoutedView
             }
         };
         ManageInitialLoad();
+        Loaded += OnSalesPageLoaded;
+        Unloaded += OnSalesPageUnloaded;
         Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
     private async Task RenderAsync()
     {
+        SalesScroll.IsVisible = true;
+        SignInRequiredPrompt.IsVisible = false;
         AccessLoading.IsVisible = AccessLoading.IsRunning = true;
         Workspace.Children.Clear();
         try
@@ -83,9 +88,7 @@ public partial class SalesPage : RoutedView
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
             if (user is null)
             {
-                SetHeading("Sign in required", "You are not signed in. Sign in with a staff or administrator account to use Quick sales.");
-                Workspace.Children.Add(CreateActionButton("Sign in", async () =>
-                    await PageLayout.NavigateToAsync("/login"), outline: true));
+                ShowSignInPrompt();
                 return;
             }
 
@@ -110,8 +113,7 @@ public partial class SalesPage : RoutedView
                 isForbidden ? "Access denied" : "Quick sales unavailable",
                 GetSignInFailureMessage(exception));
             if (isUnauthorized)
-                Workspace.Children.Add(CreateActionButton("Sign in", async () =>
-                    await PageLayout.NavigateToAsync("/login"), outline: true));
+                ShowSignInPrompt();
             else if (isForbidden)
                 Workspace.Children.Add(CreateActionButton("Open my account", async () =>
                     await PageLayout.NavigateToAsync("/account"), outline: true));
@@ -125,6 +127,57 @@ public partial class SalesPage : RoutedView
         finally
         {
             AccessLoading.IsVisible = AccessLoading.IsRunning = false;
+        }
+    }
+
+    private void ShowSignInPrompt()
+    {
+        SalesScroll.IsVisible = false;
+        SignInRequiredPrompt.IsVisible = true;
+    }
+
+    private void OnSignInRequiredClicked(object? sender, EventArgs args)
+    {
+        if (AppShell.Current?.SharedLayout is { } sharedLayout)
+            sharedLayout.LoginCommand.Execute(null);
+        else
+            _ = PageLayout.NavigateToAsync("/login");
+    }
+
+    private void OnSalesPageLoaded(object? sender, EventArgs args)
+    {
+        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
+        CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
+    }
+
+    private void OnSalesPageUnloaded(object? sender, EventArgs args) =>
+        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
+
+    private void OnCurrentUserChanged()
+    {
+        if (CommerceSessionState.CurrentUser is null)
+            return;
+
+        Dispatcher.Dispatch(() =>
+        {
+            if (SignInRequiredPrompt.IsVisible)
+                _ = RefreshAfterSignInAsync();
+        });
+    }
+
+    private async Task RefreshAfterSignInAsync()
+    {
+        if (_isRefreshingAfterSignIn)
+            return;
+
+        _isRefreshingAfterSignIn = true;
+        try
+        {
+            await RunInitialLoadAsync(RenderAsync);
+        }
+        finally
+        {
+            _isRefreshingAfterSignIn = false;
         }
     }
 

@@ -28,6 +28,7 @@ internal static class UtilityApi
     };
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     internal static event Action<string, string>? UserNotificationRequested;
+    internal static event Action? RouteDataChanged;
     private static readonly AsyncLocal<ApiRequestScope?> CurrentRequestScope = new();
 #if INVENTORY_LOCAL_DB
     private static string DesktopUserKey => $"{AppEnvironment.AppSlug}.desktop.signed-in-user.v1";
@@ -107,13 +108,20 @@ internal static class UtilityApi
             response = await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
             if (productCacheKey is not null)
                 await CacheProductResponseAsync(productCacheKey, response, cancellationToken);
-            else if (method != HttpMethod.Get && IsProductCacheInvalidationMutation(uri))
+            else if (method != HttpMethod.Get)
             {
-                InvalidateProductResponseCache();
+                if (IsProductCacheInvalidationMutation(uri))
+                {
+                    InvalidateProductResponseCache();
 #if INVENTORY_LOCAL_DB
-                if (DesktopDataModeState.Mode != DesktopDataMode.Offline)
-                    await DesktopSyncDatabase.ClearApiResponsesAsync();
+                    if (DesktopDataModeState.Mode != DesktopDataMode.Offline)
+                        await DesktopSyncDatabase.ClearApiResponsesAsync();
 #endif
+                }
+                else if (IsRouteDataMutation(uri))
+                {
+                    RouteDataChanged?.Invoke();
+                }
             }
             return response;
         }
@@ -181,8 +189,9 @@ internal static class UtilityApi
 
     internal static void InvalidateProductResponseCache()
     {
-            lock (ProductResponseCacheLock)
-                ProductResponseCache.Clear();
+        lock (ProductResponseCacheLock)
+            ProductResponseCache.Clear();
+        RouteDataChanged?.Invoke();
     }
 
     private static string? GetProductResponseCacheKey(Uri uri)
@@ -343,6 +352,18 @@ internal static class UtilityApi
                 || string.Equals(model, "category", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(model, "brand", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(model, "healthConcern", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsRouteDataMutation(Uri uri)
+    {
+        var path = uri.AbsolutePath;
+        return path.Contains("/api/inventory/", StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/api/expenses", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/api/vitals", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/api/stock", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/api/desktop-sync", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/api/sheet", StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed record CachedProductResponse(
@@ -581,6 +602,10 @@ internal static class UtilityApi
                 if (DesktopDataModeState.Mode != DesktopDataMode.Offline)
                     await DesktopSyncDatabase.ClearApiResponsesAsync();
 #endif
+            }
+            else if (method != HttpMethod.Get && IsRouteDataMutation(uri))
+            {
+                RouteDataChanged?.Invoke();
             }
             return response;
         }

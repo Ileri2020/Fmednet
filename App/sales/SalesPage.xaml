@@ -8,7 +8,7 @@
                 ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20">
     <app:RouteLayout x:Name="PageLayout" CurrentPath="/sales" IsFullBleedContent="True">
         <Grid>
-            <app:RouteScrollView VerticalScrollBarVisibility="Always"
+            <app:RouteScrollView x:Name="SalesScroll" VerticalScrollBarVisibility="Always"
                                  BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}"
                                  ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20">
                 <VerticalStackLayout Padding="0" Spacing="{StaticResource TWSpacing3}"
@@ -22,6 +22,34 @@
                     <VerticalStackLayout x:Name="Workspace" Spacing="{StaticResource TWSpacing3}" />
                 </VerticalStackLayout>
             </app:RouteScrollView>
+
+            <Border x:Name="SignInRequiredPrompt"
+                    IsVisible="False"
+                    ZIndex="5"
+                    Margin="16"
+                    Padding="24"
+                    MaximumWidthRequest="440"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 24"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
+                    <Label Text="Sign in required"
+                           FontSize="24"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                    <Label Text="You are not signed in. Sign in with a staff or administrator account to use Quick sales."
+                           HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                    <Button Text="Sign in"
+                            Style="{StaticResource ThemeButtonPrimary}"
+                            HorizontalOptions="Center"
+                            Clicked="OnSignInRequiredClicked" />
+                </VerticalStackLayout>
+            </Border>
 
             <ui:Dialog x:Name="BarcodeDialog" Title="Scan product barcode">
                 <ui:Dialog.BodyContent>

@@ -48,26 +48,6 @@
                     </Grid>
                 </VerticalStackLayout>
 
-                <VerticalStackLayout IsVisible="{Binding IsAuthFormOpen, Source={x:Reference AccountRoot}}"
-                                     Spacing="{StaticResource TWSpacing2}" MaximumWidthRequest="700"
-                                     HorizontalOptions="Center">
-                    <ui:Button Text="Back to account options" Variant="Ghost"
-                               HorizontalOptions="Start"
-                               Command="{Binding CloseAuthFormCommand, Source={x:Reference AccountRoot}}" />
-                    <ui:ResponsiveGrid ColumnDefinitions="*,*" ColumnSpacing="24"
-                                       CompactBreakpoint="{StaticResource TWBreakpointMd}"
-                                       SmallBreakpoint="{StaticResource TWBreakpointMd}" UseWindowWidthForBreakpoints="True">
-                    <utility:Login x:Name="AccountLogin" Grid.Column="0"
-                                   MaximumWidthRequest="500" HorizontalOptions="Center"
-                                   IsVisible="{Binding IsLoginVisible, Source={x:Reference AccountRoot}}"
-                                   ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
-                    <utility:Signup x:Name="AccountSignup" Grid.Column="1"
-                                    MaximumWidthRequest="500" HorizontalOptions="Center"
-                                    IsVisible="{Binding IsSignupVisible, Source={x:Reference AccountRoot}}"
-                                    ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
-                    </ui:ResponsiveGrid>
-                </VerticalStackLayout>
-
                 <VerticalStackLayout IsVisible="{Binding IsAuthenticatedAccountVisible, Source={x:Reference AccountRoot}}" Spacing="{StaticResource TWSpacing3_5}">
                     <ui:Card CardPadding="{StaticResource TWPadding4}">
                         <ui:Card.BodyContent>

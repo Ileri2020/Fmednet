@@ -14,6 +14,7 @@ public partial class AppShell : ContentPage
     private readonly Stack<string> _history = new();
     private readonly SemaphoreSlim _navigationGate = new(1, 1);
     private RouteLayout? _activeLayout;
+    private long _navigationIntent;
     private bool _started;
 
     public static AppShell? Current { get; private set; }
@@ -94,6 +95,8 @@ public partial class AppShell : ContentPage
         _services = services;
         InitializeComponent();
         Current = this;
+        UtilityApi.RouteDataChanged -= OnRouteDataChanged;
+        UtilityApi.RouteDataChanged += OnRouteDataChanged;
         Content = CreateStartupPlaceholder();
     }
 
@@ -121,7 +124,6 @@ public partial class AppShell : ContentPage
         await ResetAsync("sales");
 #endif
         _started = true;
-        _ = PrewarmRoutesAsync();
     }
 
     public Task NavigateAsync(string route) => NavigateCoreAsync(route, NavigationAction.Push);
@@ -132,12 +134,15 @@ public partial class AppShell : ContentPage
 
     public async Task<bool> GoBackAsync()
     {
+        var navigationIntent = Interlocked.Increment(ref _navigationIntent);
         await _navigationGate.WaitAsync();
         try
         {
             var navigated = false;
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
+                if (navigationIntent != Interlocked.Read(ref _navigationIntent))
+                    return;
                 if (!_history.TryPeek(out var previous) || !ShowRoute(previous))
                     return;
 
@@ -154,20 +159,22 @@ public partial class AppShell : ContentPage
 
     internal Task RefreshCurrentRouteAsync()
     {
-        if (string.IsNullOrWhiteSpace(CurrentRoute))
-            return Task.CompletedTask;
-
-        var refreshRoute = $"{CurrentRoute}{(CurrentRoute.Contains('?') ? '&' : '?')}refresh={Guid.NewGuid():N}";
-        return NavigateCoreAsync(refreshRoute, NavigationAction.Replace);
+        return SharedLayout?.PageContent is RoutedView view
+            ? view.RefreshInitialLoadAsync()
+            : Task.CompletedTask;
     }
 
     private async Task NavigateCoreAsync(string route, NavigationAction action)
     {
+        var navigationIntent = Interlocked.Increment(ref _navigationIntent);
         await _navigationGate.WaitAsync();
         try
         {
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
+                if (navigationIntent != Interlocked.Read(ref _navigationIntent))
+                    return;
+
                 var target = NormalizeRoute(route);
                 var previousRoute = CurrentRoute;
                 var changed = ShowRoute(target);
@@ -191,29 +198,12 @@ public partial class AppShell : ContentPage
         return target.Length == 0 ? "home" : target;
     }
 
-    private async Task PrewarmRoutesAsync()
-    {
-        var failures = new List<string>();
-        foreach (var name in Routes.Keys)
+    private void OnRouteDataChanged() =>
+        MainThread.BeginInvokeOnMainThread(() =>
         {
-            try
-            {
-                await MainThread.InvokeOnMainThreadAsync(() => GetRouteView(name));
-                await Task.Yield();
-            }
-            catch (Exception exception)
-            {
-                failures.Add(name);
-                System.Diagnostics.Debug.WriteLine($"Route '{name}' prewarm failed: {exception}");
-            }
-        }
-
-        if (failures.Count > 0)
-            await MainThread.InvokeOnMainThreadAsync(() =>
-                SharedLayout.ShowNotification(
-                    "Some screens could not be preloaded",
-                    $"These screens will load when opened: {string.Join(", ", failures)}."));
-    }
+            foreach (var view in _views.Values)
+                view.MarkInitialLoadStale();
+        });
 
     private bool ShowRoute(string target)
     {

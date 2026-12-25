@@ -11,9 +11,7 @@ public partial class AccountPage : RoutedView
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private bool _isSignedIn;
-    private bool _isSigningUp;
     private bool _isLoading;
-    private bool _isAuthFormOpen;
     private bool _hasStatus;
     private string _statusMessage = string.Empty;
     private CommerceChatUser? _currentUser;
@@ -36,19 +34,8 @@ public partial class AccountPage : RoutedView
         OpenSupportCommand = new Command(async () => await PageLayout.NavigateToAsync("/contact"));
         OpenPharmacistCommand = new Command(async () => await PageLayout.NavigateToAsync("/pharmacist"));
         OpenSettingsCommand = new Command(async () => await PageLayout.NavigateToAsync("/settings"));
-        OpenLoginCommand = new Command(() => OpenAuthForm(signUp: false));
-        OpenSignupCommand = new Command(() => OpenAuthForm(signUp: true));
-        CloseAuthFormCommand = new Command(() => IsAuthFormOpen = false);
-        AccountLogin.SignUpHostCommand = new Command(() => OpenAuthForm(signUp: true));
-        AccountLogin.LoginSucceeded += (_, user) => SetCurrentUser(user);
-        AccountLogin.RequestFailed += (_, exception) => SetStatus(exception.Message);
-        AccountSignup.LoginRequested += (_, _) => IsSigningUp = false;
-        AccountSignup.SignupSucceeded += (_, _) =>
-        {
-            IsSigningUp = false;
-            SetStatus("Account created. Sign in to continue.");
-        };
-        AccountSignup.RequestFailed += (_, exception) => SetStatus(exception.Message);
+        OpenLoginCommand = new Command(() => OpenSharedAuthDrawer(signUp: false));
+        OpenSignupCommand = new Command(() => OpenSharedAuthDrawer(signUp: true));
         EditProfile.ProfileSaved += (_, profile) =>
         {
             if (CurrentUser is not null)
@@ -140,6 +127,8 @@ public partial class AccountPage : RoutedView
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
         ManageInitialLoad();
+        Loaded += OnAccountLoaded;
+        Unloaded += OnAccountUnloaded;
         Loaded += async (_, _) => await RunInitialLoadAsync(LoadSessionAsync);
     }
 
@@ -289,8 +278,6 @@ public partial class AccountPage : RoutedView
             OnPropertyChanged(nameof(IsAuthenticatedAccountVisible));
             OnPropertyChanged(nameof(IsAuthEntryVisible));
             OnPropertyChanged(nameof(IsAuthChoiceVisible));
-            OnPropertyChanged(nameof(IsLoginVisible));
-            OnPropertyChanged(nameof(IsSignupVisible));
             OnPropertyChanged(nameof(IsNotAffiliate));
             OnPropertyChanged(nameof(HasNoShippingAddress));
         }
@@ -334,36 +321,7 @@ public partial class AccountPage : RoutedView
         : "Sign in or create an account to access your personal profile.";
     public bool IsAuthenticatedAccountVisible => IsSignedIn && !IsDesktopDefaultStaffAccount;
     public bool IsAuthEntryVisible => !IsSignedIn || IsDesktopDefaultStaffAccount;
-    public bool IsAuthChoiceVisible => IsAuthEntryVisible && !IsAuthFormOpen && !IsLoading;
-    public bool IsAuthFormOpen
-    {
-        get => _isAuthFormOpen;
-        private set
-        {
-            if (_isAuthFormOpen == value)
-                return;
-            _isAuthFormOpen = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IsAuthChoiceVisible));
-            OnPropertyChanged(nameof(IsLoginVisible));
-            OnPropertyChanged(nameof(IsSignupVisible));
-        }
-    }
-    public bool IsSigningUp
-    {
-        get => _isSigningUp;
-        private set
-        {
-            if (_isSigningUp == value)
-                return;
-            _isSigningUp = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IsLoginVisible));
-            OnPropertyChanged(nameof(IsSignupVisible));
-        }
-    }
-    public bool IsLoginVisible => IsAuthEntryVisible && IsAuthFormOpen && !IsSigningUp;
-    public bool IsSignupVisible => IsAuthEntryVisible && IsAuthFormOpen && IsSigningUp;
+    public bool IsAuthChoiceVisible => IsAuthEntryVisible && !IsLoading;
     public bool IsLoading
     {
         get => _isLoading;
@@ -441,7 +399,6 @@ public partial class AccountPage : RoutedView
     public ICommand OpenSettingsCommand { get; }
     public ICommand OpenLoginCommand { get; }
     public ICommand OpenSignupCommand { get; }
-    public ICommand CloseAuthFormCommand { get; }
     public bool HasInventoryAccess => IsAdmin || string.Equals(CurrentUser?.Role, "staff", StringComparison.OrdinalIgnoreCase);
     public bool IsCustomer => CurrentUser is not null && !HasInventoryAccess
         && !CurrentUser.Role.Equals("professional", StringComparison.OrdinalIgnoreCase)
@@ -503,18 +460,19 @@ public partial class AccountPage : RoutedView
 
     private void SetCurrentUser(CommerceChatUser? user)
     {
+        CommerceSessionState.CurrentUser = user;
+        ApplyCurrentUser(user);
+    }
+
+    private void ApplyCurrentUser(CommerceChatUser? user)
+    {
         CurrentUser = user;
         IsSignedIn = user is not null;
-        CommerceSessionState.CurrentUser = user;
-        if (user is not null && !string.Equals(user.Id, AppEnvironment.DesktopStaffId, StringComparison.Ordinal))
-            IsAuthFormOpen = false;
         OnPropertyChanged(nameof(IsDesktopDefaultStaffAccount));
         OnPropertyChanged(nameof(AuthPromptText));
         OnPropertyChanged(nameof(IsAuthenticatedAccountVisible));
         OnPropertyChanged(nameof(IsAuthEntryVisible));
         OnPropertyChanged(nameof(IsAuthChoiceVisible));
-        OnPropertyChanged(nameof(IsLoginVisible));
-        OnPropertyChanged(nameof(IsSignupVisible));
         OnPropertyChanged(nameof(HasNoAffiliateReferrals));
         OnPropertyChanged(nameof(HasNoAffiliatePayouts));
         if (user is null)
@@ -547,10 +505,30 @@ public partial class AccountPage : RoutedView
             _ = LoadAffiliateHistoryAsync();
     }
 
-    private void OpenAuthForm(bool signUp)
+    private void OnAccountLoaded(object? sender, EventArgs args)
     {
-        IsSigningUp = signUp;
-        IsAuthFormOpen = true;
+        CommerceSessionState.CurrentUserChanged -= OnSessionUserChanged;
+        CommerceSessionState.CurrentUserChanged += OnSessionUserChanged;
+        ApplyCurrentUser(CommerceSessionState.CurrentUser);
+    }
+
+    private void OnAccountUnloaded(object? sender, EventArgs args) =>
+        CommerceSessionState.CurrentUserChanged -= OnSessionUserChanged;
+
+    private void OnSessionUserChanged() =>
+        Dispatcher.Dispatch(() => ApplyCurrentUser(CommerceSessionState.CurrentUser));
+
+    private void OpenSharedAuthDrawer(bool signUp)
+    {
+        if (AppShell.Current?.SharedLayout is not { } sharedLayout)
+        {
+            SetStatus("Sign-in is unavailable right now. Please try again.");
+            return;
+        }
+
+        var command = signUp ? sharedLayout.SignupCommand : sharedLayout.LoginCommand;
+        if (command.CanExecute(null))
+            command.Execute(null);
     }
 
     private void OnLoginChoiceClicked(object? sender, EventArgs args) =>

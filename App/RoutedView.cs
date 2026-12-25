@@ -5,19 +5,26 @@ namespace EEE.ClientApp;
 // A route body hosted by the persistent app page. Dialogs belong to that page.
 public class RoutedView : ContentView
 {
+    private readonly SemaphoreSlim _initialLoadGate = new(1, 1);
     private bool _managesInitialLoad;
     private bool _isInitialLoadComplete;
     private bool _initialLoadFailed;
+    private bool _rootStyleApplied;
+    private long _dataInvalidationVersion;
     private Func<Task>? _initialLoad;
 
     public RoutedView()
     {
         Loaded += (_, _) =>
         {
-            BackgroundColor = Colors.Transparent;
-            EEE.Components.UI.TailwindStyle.SetClasses(
-                this,
-                "bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20");
+            if (!_rootStyleApplied)
+            {
+                BackgroundColor = Colors.Transparent;
+                EEE.Components.UI.TailwindStyle.SetClasses(
+                    this,
+                    "bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20");
+                _rootStyleApplied = true;
+            }
             if (!_managesInitialLoad)
                 CompleteInitialLoad();
         };
@@ -31,20 +38,52 @@ public class RoutedView : ContentView
 
     protected void MarkInitialLoadFailed() => _initialLoadFailed = true;
 
-    protected async Task RunInitialLoadAsync(Func<Task> load)
+    protected async Task RunInitialLoadAsync(Func<Task> load, bool force = false)
     {
         _initialLoad = load;
-        using var requestScope = UtilityApi.BeginRequestScope();
+        await _initialLoadGate.WaitAsync();
         try
         {
-            await load();
+            if (force)
+                _isInitialLoadComplete = false;
+            if (!force && _isInitialLoadComplete && !_initialLoadFailed)
+                return;
+
+            _initialLoadFailed = false;
+            var invalidationVersion = Interlocked.Read(ref _dataInvalidationVersion);
+            using var requestScope = UtilityApi.BeginRequestScope();
+            var completed = false;
+            try
+            {
+                await load();
+                completed = true;
+            }
+            finally
+            {
+                _initialLoadFailed = !completed || requestScope.HasFailures;
+                if (!_initialLoadFailed
+                    && invalidationVersion == Interlocked.Read(ref _dataInvalidationVersion))
+                    CompleteInitialLoad();
+            }
         }
         finally
         {
-            _initialLoadFailed = requestScope.HasFailures;
-            if (!_initialLoadFailed)
-                CompleteInitialLoad();
+            _initialLoadGate.Release();
         }
+    }
+
+    internal Task RefreshInitialLoadAsync() =>
+        _initialLoad is { } load
+            ? RunInitialLoadAsync(load, force: true)
+            : Task.CompletedTask;
+
+    internal void MarkInitialLoadStale()
+    {
+        if (_initialLoad is null)
+            return;
+
+        Interlocked.Increment(ref _dataInvalidationVersion);
+        _isInitialLoadComplete = false;
     }
 
     internal void RetryInitialLoadIfFailed()

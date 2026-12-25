@@ -164,7 +164,7 @@
                   x:Name="DrawerOverlay"
                   IsVisible="False"
                   InputTransparent="True"
-                  ZIndex="99">
+                  ZIndex="110">
                 <!-- Dim backdrop overlay -->
                 <BoxView BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}"
                          Opacity="0.5">
