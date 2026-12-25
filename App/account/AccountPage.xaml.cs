@@ -92,6 +92,7 @@ public partial class AccountPage : RoutedView
                 OnPropertyChanged(nameof(PrimaryAddressDetails));
                 OnPropertyChanged(nameof(CurrentAvatarUrl));
                 OnPropertyChanged(nameof(HasInventoryAccess));
+                OnPropertyChanged(nameof(ShowInventoryWorkspace));
                 OnPropertyChanged(nameof(IsCustomer));
                 OnPropertyChanged(nameof(IsAdmin));
                 OnPropertyChanged(nameof(IsAffiliate));
@@ -127,6 +128,7 @@ public partial class AccountPage : RoutedView
             OnPropertyChanged(nameof(RoleText));
             OnPropertyChanged(nameof(AccountType));
             OnPropertyChanged(nameof(HasInventoryAccess));
+            OnPropertyChanged(nameof(ShowInventoryWorkspace));
             OnPropertyChanged(nameof(IsCustomer));
             OnPropertyChanged(nameof(IsAdmin));
             OnPropertyChanged(nameof(IsWholesaler));
@@ -170,6 +172,7 @@ public partial class AccountPage : RoutedView
             OnPropertyChanged(nameof(PrimaryAddressDetails));
             OnPropertyChanged(nameof(CurrentAvatarUrl));
             OnPropertyChanged(nameof(HasInventoryAccess));
+            OnPropertyChanged(nameof(ShowInventoryWorkspace));
             OnPropertyChanged(nameof(IsCustomer));
             OnPropertyChanged(nameof(IsAdmin));
             OnPropertyChanged(nameof(IsAffiliate));
@@ -421,6 +424,7 @@ public partial class AccountPage : RoutedView
     public bool HasNoAffiliatePayouts => IsAffiliate && !_isAffiliateHistoryLoading && AffiliatePayouts.Count == 0;
     public string WalletBalanceText => $"{CurrentUser?.WalletCurrency ?? "₦"}{CurrentUser?.WalletBalance ?? 0:N2}";
     public bool IsAdmin => string.Equals(CurrentUser?.Role, "admin", StringComparison.OrdinalIgnoreCase);
+    public bool ShowInventoryWorkspace => HasInventoryAccess && !AppEnvironment.IsNormalAndroidBuild;
     public bool IsAffiliate => CurrentUser?.IsAffiliate == true;
     public bool IsNotAffiliate => IsSignedIn && !IsAffiliate;
     public string AffiliateId => CurrentUser?.Affiliate?.AffiliateId ?? string.Empty;

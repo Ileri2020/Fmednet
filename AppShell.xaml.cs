@@ -22,6 +22,38 @@ public partial class AppShell : ContentPage
 
     private static readonly Dictionary<string, Func<IServiceProvider, RoutedView>> Routes = new(StringComparer.OrdinalIgnoreCase)
     {
+#if ANDROID_NORMAL_APP
+        ["home"] = services => services.GetRequiredService<HomePage>(),
+        ["store"] = services => services.GetRequiredService<StorePage>(),
+        ["product"] = services => services.GetRequiredService<ProductDetailsPage>(),
+        ["account"] = services => services.GetRequiredService<AccountPage>(),
+        ["settings"] = services => services.GetRequiredService<SettingsPage>(),
+        ["blog"] = services => services.GetRequiredService<BlogPage>(),
+        ["cart"] = services => services.GetRequiredService<CartPage>(),
+        ["contact"] = services => services.GetRequiredService<ContactPage>(),
+        ["pharmacist"] = services => services.GetRequiredService<PharmacistPage>(),
+        ["login"] = services => services.GetRequiredService<LoginPage>(),
+        ["signup"] = services => services.GetRequiredService<SignupPage>(),
+        ["about"] = services => services.GetRequiredService<AboutPage>(),
+        ["help"] = services => services.GetRequiredService<HelpPage>(),
+        ["privacy"] = services => services.GetRequiredService<PrivacyPage>(),
+        ["terms"] = services => services.GetRequiredService<TermsPage>(),
+#elif ANDROID_INVENTORY_APP
+        ["account"] = services => services.GetRequiredService<AccountPage>(),
+        ["settings"] = services => services.GetRequiredService<SettingsPage>(),
+        ["sales"] = services => services.GetRequiredService<SalesPage>(),
+        ["multisales"] = services => services.GetRequiredService<MultiSalesPage>(),
+        ["stock"] = services => services.GetRequiredService<StockPage>(),
+        ["count"] = services => services.GetRequiredService<CountPage>(),
+        ["expenses"] = services => services.GetRequiredService<ExpensesPage>(),
+        ["admin"] = services => services.GetRequiredService<AdminPage>(),
+        ["analytics"] = services => services.GetRequiredService<AnalyticsPage>(),
+        ["login"] = services => services.GetRequiredService<LoginPage>(),
+        ["signup"] = services => services.GetRequiredService<SignupPage>(),
+        ["staff"] = services => services.GetRequiredService<StaffPage>(),
+        ["vitals"] = services => services.GetRequiredService<VitalsPage>(),
+        ["sheet"] = services => services.GetRequiredService<SheetPage>(),
+#else
         ["home"] = services => services.GetRequiredService<HomePage>(),
         ["store"] = services => services.GetRequiredService<StorePage>(),
         ["product"] = services => services.GetRequiredService<ProductDetailsPage>(),
@@ -49,6 +81,7 @@ public partial class AppShell : ContentPage
         ["terms"] = services => services.GetRequiredService<TermsPage>(),
 #if WINDOWS
         ["sync"] = services => services.GetRequiredService<DesktopSyncPage>(),
+#endif
 #endif
     };
 
@@ -81,7 +114,11 @@ public partial class AppShell : ContentPage
             SharedLayout.PageContent = CreateStartupPlaceholder();
         }
         Content = SharedLayout;
+#if ANDROID_NORMAL_APP
+        await ResetAsync("home");
+#else
         await ResetAsync("sales");
+#endif
         _started = true;
         _ = PrewarmRoutesAsync();
     }

@@ -15,11 +15,13 @@ In VS Code, run the **HealthClique: Run Windows** task. From a terminal in the p
 
 ## Build
 
-Run `devrunners\buildwindows.bat` to publish the Windows executable, or `devrunners\builandroid.bat` to publish the Android APK. Both artifacts are placed under `Platforms\dist`. Android publishing requires the Android SDK platform/build tools and an accepted SDK license. Configure an Android device/emulator to deploy and run the APK.
+Run `devrunners\buildwindows.bat` to publish the Windows executable, or `devrunners\builandroid.bat` to publish both Android APKs under `Platforms\dist`: the normal FutureMed Pharmacy app and the FutureMed Inventory app. Set `ANDROID_APP_FLAVOR=normal` or `inventory` to build only one variant; the default is `both`. Android publishing requires the Android SDK platform/build tools and an accepted SDK license. Configure an Android device/emulator to deploy and run an APK.
+
+The Android normal app contains customer-facing routes; the Inventory app contains sales, stock, expenses, stock counts, and administration routes. Desktop builds keep both route groups. Shared customer pages in the normal app retain their role-gated inline administration/editing controls.
 
 ### GitHub Actions builds
 
-The workflows in `.github\workflows` build and upload Android and Windows desktop artifacts on pushes and pull requests. The Android workflow produces an ARM64 APK. The Windows installer workflow runs manually from the Actions tab or on a `v*` tag and uploads an unsigned MSIX package. Installing an unsigned MSIX requires trusting a signing certificate; configure signing before distributing an installer to end users.
+The workflows in `.github\workflows` build and upload separate normal and inventory ARM64 Android APKs on pushes and pull requests. Tagged releases include both Android variants and the Windows desktop installer. The Windows installer workflow uploads an unsigned MSIX package unless signing secrets are configured. Installing an unsigned MSIX requires trusting a signing certificate; configure signing before distributing an installer to end users.
 
 The shared page shell is in `App\RootLayout.xaml`. It composes the reusable `Navbar`, `Sidenav`, and `Footer` from `Components\Utility`; pages can place their own content inside it and set `ApiBaseUrl` and `CurrentPath` as needed. The default API and web-navigation origin is `https://futuremed-rouge.vercel.app/`. Route-shaped folders under `App` mirror the web app's `app` routes and are scaffolding for the corresponding MAUI pages. The native home screen is in `App\home\HomePage.xaml` and its data sections use the shared FutureMed API. Register new `ContentPage` types and Shell routes in `AppShell` and their services in `MauiProgram.cs`.
 

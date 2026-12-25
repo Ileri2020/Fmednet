@@ -296,7 +296,7 @@
                                             UserRole="{Binding CurrentUser.Role, Source={x:Reference AccountRoot}}"
                                             IsVisible="{Binding IsCustomer, Source={x:Reference AccountRoot}}" />
 
-                    <VerticalStackLayout IsVisible="{Binding HasInventoryAccess, Source={x:Reference AccountRoot}}" Spacing="{StaticResource TWSpacing2_5}">
+                    <VerticalStackLayout IsVisible="{Binding ShowInventoryWorkspace, Source={x:Reference AccountRoot}}" Spacing="{StaticResource TWSpacing2_5}">
                         <Label Text="Inventory workspace" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                         <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}">

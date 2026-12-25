@@ -52,25 +52,48 @@ if /i not "%ANDROID_RUNTIME_IDENTIFIER%"=="android-arm64" if /i not "%ANDROID_RU
 	exit /b 1
 )
 
+if not defined ANDROID_APP_FLAVOR set "ANDROID_APP_FLAVOR=both"
+if /i not "%ANDROID_APP_FLAVOR%"=="normal" if /i not "%ANDROID_APP_FLAVOR%"=="inventory" if /i not "%ANDROID_APP_FLAVOR%"=="both" (
+	echo ERROR: ANDROID_APP_FLAVOR must be normal, inventory, or both.
+	exit /b 1
+)
+set "PUBLISH_ARGS=%*"
+
 call "%JAVA_HOME%\bin\java.exe" -version
 if errorlevel 1 exit /b 1
 
+if not exist "%OUTPUT_DIR%" mkdir "%OUTPUT_DIR%"
+if /i "%ANDROID_APP_FLAVOR%"=="both" (
+	call :build_flavor normal
+	if errorlevel 1 exit /b 1
+	call :build_flavor inventory
+	if errorlevel 1 exit /b 1
+	exit /b 0
+)
+call :build_flavor %ANDROID_APP_FLAVOR%
+exit /b %ERRORLEVEL%
+
+:build_flavor
+set "APP_FLAVOR=%~1"
+set "APP_ARTIFACTS_DIR=%ARTIFACTS_DIR%\%APP_FLAVOR%"
+if exist "%APP_ARTIFACTS_DIR%" rmdir /s /q "%APP_ARTIFACTS_DIR%"
 pushd "%PROJECT_DIR%"
-"%DOTNET%" publish "%PROJECT%" -f "%FRAMEWORK%" -c Release --artifacts-path "%ARTIFACTS_DIR%" -p:PublishReadyToRun=false -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidPackageFormats=apk -p:RuntimeIdentifier=%ANDROID_RUNTIME_IDENTIFIER% %*
+"%DOTNET%" publish "%PROJECT%" -f "%FRAMEWORK%" -c Release --artifacts-path "%APP_ARTIFACTS_DIR%" -p:PublishReadyToRun=false -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidPackageFormats=apk -p:RuntimeIdentifier=%ANDROID_RUNTIME_IDENTIFIER% %PUBLISH_ARGS% -p:AndroidAppFlavor=%APP_FLAVOR%
 set "RESULT=%ERRORLEVEL%"
 popd
 if not "%RESULT%"=="0" exit /b %RESULT%
 
 set "PACKAGE="
-for /f "delims=" %%F in ('dir /s /b "%ARTIFACTS_DIR%\*-Signed.apk" 2^>nul') do set "PACKAGE=%%F"
+for /f "delims=" %%F in ('dir /s /b "%APP_ARTIFACTS_DIR%\*-Signed.apk" 2^>nul') do if not defined PACKAGE set "PACKAGE=%%F"
 if not defined PACKAGE (
-	echo ERROR: The publish succeeded but no signed APK was found under "%ARTIFACTS_DIR%".
+	echo ERROR: The %APP_FLAVOR% publish succeeded but no signed APK was found under "%APP_ARTIFACTS_DIR%".
 	exit /b 1
 )
 
-set "APK_NAME=HealthClique-%ANDROID_RUNTIME_IDENTIFIER%.apk"
+if /i "%APP_FLAVOR%"=="normal" set "APK_NAME=FutureMed-Pharmacy-%ANDROID_RUNTIME_IDENTIFIER%.apk"
+if /i "%APP_FLAVOR%"=="inventory" set "APK_NAME=FutureMed-Inventory-%ANDROID_RUNTIME_IDENTIFIER%.apk"
 copy /y "%PACKAGE%" "%OUTPUT_DIR%\%APK_NAME%" >nul
 if errorlevel 1 exit /b 1
-echo Android APK created:
+echo %APP_FLAVOR% Android APK created:
 echo %OUTPUT_DIR%\%APK_NAME%
 exit /b 0

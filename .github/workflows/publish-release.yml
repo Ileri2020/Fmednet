@@ -11,6 +11,14 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: normal
+            asset_name: futuremed-pharmacy
+          - flavor: inventory
+            asset_name: futuremed-inventory
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -35,51 +43,36 @@ jobs:
       - name: Install .NET MAUI Android workload
         run: dotnet workload install maui-android
 
-      - name: Read app name
-        id: app-name
-        run: |
-          APP_NAME="$(python3 - <<'PY'
-          import re
-          from pathlib import Path
-
-          source = Path("Components/utility/AppEnvironment.cs").read_text(encoding="utf-8")
-          match = re.search(r'public const string Name = "([^"]+)"', source)
-          if match is None:
-              raise SystemExit("AppEnvironment.Name was not found")
-          print(match.group(1).split(maxsplit=1)[0].lower())
-          PY
-          )"
-          echo "product_name=$APP_NAME" >> "$GITHUB_OUTPUT"
-
       - name: Publish Android APK
         run: >-
           dotnet publish EEE.csproj
           -f net10.0-android
           -c Release
-          --artifacts-path "$RUNNER_TEMP/healthclique-artifacts"
+          --artifacts-path "$RUNNER_TEMP/healthclique-artifacts/${{ matrix.flavor }}"
           -p:PublishReadyToRun=false
           -p:PublishTrimmed=false
           -p:RunAOTCompilation=false
           -p:AndroidPackageFormats=apk
           -p:RuntimeIdentifier=android-arm64
+          -p:AndroidAppFlavor=${{ matrix.flavor }}
 
       - name: Prepare Android APK
         env:
-          APP_NAME: ${{ steps.app-name.outputs.product_name }}
+          ASSET_NAME: ${{ matrix.asset_name }}
         run: |
           mkdir -p "$RUNNER_TEMP/release-assets"
-          SIGNED_APK=$(find "$RUNNER_TEMP/healthclique-artifacts" -type f -name "*-Signed.apk" -print -quit)
+          SIGNED_APK=$(find "$RUNNER_TEMP/healthclique-artifacts/${{ matrix.flavor }}" -type f -name "*-Signed.apk" -print -quit)
           if [ -z "$SIGNED_APK" ]; then
             echo "Error: Signed APK not found in publish output"
             exit 1
           fi
-          cp "$SIGNED_APK" "$RUNNER_TEMP/release-assets/${APP_NAME}-android-arm64.apk"
+          cp "$SIGNED_APK" "$RUNNER_TEMP/release-assets/${ASSET_NAME}-android-arm64.apk"
 
       - name: Upload Android release asset
         uses: actions/upload-artifact@v5
         with:
-          name: release-android
-          path: ${{ runner.temp }}/release-assets/${{ steps.app-name.outputs.product_name }}-android-arm64.apk
+          name: release-android-${{ matrix.flavor }}
+          path: ${{ runner.temp }}/release-assets/${{ matrix.asset_name }}-android-arm64.apk
           if-no-files-found: error
 
   build-windows-installer:
@@ -161,7 +154,8 @@ jobs:
       - name: Download Android release asset
         uses: actions/download-artifact@v5
         with:
-          name: release-android
+          pattern: release-android-*
+          merge-multiple: true
           path: release-assets
 
       - name: Download Windows release asset

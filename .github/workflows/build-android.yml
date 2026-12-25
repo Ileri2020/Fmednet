@@ -10,6 +10,16 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: normal
+            apk_name: FutureMed-Pharmacy.apk
+            artifact_name: futuremed-pharmacy-android
+          - flavor: inventory
+            apk_name: FutureMed-Inventory.apk
+            artifact_name: futuremed-inventory-android
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -39,26 +49,29 @@ jobs:
           dotnet publish EEE.csproj
           -f net10.0-android
           -c Release
-          --artifacts-path "$RUNNER_TEMP/healthclique-artifacts"
+          --artifacts-path "$RUNNER_TEMP/healthclique-artifacts/${{ matrix.flavor }}"
           -p:PublishReadyToRun=false
           -p:PublishTrimmed=false
           -p:RunAOTCompilation=false
           -p:AndroidPackageFormats=apk
           -p:RuntimeIdentifier=android-arm64
+          -p:AndroidAppFlavor=${{ matrix.flavor }}
 
       - name: Prepare Android APK
+        env:
+          APK_NAME: ${{ matrix.apk_name }}
         run: |
           mkdir -p Platforms/dist
-          SIGNED_APK=$(find "$RUNNER_TEMP/healthclique-artifacts" -type f -name "*-Signed.apk" -print -quit)
+          SIGNED_APK=$(find "$RUNNER_TEMP/healthclique-artifacts/${{ matrix.flavor }}" -type f -name "*-Signed.apk" -print -quit)
           if [ -z "$SIGNED_APK" ]; then
             echo "Error: Signed APK not found in publish output"
             exit 1
           fi
-          cp "$SIGNED_APK" Platforms/dist/HealthClique.apk
+          cp "$SIGNED_APK" "Platforms/dist/$APK_NAME"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v5
         with:
-          name: healthclique-android
-          path: Platforms/dist/HealthClique.apk
+          name: ${{ matrix.artifact_name }}
+          path: Platforms/dist/${{ matrix.apk_name }}
           if-no-files-found: error

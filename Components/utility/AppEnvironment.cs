@@ -3,6 +3,11 @@ namespace EEE.Components.Utility;
 public static class AppEnvironment
 {
     public const string Name = "FutureMed Pharmacy";
+#if ANDROID_NORMAL_APP
+    public const bool IsNormalAndroidBuild = true;
+#else
+    public const bool IsNormalAndroidBuild = false;
+#endif
     public const string CompanyName = "FutureMed Pharmacy LTD";
     public const string LegalCompanyName = "FutureMed Pharmacy LTD";
     public const string FormerBusinessName = "Feature Stack Pharmacy";

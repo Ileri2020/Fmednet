@@ -1002,12 +1002,18 @@ public partial class RootLayout : ContentView
 
     private (string Route, string Title)[] GetBottomTabRoutes()
     {
+#if ANDROID_NORMAL_APP
+        return [("/home", "Home"), ("/store", "Store"), ("/about", "About"), ("/account", "Account")];
+#elif ANDROID_INVENTORY_APP
+        return [("/sales", "Sales"), ("/stock", "Stock"), ("/count", "Stock count"), ("/account", "Account")];
+#else
         var role = CommerceSessionState.CurrentUser?.Role;
         var hasSalesAccess = string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase)
             || string.Equals(role, "staff", StringComparison.OrdinalIgnoreCase);
         return hasSalesAccess
             ? [("/home", "Home"), ("/sales", "Sales"), ("/stock", "Stock"), ("/account", "Account")]
             : [("/home", "Home"), ("/store", "Store"), ("/about", "About"), ("/account", "Account")];
+#endif
     }
 
     private void UpdateBottomTabs()
@@ -1156,6 +1162,45 @@ public partial class RootLayout : ContentView
         _pendingSideItems = [];
         try
         {
+#if ANDROID_NORMAL_APP
+            AddDesktopGeneralNavigation(includeSecondary: true);
+            AddSideNavigation("/products", "Products", "💊");
+            AddSideNavigation("/cart", "Cart", "🛒");
+            AddSideNavigation("/contact", "Contact", "💬");
+            AddSideNavigation("/pharmacist", "Ask a Pharmacist", "♡");
+            AddSideNavigation("/account", "My account", "👤");
+            AddSideNavigation("/settings", "Settings", "⚙");
+            AddSideNavigation("/about", "About", "ℹ️");
+            AddSideNavigation("/help", "Help", "❓");
+            AddSideNavigation("/privacy", "Privacy", "🔒");
+            AddSideNavigation("/terms", "Terms", "📄");
+#elif ANDROID_INVENTORY_APP
+            if (hasInventoryAccess)
+            {
+                AddDesktopInventoryNavigation();
+                if (isAdmin)
+                {
+                    AddDesktopNavigation("/admin", "Administration", "⚙");
+                    AddDesktopNavigation("/admin/analytics", "Store analytics", "▦");
+                    AddDesktopNavigation("/sheet", "Data sheet", "▧");
+                }
+
+                AddSideNavigation("/sales", "Sales", "$");
+                AddSideNavigation("/multisales", "Multisales", "▤");
+                AddSideNavigation("/stock", "Stock", "▦");
+                AddSideNavigation("/count", "Stock count", "☷");
+                AddSideNavigation("/stock/products", "Inventory products", "◇");
+                AddSideNavigation("/expenses", "Expenses", "◉");
+                AddSideNavigation("/vitals", "Blood pressure tracker", "♡");
+                AddSideNavigation("/staff", "Register customer", "♙");
+                AddSideNavigation("/multisales/all", "All sales", "▤");
+                AddSideNavigation("/inventory/analytics", "Inventory analytics", "▥");
+                AddSideNavigation("/stock/all", "All stock", "▤");
+            }
+
+            AddSideNavigation("/account", "My account", "👤");
+            AddSideNavigation("/settings", "Settings", "⚙");
+#else
             if (hasInventoryAccess)
             {
                 AddDesktopInventoryNavigation();
@@ -1211,6 +1256,7 @@ public partial class RootLayout : ContentView
                 AddSideNavigation("/admin/analytics", "Store analytics", "📊");
                 AddSideNavigation("/sheet", "Data sheet", "📑");
             }
+#endif
         }
         finally
         {
@@ -1411,6 +1457,19 @@ public partial class RootLayout : ContentView
         var separator = path.IndexOf('?');
         var route = (separator >= 0 ? path[..separator] : path).Trim('/');
         var query = separator >= 0 ? path[(separator + 1)..] : string.Empty;
+#if ANDROID_NORMAL_APP
+        if (IsInventoryOnlyRoute(route))
+        {
+            ShowNotification("Inventory app required", "Sales, stock, expenses, stock counts, and administration are available in the FutureMed Inventory app.");
+            return;
+        }
+#elif ANDROID_INVENTORY_APP
+        if (IsCustomerOnlyRoute(route))
+        {
+            ShowNotification("Normal app required", "Shopping and public information pages are available in the FutureMed Pharmacy app.");
+            return;
+        }
+#endif
         NavigationRequested?.Invoke(this, path);
 
 #if WINDOWS
@@ -1423,6 +1482,10 @@ public partial class RootLayout : ContentView
 
         if (route.Length == 0 || route.Equals("home", StringComparison.OrdinalIgnoreCase))
         {
+#if ANDROID_INVENTORY_APP
+            await NavigateShellAsync("sales");
+            return;
+#else
             if (AppShell.Current?.CurrentRoute.Equals("home", StringComparison.OrdinalIgnoreCase) == true)
             {
                 var sv = FindScrollView(PageContent);
@@ -1432,6 +1495,7 @@ public partial class RootLayout : ContentView
             }
             await NavigateShellAsync("//home");
             return;
+#endif
         }
 
         if (route.Equals("store", StringComparison.OrdinalIgnoreCase))
@@ -1610,6 +1674,32 @@ public partial class RootLayout : ContentView
             NavigationFailed?.Invoke(this, exception);
         }
     }
+
+    private static bool IsInventoryOnlyRoute(string route) =>
+        IsPathOrDescendant(route, "sales")
+        || IsPathOrDescendant(route, "multisales")
+        || IsPathOrDescendant(route, "stock")
+        || IsPathOrDescendant(route, "count")
+        || IsPathOrDescendant(route, "expenses")
+        || IsPathOrDescendant(route, "admin")
+        || IsPathOrDescendant(route, "inventory")
+        || IsPathOrDescendant(route, "staff")
+        || IsPathOrDescendant(route, "vitals")
+        || IsPathOrDescendant(route, "sheet")
+        || IsPathOrDescendant(route, "sync")
+        || IsPathOrDescendant(route, "analytics");
+
+    private static bool IsCustomerOnlyRoute(string route) =>
+        IsPathOrDescendant(route, "store")
+        || IsPathOrDescendant(route, "products")
+        || IsPathOrDescendant(route, "blog")
+        || IsPathOrDescendant(route, "cart")
+        || IsPathOrDescendant(route, "contact")
+        || IsPathOrDescendant(route, "pharmacist")
+        || IsPathOrDescendant(route, "about")
+        || IsPathOrDescendant(route, "help")
+        || IsPathOrDescendant(route, "privacy")
+        || IsPathOrDescendant(route, "terms");
 
     private async Task NavigateManagementPageAsync(string shellRoute, string subPath, string query)
     {
