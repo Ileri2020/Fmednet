@@ -38,7 +38,7 @@ public partial class Stocks : ContentView
     {
         Products = [];
         InitializeComponent();
-        RefreshCommand = new Command(async () => await LoadAsync(force: true), () => !IsLoading);
+        RefreshCommand = new Command(async () => await LoadAsync(force: true, bypassProductCache: true), () => !IsLoading);
         ApplyFiltersCommand = new Command(async () => await ApplyFiltersAsync(), () => !IsLoading);
         PreviousCommand = new Command(async () =>
         {
@@ -174,7 +174,7 @@ public partial class Stocks : ContentView
         _ = control.LoadAsync();
     }
 
-    private async Task LoadAsync(bool force = false)
+    private async Task LoadAsync(bool force = false, bool bypassProductCache = false)
     {
         using var requestScope = UtilityApi.BeginRequestScope();
         if (string.IsNullOrWhiteSpace(ApiBaseUrl))
@@ -196,7 +196,7 @@ public partial class Stocks : ContentView
         UpdateCommands();
         try
         {
-            await LoadPageAsync(requestUri);
+            await LoadPageAsync(requestUri, bypassProductCache);
             _lastSuccessfulRequest = requestKey;
             HasLoaded = true;
             OnPropertyChanged(nameof(PageText));
@@ -220,9 +220,9 @@ public partial class Stocks : ContentView
         }
     }
 
-    private async Task LoadPageAsync(Uri requestUri)
+    private async Task LoadPageAsync(Uri requestUri, bool bypassProductCache)
     {
-        var result = await FetchAsync<StockPageResponse>(requestUri);
+        var result = await FetchAsync<StockPageResponse>(requestUri, bypassProductCache);
         TotalProducts = result.Total;
         SetProducts(result.Data);
     }
@@ -258,10 +258,10 @@ public partial class Stocks : ContentView
         return "api/dbhandler?" + string.Join("&", parameters);
     }
 
-    private async Task<T> FetchAsync<T>(Uri requestUri)
+    private async Task<T> FetchAsync<T>(Uri requestUri, bool bypassProductCache)
     {
         using var response = await UtilityApi.SendAsync(
-            HttpMethod.Get, requestUri, (object?)null, useLocalData: false);
+            HttpMethod.Get, requestUri, (object?)null, useLocalData: false, bypassProductCache: bypassProductCache);
         return await EEE.Components.Utility.UtilityApi.ReadJsonAsync<T>(response.Content, JsonOptions)
             ?? throw new JsonException($"The product endpoint returned an empty response for '{requestUri}'.");
     }

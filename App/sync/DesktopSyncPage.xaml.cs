@@ -89,17 +89,25 @@ public partial class DesktopSyncPage : RoutedView
     private async Task LoadAsync()
     {
         Workspace.Children.Clear();
-        AddLabel("Desktop database sync", 26, true);
-        AddLabel($"Compare local records with the {AppEnvironment.Name} server. Public catalog data is available to everyone; sensitive records and remote changes remain protected.");
+        AddLabel("Local database sync", 26, true);
+        AddLabel($"Compare this device's local records with the {AppEnvironment.Name} server. Sync is limited to signed-in staff and administrators.");
 
-#if !WINDOWS
-        AddLabel("Database synchronization is available in the Windows desktop app only.");
+#if !INVENTORY_LOCAL_DB
+        AddLabel("Database synchronization is available in the inventory app only.");
         return;
 #else
         var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
         var role = user?.Role?.ToLowerInvariant();
         var isAdmin = role == "admin";
         var isStaff = role == "staff";
+        if (!isAdmin && !isStaff)
+        {
+            AddLabel("Database synchronization is available to signed-in staff and administrators.");
+            var openAccount = new Button { Text = "Open account" };
+            openAccount.Clicked += async (_, _) => await PageLayout.NavigateToAsync("/account");
+            Workspace.Children.Add(openAccount);
+            return;
+        }
         var refresh = new Button { Text = "Refresh comparison status" };
         refresh.Clicked += async (_, _) => await LoadAsync();
         Workspace.Children.Add(refresh);
@@ -343,6 +351,8 @@ public partial class DesktopSyncPage : RoutedView
             var newlyPushedCount = toPush.Count(record => !remoteIds.Contains(record.RecordId));
             var remoteCount = remoteRecords.Count + newlyPushedCount - toDelete.Count;
             await DesktopSyncDatabase.MarkModelSyncedAsync(model.Name, remoteCount, conflicts);
+            UtilityApi.InvalidateProductResponseCache();
+            await DesktopSyncDatabase.ClearApiResponsesAsync();
             model.LocalCount = await DesktopSyncDatabase.GetModelCountAsync(model.Name);
             model.RemoteCount = remoteCount;
             model.ConflictCount = conflicts;
@@ -377,8 +387,8 @@ public partial class DesktopSyncPage : RoutedView
             card.Children.Add(new Label
             {
                 Text = record.SyncState == "deleted"
-                    ? "Desktop: record deleted"
-                    : $"Desktop: {Preview(record.CurrentJson)}",
+                    ? "Local: record deleted"
+                    : $"Local: {Preview(record.CurrentJson)}",
                 FontSize = 11,
                 LineBreakMode = LineBreakMode.WordWrap,
             });
@@ -389,7 +399,7 @@ public partial class DesktopSyncPage : RoutedView
                 LineBreakMode = LineBreakMode.WordWrap,
             });
             var choices = new HorizontalStackLayout { Spacing = 8 };
-            var keepLocal = new Button { Text = "Keep desktop version", IsEnabled = model?.CanWrite == true };
+            var keepLocal = new Button { Text = "Keep local version", IsEnabled = model?.CanWrite == true };
             keepLocal.Clicked += async (_, _) => await ResolveConflictAsync(record, true);
             var useOnline = new Button { Text = "Use online version" };
             useOnline.Clicked += async (_, _) => await ResolveConflictAsync(record, false);
@@ -448,6 +458,8 @@ public partial class DesktopSyncPage : RoutedView
                     .Count(item => item.ModelName == record.ModelName);
                 await DesktopSyncDatabase.MarkModelSyncedAsync(record.ModelName, remoteCount, remainingConflicts);
             }
+            UtilityApi.InvalidateProductResponseCache();
+            await DesktopSyncDatabase.ClearApiResponsesAsync();
             await LoadAsync();
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
@@ -467,7 +479,7 @@ public partial class DesktopSyncPage : RoutedView
             UtilityApi.CreateUri(PageLayout.ApiBaseUrl, "api/desktop-sync"),
             new { model = modelName, records = payloadRecords });
         var result = await EEE.Components.Utility.UtilityApi.ReadJsonAsync<SyncWriteResponse>(response.Content, JsonOptions)
-            ?? throw new JsonException("The desktop sync endpoint returned an empty response.");
+            ?? throw new JsonException("The database sync endpoint returned an empty response.");
 
         foreach (var remote in result.Records)
         {
@@ -518,7 +530,7 @@ public partial class DesktopSyncPage : RoutedView
         using var response = await UtilityApi.SendAsync(HttpMethod.Get,
             UtilityApi.CreateUri(PageLayout.ApiBaseUrl, path), (object?)null, useLocalData: false);
         return await EEE.Components.Utility.UtilityApi.ReadJsonAsync<T>(response.Content, JsonOptions)
-            ?? throw new JsonException($"The desktop sync endpoint returned an empty response for '{path}'.");
+            ?? throw new JsonException($"The database sync endpoint returned an empty response for '{path}'.");
     }
 
     private static string GetRecordId(JsonElement record)

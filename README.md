@@ -17,7 +17,9 @@ In VS Code, run the **HealthClique: Run Windows** task. From a terminal in the p
 
 Run `devrunners\buildwindows.bat` to publish the Windows executable, or `devrunners\builandroid.bat` to publish both Android APKs under `Platforms\dist`: the normal FutureMed Pharmacy app and the FutureMed Inventory app. Set `ANDROID_APP_FLAVOR=normal` or `inventory` to build only one variant; the default is `both`. Android publishing requires the Android SDK platform/build tools and an accepted SDK license. Configure an Android device/emulator to deploy and run an APK.
 
-The Android normal app contains customer-facing routes; the Inventory app contains sales, stock, expenses, stock counts, and administration routes. Desktop builds keep both route groups. Shared customer pages in the normal app retain their role-gated inline administration/editing controls.
+The Android normal app contains customer-facing routes and does not include the local SQLite database or database-sync page. The Inventory app contains sales, stock, expenses, stock counts, administration, and the staff/admin local database-sync workflow. Windows desktop builds keep both route groups and the existing sync workflow. Inventory Android sync data is encrypted at rest with a key held by Android secure storage. Shared customer pages in the normal app retain their role-gated inline administration/editing controls.
+
+Product API responses are shared across pages and navigation tabs in a three-hour in-memory cache. Uncached or explicitly refreshed product requests retry transient network/server failures up to three total attempts; successful sales, stock, count, and product changes invalidate the cache. Only the Inventory Android and Windows builds persist API snapshots for offline inventory use.
 
 ### GitHub Actions builds
 
@@ -94,7 +96,7 @@ The web utilities are available from `EEE.Components.Utility`:
 
 - `ContactForm`: set `EndpointUrl` to an absolute HTTP(S) notification endpoint; it raises `MessageSent` or `SubmissionFailed`.
 - `LocalOperationModeToggle`: switches the persisted `LocalOperationModeService.Mode`; it is shown in Debug/local builds and supports `FullWidth`.
-- `LocalSalesSyncButton`: bind pending `PendingSales`, `PendingCounts`, and `PendingStocks` values and a `SyncCommand` from the app's offline-data service. The MAUI starter has no local inventory store or sync API, so syncing is deliberately delegated instead of assuming web endpoints.
+- `LocalSalesSyncButton`: bind pending `PendingSales`, `PendingCounts`, and `PendingStocks` values and a `SyncCommand` from the app's offline-data service.
 - `Navbar`: compose `BrandContent`, `SideNavigation`, `NavigationContent`, `ActionsContent`, and `BannerContent`.
 - `Nav` and `Sidenav`: bind collections of `UtilityNavigationItem` (`Name`, `Title`, and a registered Shell `Route` or `Command`).
 - `Social`: bind a collection of `SocialLink` (`Name`, `Uri`, and `IconText`).

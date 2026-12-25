@@ -489,7 +489,7 @@ public partial class AccountPage : RoutedView
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
             await UtilityApi.ClearDesktopLoginAsync();
             SetCurrentUser(null);
 #endif

@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Security.Cryptography;
+using System.Collections.Concurrent;
 using Microsoft.Maui.Networking;
 using Microsoft.Maui.Storage;
 
@@ -28,9 +29,16 @@ internal static class UtilityApi
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     internal static event Action<string, string>? UserNotificationRequested;
     private static readonly AsyncLocal<ApiRequestScope?> CurrentRequestScope = new();
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
     private static string DesktopUserKey => $"{AppEnvironment.AppSlug}.desktop.signed-in-user.v1";
     private static string DesktopCredentialKey => $"{AppEnvironment.AppSlug}.desktop.login-verifier.v1";
+#endif
+    private static readonly object ProductResponseCacheLock = new();
+    private static readonly Dictionary<string, CachedProductResponse> ProductResponseCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> ProductResponseGates = new(StringComparer.Ordinal);
+    private static readonly TimeSpan ProductResponseCacheLifetime = TimeSpan.FromHours(3);
+    private const int MaximumCachedProductResponses = 128;
+#if INVENTORY_LOCAL_DB
     private static string? _desktopCacheIdentity;
     private static readonly HashSet<string> WritableDbHandlerModels = new(StringComparer.Ordinal)
     {
@@ -76,12 +84,38 @@ internal static class UtilityApi
         Uri uri,
         T? body,
         CancellationToken cancellationToken = default,
-        bool useLocalData = true)
+        bool useLocalData = true,
+        bool bypassProductCache = false)
     {
         HttpResponseMessage response;
+        string? productCacheKey = method == HttpMethod.Get ? GetProductResponseCacheKey(uri) : null;
+        SemaphoreSlim? productCacheGate = null;
+        var productCacheGateAcquired = false;
         try
         {
-            response = await SendCoreAsync(method, uri, body, cancellationToken, useLocalData);
+            if (productCacheKey is not null)
+            {
+                productCacheGate = ProductResponseGates.GetOrAdd(productCacheKey, _ => new SemaphoreSlim(1, 1));
+                await productCacheGate.WaitAsync(cancellationToken);
+                productCacheGateAcquired = true;
+                if (!bypassProductCache && TryGetCachedProductResponse(productCacheKey, out var cachedResponse))
+                    return CreateCachedProductResponse(uri, cachedResponse);
+            }
+
+            response = await SendProductRequestWithRetriesAsync(
+                method, uri, body, cancellationToken, useLocalData, productCacheKey is not null);
+            response = await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
+            if (productCacheKey is not null)
+                await CacheProductResponseAsync(productCacheKey, response, cancellationToken);
+            else if (method != HttpMethod.Get && IsProductCacheInvalidationMutation(uri))
+            {
+                InvalidateProductResponseCache();
+#if INVENTORY_LOCAL_DB
+                if (DesktopDataModeState.Mode != DesktopDataMode.Offline)
+                    await DesktopSyncDatabase.ClearApiResponsesAsync();
+#endif
+            }
+            return response;
         }
         catch (ApiResponseException exception)
         {
@@ -102,9 +136,220 @@ internal static class UtilityApi
             NotifyFailure((exception as HttpRequestException)?.StatusCode, message);
             throw new HttpRequestException(message, exception, (exception as HttpRequestException)?.StatusCode);
         }
-
-        return await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
+        finally
+        {
+            if (productCacheGateAcquired)
+                productCacheGate!.Release();
+        }
     }
+
+    private static async Task<HttpResponseMessage> SendProductRequestWithRetriesAsync<T>(
+        HttpMethod method,
+        Uri uri,
+        T? body,
+        CancellationToken cancellationToken,
+        bool useLocalData,
+        bool retryTransientFailures)
+    {
+        var maximumAttempts = retryTransientFailures ? 3 : 1;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await SendCoreAsync(method, uri, body, cancellationToken, useLocalData);
+            }
+            catch (ApiResponseException exception) when (
+                attempt < maximumAttempts
+                && exception.StatusCode is { } statusCode
+                && (int)statusCode >= 500)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken);
+            }
+            catch (HttpRequestException exception) when (
+                attempt < maximumAttempts
+                && (exception.StatusCode is null || (int)exception.StatusCode.GetValueOrDefault() >= 500))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken);
+            }
+            catch (TaskCanceledException) when (
+                retryTransientFailures && attempt < maximumAttempts && !cancellationToken.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken);
+            }
+        }
+    }
+
+    internal static void InvalidateProductResponseCache()
+    {
+            lock (ProductResponseCacheLock)
+                ProductResponseCache.Clear();
+    }
+
+    private static string? GetProductResponseCacheKey(Uri uri)
+    {
+            var path = uri.AbsolutePath;
+            var cacheable = false;
+            if (path.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
+            {
+                var model = GetQueryValue(uri.Query, "model");
+                cacheable = string.Equals(model, "product", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(model, "featuredProduct", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(model, "heavilyDiscountedProduct", StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                cacheable = path.EndsWith("/api/inventory/products", StringComparison.OrdinalIgnoreCase)
+                    || path.EndsWith("/api/inventory/products/availability", StringComparison.OrdinalIgnoreCase)
+                    || path.EndsWith("/api/inventory/sales/catalog", StringComparison.OrdinalIgnoreCase)
+                    || (path.EndsWith("/api/inventory/stock", StringComparison.OrdinalIgnoreCase)
+                        && GetQueryValue(uri.Query, "history") is null)
+                    || (path.EndsWith("/api/inventory/count", StringComparison.OrdinalIgnoreCase)
+                        && GetQueryValue(uri.Query, "date") is not null)
+                    || (path.EndsWith("/api/inventory/stock-counts", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(GetQueryValue(uri.Query, "mode"), "products", StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!cacheable)
+                return null;
+
+            var userId = CommerceSessionState.CurrentUser?.Id ?? "anonymous";
+#if INVENTORY_LOCAL_DB
+            var dataMode = DesktopDataModeState.Mode.ToString();
+#else
+            const string dataMode = "online";
+#endif
+            return $"{userId}|{dataMode}|{uri.AbsoluteUri}";
+    }
+
+    private static string? GetQueryValue(string query, string key)
+    {
+            foreach (var parameter in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var separator = parameter.IndexOf('=');
+                var name = Uri.UnescapeDataString(separator < 0 ? parameter : parameter[..separator]);
+                if (!string.Equals(name, key, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                return Uri.UnescapeDataString(separator < 0 ? string.Empty : parameter[(separator + 1)..].Replace('+', ' '));
+            }
+            return null;
+    }
+
+    private static bool TryGetCachedProductResponse(string cacheKey, out CachedProductResponse cachedResponse)
+    {
+            lock (ProductResponseCacheLock)
+            {
+                if (ProductResponseCache.TryGetValue(cacheKey, out var cached)
+                    && cached.ExpiresAtUtc > DateTimeOffset.UtcNow)
+                {
+                    cachedResponse = cached;
+                    return true;
+                }
+                ProductResponseCache.Remove(cacheKey);
+                cachedResponse = null!;
+                return false;
+        }
+    }
+
+    private static HttpResponseMessage CreateCachedProductResponse(Uri uri, CachedProductResponse cachedResponse)
+    {
+            var content = new ByteArrayContent(cachedResponse.Body);
+            foreach (var header in cachedResponse.ContentHeaders)
+                content.Headers.TryAddWithoutValidation(header.Key, header.Value);
+
+            var response = new HttpResponseMessage(cachedResponse.StatusCode)
+            {
+                Content = content,
+                RequestMessage = new HttpRequestMessage(HttpMethod.Get, uri),
+            };
+            response.Headers.TryAddWithoutValidation("X-App-Data-Source", "memory-cache");
+            return response;
+    }
+
+    private static async Task CacheProductResponseAsync(
+            string cacheKey,
+            HttpResponseMessage response,
+            CancellationToken cancellationToken)
+    {
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            if (mediaType is null
+                || (!mediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase)
+                    && !mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase)))
+                return;
+
+            var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+            if (body.Length == 0)
+                return;
+            var payload = Encoding.UTF8.GetString(body);
+            if (TryGetBackendError(payload, out _))
+                return;
+            try
+            {
+                using (JsonDocument.Parse(payload)) { }
+            }
+            catch (JsonException)
+            {
+                return;
+            }
+
+            var contentHeaders = response.Content.Headers.ToDictionary(
+                header => header.Key,
+                header => header.Value.ToArray(),
+                StringComparer.OrdinalIgnoreCase);
+            var replacementContent = new ByteArrayContent(body);
+            foreach (var header in contentHeaders)
+                replacementContent.Headers.TryAddWithoutValidation(header.Key, header.Value);
+            response.Content.Dispose();
+            response.Content = replacementContent;
+
+            lock (ProductResponseCacheLock)
+            {
+                foreach (var expiredKey in ProductResponseCache
+                             .Where(item => item.Value.ExpiresAtUtc <= DateTimeOffset.UtcNow)
+                             .Select(item => item.Key)
+                             .ToArray())
+                    ProductResponseCache.Remove(expiredKey);
+                if (!ProductResponseCache.ContainsKey(cacheKey)
+                    && ProductResponseCache.Count >= MaximumCachedProductResponses)
+            {
+                    var oldestKey = ProductResponseCache.MinBy(item => item.Value.ExpiresAtUtc).Key;
+                    ProductResponseCache.Remove(oldestKey);
+                }
+                ProductResponseCache[cacheKey] = new CachedProductResponse(
+                    body,
+                    contentHeaders,
+                    response.StatusCode,
+                    DateTimeOffset.UtcNow.Add(ProductResponseCacheLifetime));
+        }
+    }
+
+    private static bool IsProductCacheInvalidationMutation(Uri uri)
+    {
+            var path = uri.AbsolutePath;
+            if (path.Contains("/api/inventory/", StringComparison.OrdinalIgnoreCase))
+                return path.Contains("/products", StringComparison.OrdinalIgnoreCase)
+                    || path.Contains("/sales", StringComparison.OrdinalIgnoreCase)
+                    || path.Contains("/stock", StringComparison.OrdinalIgnoreCase)
+                    || path.Contains("/count", StringComparison.OrdinalIgnoreCase);
+
+            if (!path.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
+                return false;
+            var model = GetQueryValue(uri.Query, "model");
+            return string.Equals(model, "product", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "stock", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "inventory", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "bulkPrice", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "featuredProduct", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "heavilyDiscountedProduct", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "category", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "brand", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(model, "healthConcern", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed record CachedProductResponse(
+        byte[] Body,
+        Dictionary<string, string[]> ContentHeaders,
+        HttpStatusCode StatusCode,
+        DateTimeOffset ExpiresAtUtc);
 
     private static async Task<HttpResponseMessage> SendCoreAsync<T>(
         HttpMethod method,
@@ -117,11 +362,12 @@ internal static class UtilityApi
         if (body is not null)
             request.Content = JsonContent.Create(body);
 
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         var isCatalog = IsCatalogProductQuery(uri);
         var managedDesktopData = IsManagedDesktopDataUri(uri);
-        var isOfflineMode = managedDesktopData && DesktopDataModeState.Mode == DesktopDataMode.Offline;
-        var forceOnline = !useLocalData || isCatalog || managedDesktopData && !isOfflineMode;
+        var isOfflineMode = (isCatalog || managedDesktopData)
+            && DesktopDataModeState.Mode == DesktopDataMode.Offline;
+        var forceOnline = !useLocalData || (isCatalog || managedDesktopData) && !isOfflineMode;
 
         var requestBody = method == HttpMethod.Get || request.Content is null
             ? null
@@ -216,14 +462,14 @@ internal static class UtilityApi
 #else
         var response = await HttpClient.SendAsync(request, cancellationToken);
 #endif
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         if (response.IsSuccessStatusCode)
         {
             if (method != HttpMethod.Get)
                 await PersistSuccessfulMutationAsync(method, uri, response, cancellationToken);
 
             if (method == HttpMethod.Get
-                && (!forceOnline || managedDesktopData)
+                && (!forceOnline || managedDesktopData || IsCatalogProductQuery(uri))
                 && response.Content.Headers.ContentType?.MediaType is string mediaType
                 && (mediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase)
                     || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase)))
@@ -326,7 +572,18 @@ internal static class UtilityApi
         }
 
         if (response.IsSuccessStatusCode)
-            return await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
+        {
+            response = await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
+            if (method != HttpMethod.Get && IsProductCacheInvalidationMutation(uri))
+            {
+                InvalidateProductResponseCache();
+#if INVENTORY_LOCAL_DB
+                if (DesktopDataModeState.Mode != DesktopDataMode.Offline)
+                    await DesktopSyncDatabase.ClearApiResponsesAsync();
+#endif
+            }
+            return response;
+        }
 
         var statusCode = response.StatusCode;
         var detail = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -670,7 +927,7 @@ internal static class UtilityApi
     {
         var normalizedIdentifier = NormalizeAccountIdentifier(identifier);
         await RestoreRememberedCookiesAsync(baseUrl, cancellationToken);
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
             return await SignInDesktopOfflineAsync(normalizedIdentifier, password, cancellationToken);
         try
@@ -731,11 +988,11 @@ internal static class UtilityApi
         if (string.IsNullOrWhiteSpace(session.User?.Id))
             throw new HttpRequestException("The credentials were not accepted by the sign-in service.");
         await SaveRememberedCookiesAsync(baseUrl, cancellationToken);
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
             await SaveDesktopUserAsync(session.User, cancellationToken, password);
 #endif
         return session.User;
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         }
         catch (HttpRequestException exception) when (exception.StatusCode is null)
         {
@@ -817,7 +1074,7 @@ internal static class UtilityApi
                 NotifyOrMarkFailure(null, message, notifyFailures);
                 throw new JsonException(message);
             }
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
             await SaveDesktopUserAsync(user, cancellationToken);
 #endif
             return user;
@@ -830,6 +1087,24 @@ internal static class UtilityApi
         {
             throw;
         }
+#if INVENTORY_LOCAL_DB
+        catch (HttpRequestException exception) when (
+            exception.StatusCode is null && DesktopDataModeState.Mode == DesktopDataMode.Offline)
+        {
+            var cachedUser = await GetDesktopUserAsync(cancellationToken);
+            if (cachedUser is not null)
+                return cachedUser;
+            throw;
+        }
+        catch (TaskCanceledException) when (
+            !cancellationToken.IsCancellationRequested && DesktopDataModeState.Mode == DesktopDataMode.Offline)
+        {
+            var cachedUser = await GetDesktopUserAsync(cancellationToken);
+            if (cachedUser is not null)
+                return cachedUser;
+            throw;
+        }
+#endif
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
             var message = TranslateFailure(
@@ -892,7 +1167,7 @@ internal static class UtilityApi
         if (await GetSignedInUserAsync(baseUrl, cancellationToken, notifyFailures: false) is not null)
             throw new HttpRequestException("The sign-out service did not clear the active session.");
         await RemoveRememberedCookiesAsync(baseUrl);
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         SecureStorage.Default.Remove(DesktopUserKey);
         SecureStorage.Default.Remove(DesktopCredentialKey);
         await ClearDesktopUserAsync();
@@ -905,7 +1180,7 @@ internal static class UtilityApi
             return;
 
         await RemoveRememberedCookiesAsync(AppEnvironment.ApiBaseUrl);
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         SecureStorage.Default.Remove(DesktopUserKey);
         SecureStorage.Default.Remove(DesktopCredentialKey);
         await ClearDesktopUserAsync();
@@ -1009,7 +1284,7 @@ internal static class UtilityApi
         bool Secure,
         bool HttpOnly);
 
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
     public static async Task ClearDesktopLoginAsync()
     {
         SecureStorage.Default.Remove(DesktopUserKey);
@@ -1031,7 +1306,7 @@ internal static class UtilityApi
             || parts is not { Length: 2 }
             || !Convert.TryFromBase64String(parts[0], new byte[16], out var saltLength)
             || saltLength != 16)
-            throw new HttpRequestException("Offline sign-in is available only on this desktop after this account has signed in online.");
+            throw new HttpRequestException("Offline sign-in is available on this device after this account has signed in online.");
 
         var salt = Convert.FromBase64String(parts[0]);
         byte[] savedHash;

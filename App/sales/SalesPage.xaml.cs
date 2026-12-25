@@ -357,7 +357,7 @@ public partial class SalesPage : RoutedView
         try
         {
             var syncStatus = string.Empty;
-            if (!InventoryApi.IsOfflineDesktopMode)
+            if (!InventoryApi.IsOfflineInventoryMode)
             {
                 try
                 {
@@ -377,7 +377,7 @@ public partial class SalesPage : RoutedView
             List<string> customers;
             List<InventoryProductSnapshot> importedProducts = [];
             var missingOfflineCache = false;
-            if (InventoryApi.IsOfflineDesktopMode)
+            if (InventoryApi.IsOfflineInventoryMode)
             {
                 importedProducts = await InventoryApi.GetImportedProductSnapshotsAsync();
                 if (importedProducts.Count == 0)
@@ -429,11 +429,11 @@ public partial class SalesPage : RoutedView
             _productNames = catalog.ProductNames
                 .Concat(products.Select(product => product.Name))
                 .Where(name => !string.IsNullOrWhiteSpace(name))
-                .Where(name => !InventoryApi.IsOfflineDesktopMode || importedNames.Contains(name.Trim()))
+                .Where(name => !InventoryApi.IsOfflineInventoryMode || importedNames.Contains(name.Trim()))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            if (InventoryApi.IsOfflineDesktopMode && _productNames.Count == 0)
+            if (InventoryApi.IsOfflineInventoryMode && _productNames.Count == 0)
                 _productNames = importedProducts.Select(product => product.Name)
                     .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                     .ToList();
@@ -456,7 +456,7 @@ public partial class SalesPage : RoutedView
                 if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
                     names.Add(name);
             }
-            if (InventoryApi.IsOfflineDesktopMode)
+            if (InventoryApi.IsOfflineInventoryMode)
             {
                 foreach (var product in importedProducts)
                 {
@@ -843,7 +843,7 @@ public partial class SalesPage : RoutedView
 
         _isSubmitting = _isSaving = true;
         UpdateOrderControls();
-        var isOffline = InventoryApi.IsOfflineDesktopMode;
+        var isOffline = InventoryApi.IsOfflineInventoryMode;
         SetOrderStatus(isOffline ? "Saving sale on this device…" : "Saving sale to the online database…");
         var payload = new
         {

@@ -226,7 +226,7 @@ public partial class CountPage
 
         try
         {
-            var barcodeProducts = InventoryApi.IsOfflineDesktopMode
+            var barcodeProducts = InventoryApi.IsOfflineInventoryMode
                 ? await InventoryApi.GetOfflineCachedOrDefaultAsync<List<CountBarcodeProduct>>(
                     PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true") ?? []
                 : await InventoryApi.GetAsync<List<CountBarcodeProduct>>(

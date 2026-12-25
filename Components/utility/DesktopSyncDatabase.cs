@@ -1,4 +1,5 @@
 using SQLite;
+using Microsoft.Maui.Storage;
 
 namespace EEE.Components.Utility;
 
@@ -46,6 +47,9 @@ public static class DesktopSyncDatabase
     private static SQLiteAsyncConnection? _connection;
     private static string? _activeUserId;
     private static bool _sqliteProviderInitialized;
+#if ANDROID_INVENTORY_APP
+    private static byte[]? _encryptionKey;
+#endif
 
     public static async Task ClearUserContextAsync()
     {
@@ -54,6 +58,9 @@ public static class DesktopSyncDatabase
         {
             _connection = null;
             _activeUserId = null;
+#if ANDROID_INVENTORY_APP
+            _encryptionKey = null;
+#endif
         }
         finally
         {
@@ -64,7 +71,7 @@ public static class DesktopSyncDatabase
     public static async Task SetUserAsync(string userId)
     {
         if (string.IsNullOrWhiteSpace(userId))
-            throw new ArgumentException("A signed-in user ID is required for the desktop database.", nameof(userId));
+            throw new ArgumentException("A signed-in user ID is required for the local database.", nameof(userId));
 
         await Gate.WaitAsync();
         try
@@ -256,6 +263,9 @@ public static class DesktopSyncDatabase
         if (_connection is not null && string.Equals(_activeUserId, userId, StringComparison.Ordinal))
             return;
 
+#if ANDROID_INVENTORY_APP
+        await LoadEncryptionKeyAsync(userId);
+#endif
         var fileId = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(userId)));
         var path = Path.Combine(FileSystem.AppDataDirectory, $"{AppEnvironment.AppSlug}-desktop-v2-{fileId}.db3");
@@ -272,6 +282,28 @@ public static class DesktopSyncDatabase
             "CREATE UNIQUE INDEX IF NOT EXISTS IX_DesktopSyncRecord_Model_Record ON DesktopSyncRecord (ModelName, RecordId)");
         _activeUserId = userId;
     }
+
+#if ANDROID_INVENTORY_APP
+    private static async Task LoadEncryptionKeyAsync(string userId)
+    {
+        var keyId = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(userId)));
+        var storageKey = $"{AppEnvironment.AppSlug}.inventory-db-key.v1.{keyId}";
+        var storedKey = await SecureStorage.Default.GetAsync(storageKey);
+        if (storedKey is not null)
+        {
+            _encryptionKey = Convert.FromBase64String(storedKey);
+            if (_encryptionKey.Length == 32)
+                return;
+
+            throw new System.Security.Cryptography.CryptographicException(
+                "The local inventory database encryption key is invalid. Sign in again while online.");
+        }
+
+        _encryptionKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        await SecureStorage.Default.SetAsync(storageKey, Convert.ToBase64String(_encryptionKey));
+    }
+#endif
 
     private static DesktopSyncRecord Protect(DesktopSyncRecord record)
     {
@@ -297,6 +329,20 @@ public static class DesktopSyncDatabase
             null,
             System.Security.Cryptography.DataProtectionScope.CurrentUser);
         return Convert.ToBase64String(protectedBytes);
+#elif ANDROID_INVENTORY_APP
+        var key = _encryptionKey
+            ?? throw new InvalidOperationException("The local inventory database encryption key is unavailable.");
+        var nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(12);
+        var plainBytes = System.Text.Encoding.UTF8.GetBytes(value);
+        var cipherBytes = new byte[plainBytes.Length];
+        var tag = new byte[16];
+        using (var aes = new System.Security.Cryptography.AesGcm(key, tag.Length))
+            aes.Encrypt(nonce, plainBytes, cipherBytes, tag);
+        var encrypted = new byte[nonce.Length + tag.Length + cipherBytes.Length];
+        Buffer.BlockCopy(nonce, 0, encrypted, 0, nonce.Length);
+        Buffer.BlockCopy(tag, 0, encrypted, nonce.Length, tag.Length);
+        Buffer.BlockCopy(cipherBytes, 0, encrypted, nonce.Length + tag.Length, cipherBytes.Length);
+        return Convert.ToBase64String(encrypted);
 #else
         return value;
 #endif
@@ -311,6 +357,19 @@ public static class DesktopSyncDatabase
             null,
             System.Security.Cryptography.DataProtectionScope.CurrentUser);
         return System.Text.Encoding.UTF8.GetString(clearBytes);
+#elif ANDROID_INVENTORY_APP
+        var key = _encryptionKey
+            ?? throw new InvalidOperationException("The local inventory database encryption key is unavailable.");
+        var encoded = Convert.FromBase64String(value);
+        if (encoded.Length < 28)
+            throw new System.Security.Cryptography.CryptographicException("The local inventory database record is invalid.");
+        var nonce = encoded.AsSpan(0, 12);
+        var tag = encoded.AsSpan(12, 16);
+        var cipherBytes = encoded.AsSpan(28);
+        var plainBytes = new byte[cipherBytes.Length];
+        using (var aes = new System.Security.Cryptography.AesGcm(key, tag.Length))
+            aes.Decrypt(nonce, cipherBytes, tag, plainBytes);
+        return System.Text.Encoding.UTF8.GetString(plainBytes);
 #else
         return value;
 #endif

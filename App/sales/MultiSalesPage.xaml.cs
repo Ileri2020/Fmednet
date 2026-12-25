@@ -335,7 +335,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             {
                 saleMeta,
                 tableSection,
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
                 CreateSyncNavigationButton(),
 #endif
                 CreateDivider(),
@@ -403,7 +403,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         try
         {
             var syncStatus = string.Empty;
-            if (!InventoryApi.IsOfflineDesktopMode)
+            if (!InventoryApi.IsOfflineInventoryMode)
             {
                 try
                 {
@@ -420,7 +420,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             List<InventoryProductSnapshot> importedProducts = [];
             InventorySalesCatalog catalog;
             var missingOfflineCatalog = false;
-            if (InventoryApi.IsOfflineDesktopMode)
+            if (InventoryApi.IsOfflineInventoryMode)
             {
                 importedProducts = await InventoryApi.GetImportedProductSnapshotsAsync();
                 if (importedProducts.Count == 0)
@@ -441,17 +441,17 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             _saleProductNames = catalog.ProductNames
                 .Where(name => !string.IsNullOrWhiteSpace(name))
-                .Where(name => !InventoryApi.IsOfflineDesktopMode || importedNames.Contains(name.Trim()))
+                .Where(name => !InventoryApi.IsOfflineInventoryMode || importedNames.Contains(name.Trim()))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            if (InventoryApi.IsOfflineDesktopMode && _saleProductNames.Count == 0)
+            if (InventoryApi.IsOfflineInventoryMode && _saleProductNames.Count == 0)
                 _saleProductNames = importedProducts.Select(product => product.Name)
                     .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                     .ToList();
             foreach (var (name, pricing) in catalog.StockPricing)
                 _stockPricing[name.Trim()] = pricing;
-            if (InventoryApi.IsOfflineDesktopMode)
+            if (InventoryApi.IsOfflineInventoryMode)
             {
                 foreach (var product in importedProducts)
                 {
@@ -771,7 +771,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         links.Children.Add(button);
     }
 
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
     private Button CreateSyncNavigationButton()
     {
         var button = CreateButton("Open database sync", async () => await PageLayout.NavigateToAsync("/sync"));
@@ -862,7 +862,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 date,
                 sections = new[] { section }
             };
-            var isOffline = InventoryApi.IsOfflineDesktopMode;
+            var isOffline = InventoryApi.IsOfflineInventoryMode;
             string? localSaleId = null;
             if (isOffline)
             {

@@ -11,11 +11,11 @@ internal static class InventoryApi
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private const string PendingSalesModel = "pendingInventorySale";
 
-    public static bool IsOfflineDesktopMode
+    public static bool IsOfflineInventoryMode
     {
         get
         {
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
             return DesktopDataModeState.Mode == DesktopDataMode.Offline;
 #else
             return false;
@@ -36,7 +36,11 @@ internal static class InventoryApi
         {
             return await GetAsync<T>(baseUrl, path);
         }
-        catch (InvalidOperationException) when (IsOfflineDesktopMode)
+        catch (HttpRequestException) when (IsOfflineInventoryMode)
+        {
+            return default;
+        }
+        catch (InvalidOperationException) when (IsOfflineInventoryMode)
         {
             return default;
         }
@@ -44,7 +48,7 @@ internal static class InventoryApi
 
     public static async Task<List<InventoryProductSnapshot>> GetImportedProductSnapshotsAsync()
     {
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         var records = await DesktopSyncDatabase.GetModelRecordsAsync("product");
         var products = new List<InventoryProductSnapshot>();
         foreach (var record in records)
@@ -80,9 +84,9 @@ internal static class InventoryApi
 
     public static async Task<string> QueueOfflineSaleAsync(object payload)
     {
-#if WINDOWS
-        if (!IsOfflineDesktopMode)
-            throw new InvalidOperationException("Offline sales can only be queued while Desktop is in Offline mode.");
+#if INVENTORY_LOCAL_DB
+        if (!IsOfflineInventoryMode)
+            throw new InvalidOperationException("Offline sales can only be queued while the inventory app is in Offline mode.");
 
         var sale = JsonNode.Parse(JsonSerializer.Serialize(payload, JsonOptions)) as JsonObject
             ?? throw new JsonException("The offline sale payload must be a JSON object.");
@@ -100,14 +104,14 @@ internal static class InventoryApi
         });
         return localSaleId;
 #else
-        throw new InvalidOperationException("Offline sale recording is available in the Windows desktop app only.");
+        throw new InvalidOperationException("Offline sale recording is available in the inventory app only.");
 #endif
     }
 
     public static async Task<int> SyncPendingSalesAsync(string baseUrl)
     {
-#if WINDOWS
-        if (IsOfflineDesktopMode)
+#if INVENTORY_LOCAL_DB
+        if (IsOfflineInventoryMode)
             return 0;
 
         var pendingSales = await DesktopSyncDatabase.GetModelRecordsAsync(PendingSalesModel);

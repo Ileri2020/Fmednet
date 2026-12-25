@@ -206,7 +206,7 @@ public partial class RootLayout : ContentView
             {
             }
             CommerceSessionState.CurrentUser = null;
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
             await UtilityApi.ClearDesktopLoginAsync();
 #endif
             UpdateNavigationItems();
@@ -495,6 +495,12 @@ public partial class RootLayout : ContentView
         && !CurrentPath.StartsWith("/multisales", StringComparison.OrdinalIgnoreCase)
         && !CurrentPath.StartsWith("/count", StringComparison.OrdinalIgnoreCase)
         && !CurrentPath.StartsWith("/expenses", StringComparison.OrdinalIgnoreCase);
+#if ANDROID_INVENTORY_APP
+    public bool ShowDesktopDataModeToggle => IsDesktopDataModePage(CurrentPath);
+    public bool ShowOfflineSyncStatus =>
+        DesktopDataModeState.Mode == DesktopDataMode.Offline
+        && IsDesktopDataModePage(CurrentPath);
+#else
     public bool ShowDesktopDataModeToggle =>
         OperatingSystem.IsWindows() && !IsMobileSearchLayout && IsDesktopDataModePage(CurrentPath);
     public bool ShowOfflineSyncStatus =>
@@ -502,6 +508,7 @@ public partial class RootLayout : ContentView
         && !IsMobileSearchLayout
         && DesktopDataModeState.Mode == DesktopDataMode.Offline
         && IsDesktopDataModePage(CurrentPath);
+#endif
     public bool ShowAdvertBanner => ShowAdvert || ShowOfflineSyncStatus;
     public string DesktopDataModeButtonText =>
         DesktopDataModeState.Mode == DesktopDataMode.Offline ? "Offline" : "Online";
@@ -1112,7 +1119,7 @@ public partial class RootLayout : ContentView
             return;
         }
 
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         try
         {
             var lastSync = await DesktopSyncDatabase.GetLatestModelSyncAtUtcAsync();
@@ -1196,6 +1203,7 @@ public partial class RootLayout : ContentView
                 AddSideNavigation("/multisales/all", "All sales", "▤");
                 AddSideNavigation("/inventory/analytics", "Inventory analytics", "▥");
                 AddSideNavigation("/stock/all", "All stock", "▤");
+                AddSideNavigation("/sync", "Database sync", "🔄");
             }
 
             AddSideNavigation("/account", "My account", "👤");
@@ -1234,7 +1242,7 @@ public partial class RootLayout : ContentView
                 AddSideNavigation("/multisales/all", "All sales", "▤");
                 AddSideNavigation("/inventory/analytics", "Inventory analytics", "▥");
                 AddSideNavigation("/stock/all", "All stock", "▤");
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
                 AddSideNavigation("/sync", "Database sync", "🔄");
 #endif
             }
@@ -1472,7 +1480,7 @@ public partial class RootLayout : ContentView
 #endif
         NavigationRequested?.Invoke(this, path);
 
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         if (route.Equals("sync", StringComparison.OrdinalIgnoreCase))
         {
             await NavigateShellAsync("sync");

@@ -53,6 +53,7 @@ public partial class AppShell : ContentPage
         ["staff"] = services => services.GetRequiredService<StaffPage>(),
         ["vitals"] = services => services.GetRequiredService<VitalsPage>(),
         ["sheet"] = services => services.GetRequiredService<SheetPage>(),
+        ["sync"] = services => services.GetRequiredService<DesktopSyncPage>(),
 #else
         ["home"] = services => services.GetRequiredService<HomePage>(),
         ["store"] = services => services.GetRequiredService<StorePage>(),
@@ -79,7 +80,7 @@ public partial class AppShell : ContentPage
         ["help"] = services => services.GetRequiredService<HelpPage>(),
         ["privacy"] = services => services.GetRequiredService<PrivacyPage>(),
         ["terms"] = services => services.GetRequiredService<TermsPage>(),
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
         ["sync"] = services => services.GetRequiredService<DesktopSyncPage>(),
 #endif
 #endif

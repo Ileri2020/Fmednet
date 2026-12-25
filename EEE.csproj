@@ -52,13 +52,22 @@
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' and '$(AndroidAppFlavor)' == 'inventory'">
-		<DefineConstants>$(DefineConstants);ANDROID_INVENTORY_APP</DefineConstants>
+		<DefineConstants>$(DefineConstants);ANDROID_INVENTORY_APP;INVENTORY_LOCAL_DB</DefineConstants>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
+		<DefineConstants>$(DefineConstants);INVENTORY_LOCAL_DB</DefineConstants>
 	</PropertyGroup>
 
 	<Target Name="ValidateAndroidAppFlavor" BeforeTargets="PrepareForBuild"
 			Condition="'$(TargetFramework)' == 'net10.0-android' and '$(AndroidAppFlavor)' != 'normal' and '$(AndroidAppFlavor)' != 'inventory'">
 		<Error Text="AndroidAppFlavor must be 'normal' or 'inventory'." />
 	</Target>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android' and '$(AndroidAppFlavor)' == 'normal'">
+		<Compile Remove="Components\utility\DesktopSyncDatabase.cs;App\sync\DesktopSyncPage.xaml.cs" />
+		<MauiXaml Remove="App\sync\DesktopSyncPage.xaml" />
+	</ItemGroup>
 
 	<PropertyGroup Condition="'$(WindowsInstallerBuild)' == 'true' and '$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -100,8 +109,10 @@
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 		<PackageReference Include="UraniumUI.Material" Version="3.0.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
-		<PackageReference Include="SQLitePCLRaw.bundle_green" Version="2.1.11" />
+		<PackageReference Include="sqlite-net-pcl" Version="1.11.285"
+						  Condition="'$(TargetFramework)' != 'net10.0-android' or '$(AndroidAppFlavor)' == 'inventory'" />
+		<PackageReference Include="SQLitePCLRaw.bundle_green" Version="2.1.11"
+						  Condition="'$(TargetFramework)' != 'net10.0-android' or '$(AndroidAppFlavor)' == 'inventory'" />
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0"
 						  Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'" />
 	</ItemGroup>

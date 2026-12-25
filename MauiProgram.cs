@@ -55,7 +55,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<HelpPage>();
 		builder.Services.AddTransient<PrivacyPage>();
 		builder.Services.AddTransient<TermsPage>();
-#if WINDOWS
+#if INVENTORY_LOCAL_DB
 		builder.Services.AddTransient<DesktopSyncPage>();
 #endif
 
