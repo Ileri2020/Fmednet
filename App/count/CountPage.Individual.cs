@@ -76,12 +76,15 @@ public partial class CountPage
             ButtonPadding = new Thickness(12, 6),
             HorizontalOptions = LayoutOptions.Start
         };
-        button.Command = new Command(async () =>
+        button.Command = new Command(() =>
         {
             if (_activeCountMode == mode)
                 return;
             _activeCountMode = mode;
-            await RenderAsync();
+            _multiCountRenderVersion++;
+            _individualCountLoadingTable = null;
+            Workspace.Children.Clear();
+            _ = RenderCountTabInBackgroundAsync();
         });
         return button;
     }
@@ -91,7 +94,7 @@ public partial class CountPage
         var button = new AppButton
         {
             Text = text,
-            Variant = AppButtonVariant.Link,
+            Variant = AppButtonVariant.Primary,
             Size = AppButtonSize.Small,
             CornerRadius = 0,
             ButtonPadding = new Thickness(8, 4),
@@ -103,12 +106,25 @@ public partial class CountPage
 
     private async Task RenderIndividualCountFormAsync(int renderVersion)
     {
-        var response = await InventoryApi.GetAsync<StockCountProductsResponse>(
+        var loadingTable = CreateCountTableSkeleton();
+        _individualCountLoadingTable = loadingTable;
+        Workspace.Children.Add(loadingTable);
+
+        var productsTask = InventoryApi.GetAsync<StockCountProductsResponse>(
             PageLayout.ApiBaseUrl, $"api/inventory/count?date={_date:yyyy-MM-dd}");
+        var savedCountsTask = InventoryApi.GetAsync<List<StockCountHistorySummary>>(
+            PageLayout.ApiBaseUrl, "api/inventory/count/range?history=true");
+        await Task.WhenAll(productsTask, savedCountsTask);
         if (renderVersion != _multiCountRenderVersion || _activeCountMode != "individual")
             return;
+
+        var response = await productsTask;
         _individualProducts = response.Products;
         RebindIndividualDraftProducts();
+        var savedCounts = await savedCountsTask;
+        Workspace.Children.Remove(loadingTable);
+        if (ReferenceEquals(_individualCountLoadingTable, loadingTable))
+            _individualCountLoadingTable = null;
 
         var datePicker = new DatePicker { Date = _date, MaximumDate = DateTime.Today.AddYears(2) };
         datePicker.MinimumWidthRequest = 150;
@@ -143,10 +159,6 @@ public partial class CountPage
         };
         Workspace.Children.Add(dateAndTable);
 
-        var savedCounts = await InventoryApi.GetAsync<List<StockCountHistorySummary>>(
-            PageLayout.ApiBaseUrl, "api/inventory/count/range?history=true");
-        if (renderVersion != _multiCountRenderVersion || _activeCountMode != "individual")
-            return;
         _savedCountTables.Clear();
         _savedCountTables.AddRange(savedCounts
             .Where(item => !string.IsNullOrWhiteSpace(item.Note) && (item.Count?.Lines ?? 0) > 0)
@@ -227,22 +239,7 @@ public partial class CountPage
             return;
         }
 
-        try
-        {
-            var barcodeProducts = InventoryApi.IsOfflineInventoryMode
-                ? await InventoryApi.GetOfflineCachedOrDefaultAsync<List<CountBarcodeProduct>>(
-                    PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true") ?? []
-                : await InventoryApi.GetAsync<List<CountBarcodeProduct>>(
-                    PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
-            if (renderVersion != _multiCountRenderVersion || _activeCountMode != "individual")
-                return;
-            BuildIndividualBarcodeMap(barcodeProducts);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
-        {
-            if (renderVersion == _multiCountRenderVersion && _activeCountMode == "individual")
-                AddLabel($"Barcode catalog unavailable: {exception.Message}", error: true);
-        }
+        _ = LoadIndividualBarcodeMapAsync(renderVersion);
 
         _individualProductSearch = new AutocompleteEntry("Type a product name to count");
         _individualProductSearch.MinimumQueryLength = 1;
@@ -320,6 +317,25 @@ public partial class CountPage
         Workspace.Children.Add(_individualCountedTableCard);
         RenderIndividualLines();
         RefreshIndividualSaveButton();
+    }
+
+    private async Task LoadIndividualBarcodeMapAsync(int renderVersion)
+    {
+        try
+        {
+            var barcodeProducts = InventoryApi.IsOfflineInventoryMode
+                ? await InventoryApi.GetOfflineCachedOrDefaultAsync<List<CountBarcodeProduct>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true") ?? []
+                : await InventoryApi.GetAsync<List<CountBarcodeProduct>>(
+                    PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
+            if (renderVersion == _multiCountRenderVersion && _activeCountMode == "individual")
+                BuildIndividualBarcodeMap(barcodeProducts);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            if (renderVersion == _multiCountRenderVersion && _activeCountMode == "individual")
+                AddLabel($"Barcode catalog unavailable: {exception.Message}", error: true);
+        }
     }
 
     private void RebindIndividualDraftProducts()

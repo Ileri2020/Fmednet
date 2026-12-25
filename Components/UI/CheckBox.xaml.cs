@@ -12,6 +12,7 @@ public partial class CheckBox : ContentView
     public CheckBox()
     {
         InitializeComponent();
+        InputSizing.Apply(this);
         ToggleCommand = new Command(() =>
         {
             if (IsEnabled)

@@ -35,7 +35,7 @@ public class ChartTooltip : ContentView { }
 public class Calendar : ContentView
 {
     public static readonly BindableProperty SelectedDateProperty=BindableProperty.Create(nameof(SelectedDate),typeof(DateTime?),typeof(Calendar),null,BindingMode.TwoWay);
-    public Calendar(){var picker=new DatePicker();picker.SetBinding(DatePicker.DateProperty,new Binding(nameof(SelectedDate),source:this,mode:BindingMode.TwoWay));Content=picker;}
+    public Calendar(){InputSizing.Apply(this);var picker=new DatePicker();picker.SetBinding(DatePicker.DateProperty,new Binding(nameof(SelectedDate),source:this,mode:BindingMode.TwoWay));Content=picker;}
     public DateTime? SelectedDate {get=>(DateTime?)GetValue(SelectedDateProperty);set=>SetValue(SelectedDateProperty,value);}
 }
 public class ResizablePanelGroup : Grid { }
@@ -50,7 +50,7 @@ public class CommandPalette : ContentView
     public IEnumerable<string>? ItemsSource {get=>(IEnumerable<string>?)GetValue(ItemsSourceProperty);set=>SetValue(ItemsSourceProperty,value);}
     public string? SelectedItem {get=>(string?)GetValue(SelectedItemProperty);set=>SetValue(SelectedItemProperty,value);}
 }
-public class CommandInput : SearchBar { }
+public class CommandInput : SearchBar { public CommandInput()=>InputSizing.Apply(this); }
 public class CommandList : VerticalStackLayout { }
 public class CommandEmpty : Label { }
 public class CommandGroup : VerticalStackLayout { }

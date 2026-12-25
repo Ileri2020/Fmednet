@@ -24,6 +24,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
     private Entry? _amountPaidEntry;
     private Button? _stockAddRowButton;
     private EEE.Components.UI.AutocompleteEntry? _stockCompanyAutocomplete;
+    private EEE.Components.UI.AutocompleteEntry? _individualStockCompanyAutocomplete;
     private EEE.Components.UI.TailwindGrid? _stockSupplierFields;
     private VerticalStackLayout? _stockCompanyField;
     private VerticalStackLayout? _stockRepresentativeField;
@@ -104,7 +105,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
             else if (IsRangePath(_path))
                 await RenderHistoryAsync();
             else
-                await RenderStockFormAsync(_editId);
+                await RenderStockFormAsync(_editId, version);
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
@@ -147,13 +148,30 @@ public partial class StockPage : RoutedView, IQueryAttributable
         };
     }
 
-    private async Task RenderStockFormAsync(string? editId)
+    private async Task RenderSelectedStockModeAsync(int renderVersion)
+    {
+        try
+        {
+            await RenderStockFormAsync(null, renderVersion);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            if (renderVersion != _renderVersion)
+                return;
+            Workspace.Children.Clear();
+            AddHeading(GetPageTitle(), "The inventory service could not complete this request.");
+            AddMessage(exception.Message, true);
+            AddNavigation();
+        }
+    }
+
+    private async Task RenderStockFormAsync(string? editId, int renderVersion)
     {
         if (editId is null)
         {
             if (_activeStockMode == "individual")
             {
-                await RenderIndividualStockFormAsync();
+                await RenderIndividualStockFormAsync(renderVersion);
                 return;
             }
         }
@@ -309,12 +327,16 @@ public partial class StockPage : RoutedView, IQueryAttributable
         for (var index = 0; index < 4; index++)
             AddStockLine(lineContainer);
         lineContainer.Children.Add(_stockAddRowButton);
-        await LoadStockReferenceDataAsync();
+        await LoadStockReferenceDataAsync(renderVersion);
+        if (renderVersion != _renderVersion)
+            return;
 
         if (editId is null)
             return;
 
         var purchase = await InventoryApi.GetAsync<InventoryStockRecord>(PageLayout.ApiBaseUrl, $"api/inventory/stock/{Uri.EscapeDataString(editId)}");
+        if (renderVersion != _renderVersion)
+            return;
         _selectedDate = purchase.Date?.ToLocalTime().Date ?? _selectedDate;
         _rangeTo = purchase.Date is null ? purchase.RangeTo?.ToLocalTime().Date : null;
         datePicker.Date = _selectedDate;
@@ -708,13 +730,15 @@ public partial class StockPage : RoutedView, IQueryAttributable
         editor.IsUpdatingSuggestions = false;
     }
 
-    private async Task LoadStockReferenceDataAsync()
+    private async Task LoadStockReferenceDataAsync(int renderVersion)
     {
         try
         {
             var productsTask = InventoryApi.GetAsync<List<string>>(PageLayout.ApiBaseUrl, "api/inventory/products");
             var pricingTask = InventoryApi.GetAsync<List<InventoryStockPrice>>(PageLayout.ApiBaseUrl, "api/inventory/stock");
             await Task.WhenAll(productsTask, pricingTask);
+            if (renderVersion != _renderVersion)
+                return;
             _stockProductNames = (await productsTask)
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -732,17 +756,24 @@ public partial class StockPage : RoutedView, IQueryAttributable
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-            AddMessage($"Stock pricing or product suggestions could not be loaded: {exception.Message}", true);
+            if (renderVersion == _renderVersion)
+                AddMessage($"Stock pricing or product suggestions could not be loaded: {exception.Message}", true);
         }
 
+        if (renderVersion != _renderVersion)
+            return;
         try
         {
-            _stockCompanies = await InventoryApi.GetAsync<List<InventoryCompany>>(PageLayout.ApiBaseUrl, "api/inventory/companies");
+            var companies = await InventoryApi.GetAsync<List<InventoryCompany>>(PageLayout.ApiBaseUrl, "api/inventory/companies");
+            if (renderVersion != _renderVersion)
+                return;
+            _stockCompanies = companies;
             _stockCompanyAutocomplete?.SetSuggestions(_stockCompanies.Select(company => company.CompanyName));
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-            AddMessage($"Supplier suggestions could not be loaded: {exception.Message}", true);
+            if (renderVersion == _renderVersion)
+                AddMessage($"Supplier suggestions could not be loaded: {exception.Message}", true);
         }
     }
 

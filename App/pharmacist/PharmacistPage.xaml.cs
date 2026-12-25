@@ -6,22 +6,29 @@ namespace EEE.ClientApp.Pages;
 
 public partial class PharmacistPage : RoutedView
 {
-    private bool _isLoadingIdentity = true;
+    private bool _isLoadingIdentity;
     private string _identityError = string.Empty;
 
     public PharmacistPage()
     {
         InitializeComponent();
         BindingContext = this;
-        PharmacistLogin.SignUpHostCommand = new Command(async () => await PageLayout.NavigateToAsync("/signup"));
-        PharmacistLogin.LoginSucceeded += (_, user) => SetCurrentUser(user);
-        PharmacistLogin.RequestFailed += async (_, exception) =>
-            await DisplayAlertAsync("Sign in failed", exception.Message, "OK");
+        SetCurrentUser(CommerceSessionState.CurrentUser);
         PharmacistChat.RequestFailed += async (_, exception) =>
             await DisplayAlertAsync("Chat unavailable", exception.Message, "OK");
         ManageInitialLoad();
         Loaded += async (_, _) => await RunInitialLoadAsync(LoadIdentityAsync);
     }
+
+    protected override void OnRouteActivated()
+    {
+        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
+        CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
+        SetCurrentUser(CommerceSessionState.CurrentUser);
+    }
+
+    protected override void OnRouteDeactivated() =>
+        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
 
     public bool IsLoadingIdentity
     {
@@ -32,10 +39,8 @@ public partial class PharmacistPage : RoutedView
                 return;
             _isLoadingIdentity = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(IsIdentityLoaded));
         }
     }
-    public bool IsIdentityLoaded => !IsLoadingIdentity;
     public string IdentityError
     {
         get => _identityError;
@@ -74,7 +79,6 @@ public partial class PharmacistPage : RoutedView
     private void SetCurrentUser(CommerceChatUser? user)
     {
         var signedIn = user is not null && !string.IsNullOrWhiteSpace(user.Id) && user.Id != "nil";
-        CommerceSessionState.CurrentUser = signedIn ? user : null;
         SignInPanel.IsVisible = !signedIn;
         ChatPanel.IsVisible = signedIn;
         PharmacistChat.CurrentUserRole = signedIn ? user!.Role : "customer";
@@ -82,6 +86,17 @@ public partial class PharmacistPage : RoutedView
         PharmacistChat.CurrentUserId = signedIn ? user!.Id : string.Empty;
         if (signedIn)
             IdentityError = string.Empty;
+    }
+
+    private void OnCurrentUserChanged() =>
+        Dispatcher.Dispatch(() => SetCurrentUser(CommerceSessionState.CurrentUser));
+
+    private void OnOpenLogin(object? sender, EventArgs args)
+    {
+        if (AppShell.Current?.SharedLayout is { } sharedLayout)
+            sharedLayout.LoginCommand.Execute(null);
+        else
+            _ = PageLayout.NavigateToAsync("/login");
     }
 
     private async Task OpenWhatsAppAsync()

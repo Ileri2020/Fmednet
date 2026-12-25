@@ -4,6 +4,8 @@ public sealed class AutocompleteEntry : VerticalStackLayout
 {
     private readonly VerticalStackLayout _options;
     private readonly DropdownMenu _optionsMenu;
+    private readonly Border _optionsBorder;
+    private readonly AbsoluteLayout _inputOverlay;
     private IReadOnlyList<string> _suggestions = Array.Empty<string>();
     private bool _isSelecting;
 
@@ -37,14 +39,14 @@ public sealed class AutocompleteEntry : VerticalStackLayout
             MaximumHeightRequest = 192,
             Content = _options
         };
-        var optionsBorder = new Border
+        _optionsBorder = new Border
         {
             Padding = 4,
             StrokeThickness = 1,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
             Content = scrollView
         };
-        optionsBorder.SetAppThemeColor(
+        _optionsBorder.SetAppThemeColor(
             Border.BackgroundColorProperty,
             (Color)Application.Current.Resources["ThemeSurfaceLight"],
             (Color)Application.Current.Resources["ThemeSurfaceDark"]);
@@ -53,9 +55,9 @@ public sealed class AutocompleteEntry : VerticalStackLayout
             SolidColorBrush.ColorProperty,
             (Color)Application.Current.Resources["ThemeBorderLight"],
             (Color)Application.Current.Resources["ThemeBorderDark"]);
-        optionsBorder.Stroke = stroke;
+        _optionsBorder.Stroke = stroke;
 
-        var inputOverlay = new AbsoluteLayout
+        _inputOverlay = new AbsoluteLayout
         {
             HeightRequest = Input.HeightRequest,
             HorizontalOptions = LayoutOptions.Fill,
@@ -63,23 +65,20 @@ public sealed class AutocompleteEntry : VerticalStackLayout
         };
         Input.HorizontalOptions = LayoutOptions.Fill;
         AbsoluteLayout.SetLayoutBounds(Input, new Rect(0, 0, 300, Input.HeightRequest));
-        inputOverlay.Children.Add(Input);
+        _inputOverlay.Children.Add(Input);
 
         _optionsMenu = new DropdownMenu
         {
-            Content = optionsBorder,
+            Content = _optionsBorder,
             ZIndex = 100
         };
-        AbsoluteLayout.SetLayoutBounds(_optionsMenu, new Rect(0, Input.HeightRequest, 300, -1));
-        inputOverlay.Children.Add(_optionsMenu);
-        inputOverlay.SizeChanged += (_, _) =>
+        _inputOverlay.SizeChanged += (_, _) =>
         {
-            if (inputOverlay.Width <= 0)
+            if (_inputOverlay.Width <= 0)
                 return;
-            AbsoluteLayout.SetLayoutBounds(Input, new Rect(0, 0, inputOverlay.Width, Input.HeightRequest));
-            AbsoluteLayout.SetLayoutBounds(_optionsMenu, new Rect(0, Input.HeightRequest, inputOverlay.Width, -1));
+            AbsoluteLayout.SetLayoutBounds(Input, new Rect(0, 0, _inputOverlay.Width, Input.HeightRequest));
         };
-        Children.Add(inputOverlay);
+        Children.Add(_inputOverlay);
         Input.TextChanged += OnTextChanged;
         Input.Focused += (_, _) => RefreshOptions();
         Input.Unfocused += (_, _) => Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), DismissOptions);
@@ -100,8 +99,9 @@ public sealed class AutocompleteEntry : VerticalStackLayout
 
     public void DismissOptions()
     {
+        if (AppShell.Current?.SharedLayout is { } sharedLayout)
+            sharedLayout.HideAutocompleteDropdown(Input);
         _optionsMenu.IsOpen = false;
-        ZIndex = 0;
     }
 
     public event Action<object?, string>? SuggestionSelected;
@@ -151,7 +151,24 @@ public sealed class AutocompleteEntry : VerticalStackLayout
             _options.Children.Add(button);
         }
 
-        _optionsMenu.IsOpen = matches.Length > 0;
-        ZIndex = matches.Length > 0 ? 100 : 0;
+        if (matches.Length == 0)
+        {
+            DismissOptions();
+            return;
+        }
+
+        if (AppShell.Current?.SharedLayout is { } sharedLayout)
+        {
+            _inputOverlay.Children.Remove(_optionsMenu);
+            _optionsMenu.Content = null;
+            sharedLayout.ShowAutocompleteDropdown(Input, _optionsBorder, 192);
+            return;
+        }
+
+        _optionsMenu.Content ??= _optionsBorder;
+        AbsoluteLayout.SetLayoutBounds(_optionsMenu, new Rect(0, Input.HeightRequest, _inputOverlay.Width, -1));
+        if (!_inputOverlay.Children.Contains(_optionsMenu))
+            _inputOverlay.Children.Add(_optionsMenu);
+        _optionsMenu.IsOpen = true;
     }
 }

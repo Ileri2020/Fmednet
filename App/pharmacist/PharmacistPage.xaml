@@ -12,22 +12,27 @@
             <app:RouteScrollView VerticalScrollBarVisibility="Always">
                 <Grid Padding="0"
                       ui:TailwindStyle.Classes="w-full min-h-[65vh] bg-gradient-to-br from-background via-accent/5 to-accent-secondary/10">
-                    <VerticalStackLayout IsVisible="{Binding IsIdentityLoaded, Source={x:Reference Root}}"
-                                         Padding="16,40"
+                    <VerticalStackLayout Padding="16,32"
                                          Spacing="{StaticResource TWSpacing4}"
                                          HorizontalOptions="Center"
                                          ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-10 md:px-8 md:py-14">
                         <VerticalStackLayout Spacing="{StaticResource TWSpacing1}">
                             <Label Text="Chat with our Pharmacist"
-                                   FontSize="{StaticResource TWText3Xl}"
+                                   FontSize="28"
                                    FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                             <Label Text="Send a private message to our pharmacy team and continue the conversation here."
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <ActivityIndicator IsVisible="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
+                                               IsRunning="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
+                                               HorizontalOptions="Start"
+                                               Color="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
                         </VerticalStackLayout>
 
                         <Border x:Name="SignInPanel" IsVisible="False"
                                 Padding="{StaticResource TWPadding5}"
+                                HorizontalOptions="Fill"
+                                MaximumWidthRequest="560"
                                 Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
                                 StrokeShape="RoundRectangle 24"
                                 ui:TailwindStyle.Classes="rounded-3xl border border-accent/20 bg-gradient-to-br from-background/75 via-accent/10 to-accent-secondary/20 px-6 py-10 shadow-lg shadow-accent/30">
@@ -37,10 +42,10 @@
                                 <Border WidthRequest="56" HeightRequest="56" Padding="12"
                                         HorizontalOptions="Center"
                                         StrokeThickness="1"
-                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
                                         StrokeShape="RoundRectangle 16"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
-                                    <Label Text="●" FontSize="{StaticResource TWText2Xl}"
+                                    <Label Text="💬" FontSize="24"
                                            HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
                                 </Border>
@@ -56,12 +61,15 @@
                                        IsVisible="{Binding HasIdentityError, Source={x:Reference Root}}"
                                        FontSize="{StaticResource TWTextSm}"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
-                                <utility:Login x:Name="PharmacistLogin"
-                                               ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+                                <Button Text="Open login  →"
+                                        Style="{StaticResource ThemeButtonPrimary}"
+                                        HorizontalOptions="Center"
+                                        Clicked="OnOpenLogin" />
                             </VerticalStackLayout>
                         </Border>
 
                         <Border x:Name="ChatPanel" IsVisible="False" Padding="0"
+                                HorizontalOptions="Fill"
                                 Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
                                 StrokeShape="RoundRectangle 24"
                                 ui:TailwindStyle.Classes="rounded-3xl border border-accent/20 bg-gradient-to-br from-background/70 via-accent/10 to-accent-secondary/15 p-4 shadow-md shadow-accent/35">
@@ -69,19 +77,6 @@
                                                    ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
                         </Border>
                     </VerticalStackLayout>
-
-                    <Border IsVisible="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
-                            Margin="16"
-                            MinimumHeightRequest="192"
-                            HorizontalOptions="Fill"
-                            VerticalOptions="Center"
-                            Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
-                            StrokeShape="RoundRectangle 16"
-                            ui:TailwindStyle.Classes="rounded-2xl border border-accent/20 bg-gradient-to-br from-background/70 via-accent/10 to-accent-secondary/20 shadow-md shadow-accent/35">
-                        <ActivityIndicator IsRunning="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
-                                           Color="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
-                                           HorizontalOptions="Center" VerticalOptions="Center" />
-                    </Border>
                 </Grid>
             </app:RouteScrollView>
         </app:RouteLayout>

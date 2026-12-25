@@ -10,9 +10,9 @@ internal static class InputSizing
 }
 
 public class Form : VerticalStackLayout { public Form()=>Spacing=12; }
-public class FormField : ContentView { public static readonly BindableProperty IsInvalidProperty=BindableProperty.Create(nameof(IsInvalid),typeof(bool),typeof(FormField),false); public bool IsInvalid {get=>(bool)GetValue(IsInvalidProperty);set=>SetValue(IsInvalidProperty,value);} }
+public class FormField : ContentView { public FormField()=>InputSizing.Apply(this); public static readonly BindableProperty IsInvalidProperty=BindableProperty.Create(nameof(IsInvalid),typeof(bool),typeof(FormField),false); public bool IsInvalid {get=>(bool)GetValue(IsInvalidProperty);set=>SetValue(IsInvalidProperty,value);} }
 public class FormLabel : ContentView { }
-public class FormControl : ContentView { }
+public class FormControl : ContentView { public FormControl()=>InputSizing.Apply(this); }
 public class FormDescription : ContentView { }
 public class FormMessage : Label { }
 public class RadioGroup : VerticalStackLayout
@@ -21,7 +21,7 @@ public class RadioGroup : VerticalStackLayout
     public RadioGroup()=>InputSizing.Apply(this);
     public object? SelectedValue {get=>GetValue(SelectedValueProperty);set=>SetValue(SelectedValueProperty,value);}
 }
-public class RadioGroupItem : RadioButton { }
+public class RadioGroupItem : RadioButton { public RadioGroupItem()=>InputSizing.Apply(this); }
 public class Switch : ContentView
 {
     public static readonly BindableProperty IsToggledProperty=BindableProperty.Create(nameof(IsToggled),typeof(bool),typeof(Switch),false,BindingMode.TwoWay);
@@ -43,6 +43,6 @@ public class InputOtp : HorizontalStackLayout
     public InputOtp(){InputSizing.Apply(this);Build();}
     private void Build(){Children.Clear();for(int i=0;i<Math.Clamp(Length,1,12);i++){var entry=new Entry{WidthRequest=40,MaxLength=1,Keyboard=Keyboard.Numeric,HorizontalTextAlignment=TextAlignment.Center};entry.TextChanged+=(_,_)=>Value=string.Concat(Children.OfType<Entry>().Select(e=>e.Text));Children.Add(entry);}}
 }
-public class Toggle : CheckBox { }
+public class Toggle : CheckBox { public Toggle()=>InputSizing.Apply(this); }
 public class ToggleGroup : HorizontalStackLayout { public ToggleGroup(){InputSizing.Apply(this);Spacing=4;} }
 public class ToggleGroupItem : Toggle { }

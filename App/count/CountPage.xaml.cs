@@ -19,6 +19,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
     private bool _isRendering;
     private bool _renderRequested;
     private int _multiCountRenderVersion;
+    private View? _individualCountLoadingTable;
     private EEE.Components.UI.TailwindGrid? _countFilterGrid;
     private VerticalStackLayout? _countSearchField;
     private VerticalStackLayout? _countSortField;
@@ -73,9 +74,15 @@ public partial class CountPage : RoutedView, IQueryAttributable
     private async Task RenderPageAsync()
     {
         _multiCountRenderVersion++;
+        _individualCountLoadingTable = null;
         Workspace.Children.Clear();
         if (IsHistory)
             AddHeading("Stock count history", "Review saved product counts.");
+        else
+        {
+            AddHeading("Stock count", "Count products in the shared inventory.");
+            Workspace.Children.Add(CreateCountTableSkeleton());
+        }
         try
         {
             _user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
@@ -95,10 +102,18 @@ public partial class CountPage : RoutedView, IQueryAttributable
                 await RenderHistoryAsync();
             }
             else
+            {
+                Workspace.Children.Clear();
                 _ = RenderCountTabInBackgroundAsync();
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            if (!IsHistory)
+            {
+                Workspace.Children.Clear();
+                AddHeading("Stock count", "The stock count service could not verify your access.");
+            }
             AddLabel($"Stock count service unavailable: {exception.Message}", error: true);
         }
     }
@@ -115,7 +130,12 @@ public partial class CountPage : RoutedView, IQueryAttributable
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
             if (renderVersion == _multiCountRenderVersion && !IsHistory)
+            {
+                if (_individualCountLoadingTable is not null)
+                    Workspace.Children.Remove(_individualCountLoadingTable);
+                _individualCountLoadingTable = null;
                 AddLabel($"Stock count service unavailable: {exception.Message}", error: true);
+            }
         }
     }
 
@@ -130,6 +150,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
             return;
         }
 
+        AddHeading("Stock count", "Count products in the shared inventory.");
         AddCountModeTabs();
         if (_activeCountMode == "individual")
         {

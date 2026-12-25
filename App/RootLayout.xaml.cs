@@ -113,6 +113,7 @@ public partial class RootLayout : ContentView
     private readonly Dictionary<View, int> _preparedRouteOrders = [];
     private View? _activePagePresenter;
     private RoutedView? _activeRouteView;
+    private VisualElement? _autocompleteDropdownAnchor;
     private int? _activePageOrder;
     private double _routeViewportWidth;
     private long _routeTransitionVersion;
@@ -332,6 +333,7 @@ public partial class RootLayout : ContentView
         if (pageContent is null)
             return;
 
+        HideActiveAutocompleteDropdown();
         var presenter = pageContent is RoutedView routeView
             ? GetRoutePresenter(routeView)
             : pageContent;
@@ -576,6 +578,7 @@ public partial class RootLayout : ContentView
             }
         }
         PositionNavigationOverflowMenu();
+        PositionAutocompleteDropdown();
     }
 
     private void UpdatePageContentWidth()
@@ -616,6 +619,69 @@ public partial class RootLayout : ContentView
             new Microsoft.Maui.Graphics.Rect(x, y, width, height));
     }
 
+    public bool ShowAutocompleteDropdown(VisualElement anchor, View content, double maxHeight)
+    {
+        _autocompleteDropdownAnchor = anchor;
+        AutocompleteDropdownMenu.Content = content;
+        PositionAutocompleteDropdown(maxHeight);
+        return AutocompleteDropdownMenu.IsOpen;
+    }
+
+    public void HideAutocompleteDropdown(VisualElement anchor)
+    {
+        if (!ReferenceEquals(_autocompleteDropdownAnchor, anchor))
+            return;
+
+        HideActiveAutocompleteDropdown();
+    }
+
+    private void HideActiveAutocompleteDropdown()
+    {
+        _autocompleteDropdownAnchor = null;
+        AutocompleteDropdownMenu.IsOpen = false;
+        AutocompleteDropdownMenu.Content = null;
+    }
+
+    private void PositionAutocompleteDropdown(double maxHeight = 192)
+    {
+        var anchor = _autocompleteDropdownAnchor;
+        if (anchor is null || AppOverlayHost.Width <= 16 || AppOverlayHost.Height <= 0)
+            return;
+
+        var anchorPosition = GetPositionRelativeTo(anchor, AppOverlayHost);
+        if (anchorPosition is null
+            || anchorPosition.Value.Y + anchor.Height <= 0
+            || anchorPosition.Value.Y >= AppOverlayHost.Height)
+        {
+            HideActiveAutocompleteDropdown();
+            return;
+        }
+
+        const double edgePadding = 8;
+        const double gap = 4;
+        var maxWidth = Math.Min(360, AppOverlayHost.Width - edgePadding * 2);
+        var width = Math.Min(Math.Max(anchor.Width, 240), maxWidth);
+        var x = Math.Clamp(anchorPosition.Value.X, edgePadding, AppOverlayHost.Width - width - edgePadding);
+        var belowY = anchorPosition.Value.Y + anchor.Height + gap;
+        var belowSpace = AppOverlayHost.Height - belowY - edgePadding;
+        var aboveSpace = anchorPosition.Value.Y - gap - edgePadding;
+        var desiredHeight = Math.Min(maxHeight, 192);
+        var placeBelow = belowSpace >= Math.Min(desiredHeight, 96) || belowSpace >= aboveSpace;
+        var availableHeight = Math.Max(0, placeBelow ? belowSpace : aboveSpace);
+        var height = Math.Min(desiredHeight, availableHeight);
+        if (height <= 0)
+        {
+            HideActiveAutocompleteDropdown();
+            return;
+        }
+
+        var y = placeBelow ? belowY : anchorPosition.Value.Y - height - gap;
+        AbsoluteLayout.SetLayoutBounds(
+            AutocompleteDropdownMenu,
+            new Microsoft.Maui.Graphics.Rect(x, y, width, height));
+        AutocompleteDropdownMenu.IsOpen = true;
+    }
+
     private static (double X, double Y)? GetPositionRelativeTo(
         VisualElement element,
         VisualElement ancestor)
@@ -625,8 +691,10 @@ public partial class RootLayout : ContentView
         VisualElement? current = element;
         while (current is not null && !ReferenceEquals(current, ancestor))
         {
-            x += current.X;
-            y += current.Y;
+            x += current.X + current.TranslationX;
+            y += current.Y + current.TranslationY;
+            if (current.Parent is ScrollView scrollView)
+                y -= scrollView.ScrollY;
             current = current.Parent as VisualElement;
         }
 
