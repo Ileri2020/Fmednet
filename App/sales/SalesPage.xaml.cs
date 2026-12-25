@@ -56,6 +56,7 @@ public partial class SalesPage : RoutedView
     private bool _catalogLoaded;
     private bool _isUpdatingProductSearch;
     private bool _isRefreshingAfterSignIn;
+    private bool _refreshAfterSignInRequested;
 
     public SalesPage()
     {
@@ -72,10 +73,19 @@ public partial class SalesPage : RoutedView
             }
         };
         ManageInitialLoad();
-        Loaded += OnSalesPageLoaded;
-        Unloaded += OnSalesPageUnloaded;
         Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
+
+    protected override void OnRouteActivated()
+    {
+        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
+        CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
+        if (SignInRequiredPrompt.IsVisible && CommerceSessionState.CurrentUser is not null)
+            _ = RefreshAfterSignInAsync();
+    }
+
+    protected override void OnRouteDeactivated() =>
+        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
 
     private async Task RenderAsync()
     {
@@ -144,15 +154,6 @@ public partial class SalesPage : RoutedView
             _ = PageLayout.NavigateToAsync("/login");
     }
 
-    private void OnSalesPageLoaded(object? sender, EventArgs args)
-    {
-        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
-        CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
-    }
-
-    private void OnSalesPageUnloaded(object? sender, EventArgs args) =>
-        CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
-
     private void OnCurrentUserChanged()
     {
         if (CommerceSessionState.CurrentUser is null)
@@ -160,20 +161,25 @@ public partial class SalesPage : RoutedView
 
         Dispatcher.Dispatch(() =>
         {
-            if (SignInRequiredPrompt.IsVisible)
+            if (SignInRequiredPrompt.IsVisible || AccessLoading.IsRunning)
                 _ = RefreshAfterSignInAsync();
         });
     }
 
     private async Task RefreshAfterSignInAsync()
     {
+        _refreshAfterSignInRequested = true;
         if (_isRefreshingAfterSignIn)
             return;
 
         _isRefreshingAfterSignIn = true;
         try
         {
-            await RunInitialLoadAsync(RenderAsync);
+            while (_refreshAfterSignInRequested)
+            {
+                _refreshAfterSignInRequested = false;
+                await RunInitialLoadAsync(RenderAsync, force: true);
+            }
         }
         finally
         {
