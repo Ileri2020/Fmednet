@@ -18,6 +18,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
     private CommerceChatUser? _user;
     private bool _isRendering;
     private bool _renderRequested;
+    private int _multiCountRenderVersion;
     private EEE.Components.UI.TailwindGrid? _countFilterGrid;
     private VerticalStackLayout? _countSearchField;
     private VerticalStackLayout? _countSortField;
@@ -71,6 +72,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
 
     private async Task RenderPageAsync()
     {
+        _multiCountRenderVersion++;
         Workspace.Children.Clear();
         if (IsHistory)
             AddHeading("Stock count history", "Review saved product counts.");
@@ -93,7 +95,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
                 await RenderHistoryAsync();
             }
             else
-                await RenderCountFormAsync();
+                _ = RenderCountTabInBackgroundAsync();
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
@@ -103,8 +105,23 @@ public partial class CountPage : RoutedView, IQueryAttributable
 
     private bool IsHistory => !string.IsNullOrWhiteSpace(_path);
 
+    private async Task RenderCountTabInBackgroundAsync()
+    {
+        var renderVersion = _multiCountRenderVersion;
+        try
+        {
+            await RenderCountFormAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            if (renderVersion == _multiCountRenderVersion && !IsHistory)
+                AddLabel($"Stock count service unavailable: {exception.Message}", error: true);
+        }
+    }
+
     private async Task RenderCountFormAsync()
     {
+        var renderVersion = _multiCountRenderVersion;
         if (!CanSave)
             AddLabel("Only authorized staff and administrators can save stock counts.");
         if (_countId is not null)
@@ -116,7 +133,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
         AddCountModeTabs();
         if (_activeCountMode == "individual")
         {
-            await RenderIndividualCountFormAsync();
+            await RenderIndividualCountFormAsync(renderVersion);
             return;
         }
 
@@ -131,8 +148,26 @@ public partial class CountPage : RoutedView, IQueryAttributable
         };
         Workspace.Children.Add(datePicker);
 
-        var response = await InventoryApi.GetAsync<StockCountProductsResponse>(
-            PageLayout.ApiBaseUrl, $"api/inventory/count?date={_date:yyyy-MM-dd}");
+        var loadingTable = CreateCountTableSkeleton();
+        Workspace.Children.Add(loadingTable);
+        StockCountProductsResponse response;
+        try
+        {
+            response = await InventoryApi.GetAsync<StockCountProductsResponse>(
+                PageLayout.ApiBaseUrl, $"api/inventory/count?date={_date:yyyy-MM-dd}");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            if (renderVersion != _multiCountRenderVersion)
+                return;
+            Workspace.Children.Remove(loadingTable);
+            AddLabel($"Stock count service unavailable: {exception.Message}", error: true);
+            return;
+        }
+
+        if (renderVersion != _multiCountRenderVersion || _activeCountMode != "multi")
+            return;
+        Workspace.Children.Remove(loadingTable);
         var products = response.Products;
         foreach (var product in products)
         {
@@ -392,6 +427,60 @@ public partial class CountPage : RoutedView, IQueryAttributable
                     await SaveCountAsync(saveProducts, response,
                         selectedShelf == allShelves || selectedShelf == addToShelf ? null : selectedShelf);
                 }));
+    }
+
+    private static View CreateCountTableSkeleton()
+    {
+        var rows = new VerticalStackLayout { Spacing = 0, WidthRequest = CountTableWidth };
+        rows.Children.Add(CreateCountTableHeader());
+        for (var rowIndex = 0; rowIndex < 6; rowIndex++)
+        {
+            var row = CreateCountTableRow();
+            for (var column = 0; column < 6; column++)
+            {
+                var placeholder = new BoxView
+                {
+                    HeightRequest = 14,
+                    WidthRequest = column == 0 ? 210 : 90,
+                    CornerRadius = 4,
+                    BackgroundColor = TailwindScale.ThemeColor(
+                        "ThemeMutedLight", "ThemeMutedDark", Colors.LightGray),
+                    Opacity = 0.75
+                };
+                AddCountTableCell(row, placeholder, column);
+            }
+            rows.Children.Add(row);
+        }
+
+        var table = new EEE.Components.UI.Table
+        {
+            BodyContent = rows,
+            WidthRequest = CountTableWidth,
+            HorizontalOptions = LayoutOptions.Start
+        };
+        return new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(2),
+            Children =
+            {
+                new HorizontalStackLayout
+                {
+                    Spacing = TailwindScale.Space(2),
+                    Children =
+                    {
+                        new ActivityIndicator { IsRunning = true, IsVisible = true, WidthRequest = 18, HeightRequest = 18 },
+                        CreateLabel("Loading stock count products…", 13)
+                    }
+                },
+                new ScrollView
+                {
+                    Orientation = ScrollOrientation.Horizontal,
+                    Content = table,
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Always,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Never
+                }
+            }
+        };
     }
 
     private static Grid CreateCountTableHeader()

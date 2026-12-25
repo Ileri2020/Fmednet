@@ -56,7 +56,6 @@ public partial class CountPage
         var tabs = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
         tabs.Children.Add(CreateCountModeButton("Individual stock count", "individual"));
         tabs.Children.Add(CreateCountModeButton("Multi stock count", "multi"));
-        tabs.Children.Add(CreateCountLinkButton("New count", "/count"));
         tabs.Children.Add(CreateCountLinkButton("Count history", "/count/all"));
         Workspace.Children.Add(new ScrollView
         {
@@ -71,7 +70,7 @@ public partial class CountPage
         var button = new AppButton
         {
             Text = text,
-            Variant = _activeCountMode == mode ? AppButtonVariant.Primary : AppButtonVariant.Outline,
+            Variant = _activeCountMode == mode ? AppButtonVariant.Outline : AppButtonVariant.Primary,
             Size = AppButtonSize.Small,
             CornerRadius = 4,
             ButtonPadding = new Thickness(12, 6),
@@ -102,10 +101,12 @@ public partial class CountPage
         return button;
     }
 
-    private async Task RenderIndividualCountFormAsync()
+    private async Task RenderIndividualCountFormAsync(int renderVersion)
     {
         var response = await InventoryApi.GetAsync<StockCountProductsResponse>(
             PageLayout.ApiBaseUrl, $"api/inventory/count?date={_date:yyyy-MM-dd}");
+        if (renderVersion != _multiCountRenderVersion || _activeCountMode != "individual")
+            return;
         _individualProducts = response.Products;
         RebindIndividualDraftProducts();
 
@@ -144,6 +145,8 @@ public partial class CountPage
 
         var savedCounts = await InventoryApi.GetAsync<List<StockCountHistorySummary>>(
             PageLayout.ApiBaseUrl, "api/inventory/count/range?history=true");
+        if (renderVersion != _multiCountRenderVersion || _activeCountMode != "individual")
+            return;
         _savedCountTables.Clear();
         _savedCountTables.AddRange(savedCounts
             .Where(item => !string.IsNullOrWhiteSpace(item.Note) && (item.Count?.Lines ?? 0) > 0)
@@ -231,11 +234,14 @@ public partial class CountPage
                     PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true") ?? []
                 : await InventoryApi.GetAsync<List<CountBarcodeProduct>>(
                     PageLayout.ApiBaseUrl, "api/inventory/products?withPrices=true");
+            if (renderVersion != _multiCountRenderVersion || _activeCountMode != "individual")
+                return;
             BuildIndividualBarcodeMap(barcodeProducts);
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-            AddLabel($"Barcode catalog unavailable: {exception.Message}", error: true);
+            if (renderVersion == _multiCountRenderVersion && _activeCountMode == "individual")
+                AddLabel($"Barcode catalog unavailable: {exception.Message}", error: true);
         }
 
         _individualProductSearch = new AutocompleteEntry("Type a product name to count");
@@ -594,12 +600,27 @@ public partial class CountPage
         action.MinimumWidthRequest = 145;
         action.HorizontalOptions = LayoutOptions.Start;
         insertAndAddRow.Children.Add(action);
+        var productHeader = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            ColumnSpacing = TailwindScale.Space(2)
+        };
+        productHeader.Children.Add(new Label
+        {
+            Text = product.ProductName,
+            FontSize = 20,
+            FontAttributes = FontAttributes.Bold,
+            VerticalTextAlignment = TextAlignment.Center
+        });
+        var productImageButton = CreateProductImageButton(product);
+        Grid.SetColumn(productImageButton, 1);
+        productHeader.Children.Add(productImageButton);
         var cardContent = new VerticalStackLayout
         {
             Spacing = TailwindScale.Space(2),
             Children =
             {
-                new Label { Text = product.ProductName, FontSize = 20, FontAttributes = FontAttributes.Bold },
+                productHeader,
                 expectedStockDetails,
                 countEntrySection,
                 insertAndAddRow,
@@ -607,6 +628,21 @@ public partial class CountPage
             }
         };
         _individualSelectedCardHost.Children.Add(CreateIndividualCard(cardContent));
+    }
+
+    private AppButton CreateProductImageButton(StockCountProduct product)
+    {
+        var button = CreateIndividualButton("📷", async () =>
+            await ProductImages.OpenForProductAsync(product.ProductId, product.ProductName), outline: true);
+        button.Size = AppButtonSize.Icon;
+        button.ButtonPadding = Thickness.Zero;
+        button.FontSize = 18;
+        button.MinimumWidthRequest = 44;
+        button.WidthRequest = 44;
+        button.HeightRequest = 44;
+        button.HorizontalOptions = LayoutOptions.End;
+        SemanticProperties.SetDescription(button, $"Add an image to {product.ProductName}");
+        return button;
     }
 
     private static Entry CreateCountQuantityEntry(string placeholder, string value, bool enabled) => new()

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
+             x:Class="EEE.Components.Utility.ProductImageManager"
+             x:Name="Root">
+    <AbsoluteLayout HorizontalOptions="Fill" VerticalOptions="Fill">
+        <BoxView x:Name="ImageOptionsBackdrop"
+                 IsVisible="False"
+                 Color="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}"
+                 AbsoluteLayout.LayoutBounds="0,0,1,1"
+                 AbsoluteLayout.LayoutFlags="All"
+                 ZIndex="1000">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnCloseImageOptionsClicked" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+        <ui:DropdownMenu x:Name="ImageSourceDropdown"
+                         IsOpen="False"
+                         AbsoluteLayout.LayoutBounds="0.5,0.5,300,-1"
+                         AbsoluteLayout.LayoutFlags="PositionProportional"
+                         ZIndex="1001">
+            <Border Padding="16"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Add product image" FontSize="18" FontAttributes="Bold" />
+                    <Button Text="Search old database" Style="{StaticResource ThemeButtonOutline}"
+                            Clicked="OnSearchOldDatabaseClicked" />
+                    <Button Text="Take a photo" Style="{StaticResource ThemeButtonPrimary}"
+                            Clicked="OnTakeProductPhotoClicked" />
+                    <Button Text="Cancel" Style="{StaticResource ThemeButtonGhost}"
+                            Clicked="OnCloseImageOptionsClicked" />
+                </VerticalStackLayout>
+            </Border>
+        </ui:DropdownMenu>
+        <ui:Dialog x:Name="LegacyImageDialog" Title="Search images in the old database" ZIndex="1002">
+            <ui:Dialog.BodyContent>
+                <VerticalStackLayout Spacing="10">
+                    <Entry x:Name="LegacySearchEntry"
+                           Placeholder="Type at least two letters of the product name"
+                           TextChanged="OnLegacySearchTextChanged" />
+                    <ActivityIndicator x:Name="LegacySearchLoading" IsRunning="False" IsVisible="False" />
+                    <Label x:Name="LegacySearchStatus" IsVisible="False" FontSize="12" />
+                    <CollectionView x:Name="LegacyResults" HeightRequest="300" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="58,*,Auto" ColumnSpacing="10" Padding="4">
+                                    <Image Source="{Binding ImageUrl}" WidthRequest="54" HeightRequest="54" Aspect="AspectFill" />
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Description}" FontSize="12" LineBreakMode="TailTruncation" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="Attach" Clicked="OnAttachLegacyImageClicked"
+                                            CommandParameter="{Binding .}" VerticalOptions="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </ui:Dialog.BodyContent>
+            <ui:Dialog.FooterContent>
+                <VerticalStackLayout Spacing="6">
+                    <HorizontalStackLayout Spacing="8">
+                        <CheckBox x:Name="CopyLegacyProperties" />
+                        <Label Text="Also copy description, price, barcode, brand, ingredients, and other product details"
+                               FontSize="12" VerticalTextAlignment="Center" />
+                    </HorizontalStackLayout>
+                    <Button Text="Close" Style="{StaticResource ThemeButtonOutline}" Clicked="OnCloseLegacyDialogClicked"
+                            HorizontalOptions="End" />
+                </VerticalStackLayout>
+            </ui:Dialog.FooterContent>
+        </ui:Dialog>
+    </AbsoluteLayout>
+</ContentView>

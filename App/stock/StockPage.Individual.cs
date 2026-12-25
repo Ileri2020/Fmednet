@@ -12,6 +12,7 @@ namespace EEE.ClientApp.Pages;
 public partial class StockPage
 {
     private readonly Dictionary<string, List<string>> _individualStockBarcodes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _individualStockProductIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<IndividualStockDraft> _individualStockDrafts = [];
     private readonly List<InventoryProductAvailability> _individualStockAvailability = [];
     private readonly List<InventoryShelf> _individualStockShelves = [];
@@ -33,38 +34,49 @@ public partial class StockPage
     private bool _isUpdatingIndividualStockSearch;
     private bool _isSavingIndividualStock;
 
-    private void AddStockModeTabs()
+    private Microsoft.Maui.Controls.Button CreateStockModeButton(string text, string mode)
     {
-        var tabs = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
-        tabs.Children.Add(CreateStockModeButton("Individual stock", "individual"));
-        tabs.Children.Add(CreateStockModeButton("Multi stock", "multi"));
-        Workspace.Children.Add(new ScrollView
-        {
-            Orientation = ScrollOrientation.Horizontal,
-            Content = tabs,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Never
-        });
-    }
-
-    private AppButton CreateStockModeButton(string text, string mode)
-    {
-        var button = new AppButton
+        var button = new Microsoft.Maui.Controls.Button
         {
             Text = text,
-            Variant = _activeStockMode == mode ? AppButtonVariant.Primary : AppButtonVariant.Outline,
-            Size = AppButtonSize.Small,
-            CornerRadius = 4,
-            ButtonPadding = new Thickness(12, 6),
+            Style = (Style)Application.Current!.Resources[
+                _activeStockMode == mode ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
+            HeightRequest = 38,
+            MinimumWidthRequest = 112,
+            CornerRadius = 6,
             HorizontalOptions = LayoutOptions.Start,
-            Command = new Command(async () =>
-            {
-                if (_activeStockMode == mode)
-                    return;
-                _activeStockMode = mode;
-                await RenderAsync();
-            })
+            AutomationId = mode,
+            Margin = 0
+        };
+        button.Clicked += async (_, _) =>
+        {
+            if (_activeStockMode == mode
+                && string.IsNullOrWhiteSpace(_path)
+                && string.IsNullOrWhiteSpace(_editId))
+                return;
+
+            _activeStockMode = mode;
+            _path = string.Empty;
+            _editId = null;
+            _rangeTo = null;
+            UpdateStockModeButtonStyles();
+            await RenderAsync();
         };
         return button;
+    }
+
+    private void UpdateStockModeButtonStyles()
+    {
+        if (WorkspaceNavigation.Content is not ScrollView { Content: HorizontalStackLayout links })
+            return;
+        foreach (var button in links.Children.OfType<Microsoft.Maui.Controls.Button>())
+        {
+            var mode = button.AutomationId;
+            if (mode is not ("individual" or "multi"))
+                continue;
+            button.Style = (Style)Application.Current!.Resources[
+                _activeStockMode == mode ? "ThemeButtonOutline" : "ThemeButtonPrimary"];
+        }
     }
 
     private async Task RenderIndividualStockFormAsync()
@@ -237,6 +249,10 @@ public partial class StockPage
         await Task.WhenAll(productsTask, availabilityTask, pricingTask, companiesTask, shelvesTask);
 
         var products = await productsTask;
+        _individualStockProductIds.Clear();
+        foreach (var product in products.Where(product =>
+                     !string.IsNullOrWhiteSpace(product.Id) && !string.IsNullOrWhiteSpace(product.Name)))
+            _individualStockProductIds[product.Name!.Trim()] = product.Id!;
         _stockProductNames = products
             .Select(product => product.Name?.Trim() ?? string.Empty)
             .Where(name => name.Length > 0)
@@ -478,13 +494,22 @@ public partial class StockPage
         var addButton = CreateIndividualStockButton(
             _editingIndividualStockLine is null ? "Add product to purchase" : "Update product",
             AddIndividualStockLineAsync);
+        var productHeader = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            ColumnSpacing = TailwindScale.Space(2)
+        };
+        productHeader.Children.Add(CreateLabel(draft.ProductName, 20, true));
+        var productImageButton = CreateProductImageButton(draft.ProductName);
+        Grid.SetColumn(productImageButton, 1);
+        productHeader.Children.Add(productImageButton);
         var nearestExpiry = availability?.ShortestExpiry ?? availability?.Expiry;
         var cardContent = new VerticalStackLayout
         {
             Spacing = TailwindScale.Space(2),
             Children =
             {
-                CreateLabel(draft.ProductName, 20, true),
+                productHeader,
                 CreateLabel($"Current stock: {onHand:N0} pcs · Nearest expiry: {InventoryApi.DateText(nearestExpiry)}"),
                 quantityMode,
                 qtyFields,
@@ -506,6 +531,24 @@ public partial class StockPage
             }
         };
         _individualStockSelectedHost.Children.Add(CreateCard(cardContent));
+    }
+
+    private AppButton CreateProductImageButton(string productName)
+    {
+        var button = CreateIndividualStockButton("📷", async () =>
+        {
+            _individualStockProductIds.TryGetValue(productName, out var productId);
+            await ProductImages.OpenForProductAsync(productId ?? string.Empty, productName);
+        }, outline: true);
+        button.Size = AppButtonSize.Icon;
+        button.ButtonPadding = Thickness.Zero;
+        button.FontSize = 18;
+        button.MinimumWidthRequest = 44;
+        button.WidthRequest = 44;
+        button.HeightRequest = 44;
+        button.HorizontalOptions = LayoutOptions.End;
+        SemanticProperties.SetDescription(button, $"Add an image to {productName}");
+        return button;
     }
 
     private void AddPriceEntry(
@@ -966,6 +1009,7 @@ public partial class StockPage
 
     private sealed class StockBarcodeProduct
     {
+        public string? Id { get; set; }
         public string? Name { get; set; }
         public string? Barcode { get; set; }
     }

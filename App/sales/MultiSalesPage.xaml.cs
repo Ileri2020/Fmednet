@@ -25,6 +25,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
     private int _renderVersion;
     private string? _afterReceiptNavigation;
     private Button? _saleAddRowButton;
+    private Func<string, Task>? _embeddedNavigation;
 
     public MultiSalesPage()
     {
@@ -54,9 +55,21 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         _queryTo = GetQueryValue(query, "to");
         if (DateTime.TryParse(GetQueryValue(query, "date"), CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             _selectedDate = date.Date;
-        if (IsLoaded)
-            _ = RenderAsync();
+        RefreshInitialLoadForRouteChange(RenderAsync);
     }
+
+    internal void ConfigureEmbeddedNavigation(Func<string, Task> navigate) =>
+        _embeddedNavigation = navigate;
+
+    internal void SetEmbeddedActive(bool isActive) =>
+        SetRouteActive(isActive);
+
+    private Task NavigateWithinSalesAsync(string path) =>
+        _embeddedNavigation is not null
+            && (path.StartsWith("/sales", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/multisales", StringComparison.OrdinalIgnoreCase))
+            ? _embeddedNavigation(path)
+            : PageLayout.NavigateToAsync(path);
 
     private async Task RenderAsync()
     {
@@ -185,13 +198,18 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
 
     private void AddNavigation()
     {
+        if (_embeddedNavigation is not null)
+        {
+            WorkspaceNavigation.IsVisible = false;
+            return;
+        }
         if (WorkspaceNavigation.Content is not null) return;
         var links = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
-        AddNavigationButton(links, "Quick sales", async () => await PageLayout.NavigateToAsync("/sales"));
+        AddNavigationButton(links, "Quick sales", async () => await NavigateWithinSalesAsync("/sales"));
         AddNavigationButton(links, "Multisales", () => Task.CompletedTask, selected: true);
-        AddNavigationButton(links, "Today's sales", async () => await PageLayout.NavigateToAsync($"/multisales/daily?date={DateTime.Today:yyyy-MM-dd}"));
-        AddNavigationButton(links, "View sales", async () => await PageLayout.NavigateToAsync("/multisales/all"));
-        AddNavigationButton(links, "Unstocked", async () => await PageLayout.NavigateToAsync("/multisales/unstocked"));
+        AddNavigationButton(links, "Today's sales", async () => await NavigateWithinSalesAsync($"/multisales/daily?date={DateTime.Today:yyyy-MM-dd}"));
+        AddNavigationButton(links, "View sales", async () => await NavigateWithinSalesAsync("/multisales/all"));
+        AddNavigationButton(links, "Unstocked", async () => await NavigateWithinSalesAsync("/multisales/unstocked"));
         WorkspaceNavigation.Content = new ScrollView
         {
             Orientation = ScrollOrientation.Horizontal,
@@ -927,7 +945,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         var destination = _afterReceiptNavigation;
         _afterReceiptNavigation = null;
         if (!string.IsNullOrWhiteSpace(destination))
-            await PageLayout.NavigateToAsync(destination);
+            await NavigateWithinSalesAsync(destination);
     }
 
     private void ShowReceiptPreview(
@@ -1067,7 +1085,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 var rangeInputs = CreateDateRangeInputs(from, to);
                 Workspace.Children.Add(rangeInputs.View);
                 Workspace.Children.Add(CreateButton("Apply date range", async () =>
-                    await PageLayout.NavigateToAsync($"/multisales/daily?from={rangeInputs.From.Date:yyyy-MM-dd}&to={rangeInputs.To.Date:yyyy-MM-dd}")));
+                    await NavigateWithinSalesAsync($"/multisales/daily?from={rangeInputs.From.Date:yyyy-MM-dd}&to={rangeInputs.To.Date:yyyy-MM-dd}")));
             }
             else
             {
@@ -1077,7 +1095,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 datePicker.DateSelected += async (_, args) =>
                 {
                     _selectedDate = args.NewDate.GetValueOrDefault().Date;
-                    await PageLayout.NavigateToAsync($"/multisales/daily?date={_selectedDate:yyyy-MM-dd}");
+                    await NavigateWithinSalesAsync($"/multisales/daily?date={_selectedDate:yyyy-MM-dd}");
                 };
                 Workspace.Children.Add(datePicker);
             }
@@ -1097,7 +1115,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             {
                 var start = rangeInputs.From.Date.GetValueOrDefault().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var end = rangeInputs.To.Date.GetValueOrDefault().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                await PageLayout.NavigateToAsync($"/multisales/{start}_to_{end}");
+                await NavigateWithinSalesAsync($"/multisales/{start}_to_{end}");
             }));
         }
 
@@ -1126,7 +1144,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 ShowReceiptPreview(sale);
                 return Task.CompletedTask;
             }));
-            Workspace.Children.Add(CreateButton("View sale", async () => await PageLayout.NavigateToAsync($"/multisales/view/{Uri.EscapeDataString(sale.Id)}")));
+            Workspace.Children.Add(CreateButton("View sale", async () => await NavigateWithinSalesAsync($"/multisales/view/{Uri.EscapeDataString(sale.Id)}")));
         }
     }
 
@@ -1166,7 +1184,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 }
             }));
         if (string.Equals(CommerceSessionState.CurrentUser?.Role, "admin", StringComparison.OrdinalIgnoreCase))
-            Workspace.Children.Add(CreateButton("Edit sale", async () => await PageLayout.NavigateToAsync($"/multisales?edit={Uri.EscapeDataString(sale.Id)}")));
+            Workspace.Children.Add(CreateButton("Edit sale", async () => await NavigateWithinSalesAsync($"/multisales?edit={Uri.EscapeDataString(sale.Id)}")));
     }
 
     private async Task RenderUnstockedAsync()

@@ -134,19 +134,23 @@ public partial class StockPage : RoutedView, IQueryAttributable
     {
         if (WorkspaceNavigation.Content is not null) return;
         var links = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
-        links.Children.Add(CreateButton("New purchase", async () => await PageLayout.NavigateToAsync("/stock")));
+        links.Children.Add(CreateStockModeButton("Individual stock", "individual"));
+        links.Children.Add(CreateStockModeButton("Multi stock", "multi"));
         links.Children.Add(CreateButton("History", async () => await PageLayout.NavigateToAsync("/stock/all")));
         links.Children.Add(CreateButton("Products", async () => await PageLayout.NavigateToAsync("/stock/products")));
-        links.Children.Add(CreateButton("Stock count", async () => await PageLayout.NavigateToAsync("/stock/count")));
-        links.Children.Add(CreateButton("Count history", async () => await PageLayout.NavigateToAsync("/stock/count/all")));
-        WorkspaceNavigation.Content = new ScrollView { Orientation = ScrollOrientation.Horizontal, Content = links, HeightRequest = TailwindScale.Space(12) };
+        WorkspaceNavigation.Content = new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            Content = links,
+            HeightRequest = TailwindScale.Space(12),
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never
+        };
     }
 
     private async Task RenderStockFormAsync(string? editId)
     {
         if (editId is null)
         {
-            AddStockModeTabs();
             if (_activeStockMode == "individual")
             {
                 await RenderIndividualStockFormAsync();

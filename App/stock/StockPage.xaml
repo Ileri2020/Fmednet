@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:app="clr-namespace:EEE.ClientApp"
              xmlns:ui="clr-namespace:EEE.Components.UI"
+             xmlns:utility="clr-namespace:EEE.Components.Utility"
              x:Class="EEE.ClientApp.Pages.StockPage"
              x:Name="StockRoot"
              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
@@ -47,6 +48,11 @@
                     </HorizontalStackLayout>
                 </ui:Dialog.FooterContent>
             </ui:Dialog>
+
+            <utility:ProductImageManager x:Name="ProductImages"
+                                         HorizontalOptions="Fill"
+                                         VerticalOptions="Fill"
+                                         ZIndex="1000" />
         </Grid>
     </app:RouteLayout>
 </app:RoutedView>

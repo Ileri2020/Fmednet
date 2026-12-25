@@ -21,6 +21,7 @@ public partial class SalesPage : RoutedView
     private const double ReceiptTableWidth = 760;
     private readonly Dictionary<string, InventorySalePricing> _stockPricing = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> _catalogPrices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _productIdsByName = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SalesAvailabilityItem> _availability = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<string>> _barcodeProducts = new(StringComparer.Ordinal);
     private readonly List<SalesOrderLine> _orderItems = [];
@@ -29,6 +30,7 @@ public partial class SalesPage : RoutedView
     private AutocompleteEntry? _productAutocomplete;
     private AutocompleteEntry? _customerAutocomplete;
     private Border? _selectedProductCard;
+    private Border? _productSearchCard;
     private Label? _selectedProductName;
     private Label? _selectedUnitPrice;
     private Label? _selectedTotalPrice;
@@ -47,8 +49,13 @@ public partial class SalesPage : RoutedView
     private Entry? _change;
     private Button? _saveOrderButton;
     private Button? _newOrderButton;
+    private Button? _quickSalesTabButton;
+    private Button? _multiSalesTabButton;
+    private MultiSalesPage? _multiSalesTab;
     private string? _selectedProduct;
     private string? _savedReceiptNumber;
+    private bool _isMultisalesTabActive;
+    private bool _isSalesRouteActive;
     private bool _showRemainingStock = Preferences.Default.Get(ShowRemainingStorageKey, true);
     private bool _isSaving;
     private bool _isSaved;
@@ -78,18 +85,28 @@ public partial class SalesPage : RoutedView
 
     protected override void OnRouteActivated()
     {
+        _isSalesRouteActive = true;
+        _multiSalesTab?.SetEmbeddedActive(_isMultisalesTabActive);
         CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
         CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
         if (SignInRequiredPrompt.IsVisible && CommerceSessionState.CurrentUser is not null)
             _ = RefreshAfterSignInAsync();
     }
 
-    protected override void OnRouteDeactivated() =>
+    protected override void OnRouteDeactivated()
+    {
+        _isSalesRouteActive = false;
+        _multiSalesTab?.SetEmbeddedActive(false);
         CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
+    }
 
     private async Task RenderAsync()
     {
         SalesScroll.IsVisible = true;
+        SalesTabTriggerScroll.IsVisible = false;
+        SalesTabTriggers.IsVisible = false;
+        MultiSalesHost.IsVisible = false;
+        _multiSalesTab?.SetEmbeddedActive(false);
         SignInRequiredPrompt.IsVisible = false;
         AccessLoading.IsVisible = AccessLoading.IsRunning = true;
         Workspace.Children.Clear();
@@ -110,7 +127,7 @@ public partial class SalesPage : RoutedView
                 return;
             }
 
-            SetHeading("Quick sales", "Choose a catalog product, set a quantity, and save a customer receipt.");
+            SetHeading(string.Empty, string.Empty);
             BuildQuickSalesWorkspace();
             await LoadCatalogAsync();
         }
@@ -142,6 +159,10 @@ public partial class SalesPage : RoutedView
 
     private void ShowSignInPrompt()
     {
+        SalesTabTriggerScroll.IsVisible = false;
+        SalesTabTriggers.IsVisible = false;
+        MultiSalesHost.IsVisible = false;
+        _multiSalesTab?.SetEmbeddedActive(false);
         SalesScroll.IsVisible = false;
         SignInRequiredPrompt.IsVisible = true;
     }
@@ -227,26 +248,7 @@ public partial class SalesPage : RoutedView
 
     private void BuildQuickSalesWorkspace()
     {
-        var headerActions = new FlexLayout
-        {
-            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
-            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
-            AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center,
-            HorizontalOptions = LayoutOptions.Fill
-        };
-        headerActions.Children.Add(CreateActionButton("Quick sales", () => Task.CompletedTask));
-        headerActions.Children.Add(CreateActionButton("Multisales", async () =>
-            await PageLayout.NavigateToAsync("/multisales"), outline: true));
-        headerActions.Children.Add(CreateActionButton("Today's sales", async () =>
-            await PageLayout.NavigateToAsync($"/multisales/daily?date={DateTime.Today:yyyy-MM-dd}"), outline: true));
-        headerActions.Children.Add(CreateActionButton("View sales", () =>
-        {
-            HistoryDate.Date = DateTime.Today;
-            HistoryFromDate.Date = DateTime.Today;
-            HistoryToDate.Date = DateTime.Today;
-            HistoryDialog.IsOpen = true;
-            return Task.CompletedTask;
-        }, outline: true));
+        BuildSalesTabTriggers();
         Workspace.Children.Add(CreateCard(new VerticalStackLayout
         {
             Spacing = 8,
@@ -254,8 +256,7 @@ public partial class SalesPage : RoutedView
             {
                 CreateLabel($"{AppEnvironment.Name} · Point of sale", 12, true),
                 CreateLabel("Quick sales", 24, true),
-                CreateLabel("Only products in the online database can be sold.", 13),
-                headerActions
+                CreateLabel("Only products in the online database can be sold.", 13)
             }
         }));
 
@@ -296,15 +297,12 @@ public partial class SalesPage : RoutedView
         };
         scanButton.MinimumWidthRequest = 110;
         searchRow.Children.Add(scanButton);
-        Workspace.Children.Add(CreateCard(new VerticalStackLayout
+        _productSearchCard = CreateCard(new VerticalStackLayout
         {
             Spacing = 10,
-            Children =
-            {
-                CreateLabel("Select product to sell", 14, true),
-                searchRow
-            }
-        }));
+            Children = { searchRow }
+        });
+        Workspace.Children.Add(_productSearchCard);
 
         _selectedProductName = CreateLabel(string.Empty, 20, true);
         _selectedUnitPrice = CreateLabel(string.Empty, 20, true);
@@ -316,13 +314,27 @@ public partial class SalesPage : RoutedView
         _quantityEntry.Margin = 0;
         _quantityEntry.TextChanged += (_, _) => UpdateSelectedProductCard();
         _quantityEntry.Completed += (_, _) => NormalizeQuantity();
-        _remainingStockButton = CreateActionButton(_showRemainingStock ? "Hide stock" : "Show stock", () =>
+        _remainingStockButton = new Button
+        {
+            Text = _showRemainingStock ? "◉" : "○",
+            Style = (Style)Application.Current!.Resources["ThemeButtonGhost"],
+            WidthRequest = 38,
+            HeightRequest = 38,
+            Padding = 0,
+            Margin = 0,
+            CornerRadius = 19,
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.Center
+        };
+        SemanticProperties.SetDescription(
+            _remainingStockButton,
+            _showRemainingStock ? "Hide remaining stock" : "Show remaining stock");
+        _remainingStockButton.Clicked += (_, _) =>
         {
             _showRemainingStock = !_showRemainingStock;
             Preferences.Default.Set(ShowRemainingStorageKey, _showRemainingStock);
             UpdateSelectedProductCard();
-            return Task.CompletedTask;
-        }, outline: true);
+        };
         _addToSalesButton = CreateActionButton("Add to sales list", AddSelectedProductToOrder);
         var decreaseQuantity = CreateActionButton("−", () => AdjustQuantity(-1), outline: true);
         decreaseQuantity.WidthRequest = 36;
@@ -389,25 +401,123 @@ public partial class SalesPage : RoutedView
             Gap = TailwindScale.Space(2),
             Items = AppFlexItems.Center,
             HorizontalOptions = LayoutOptions.Fill,
-            Children = { _remainingStockButton, _remainingStockText }
+            Children = { _remainingStockText, _remainingStockButton }
         };
         _remainingStockText.MinimumWidthRequest = 150;
+        FlexLayout.SetGrow(_remainingStockText, 1);
+        var selectedHeader = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            ColumnSpacing = 8
+        };
+        var productImageButton = CreateProductImageButton();
+        selectedHeader.Children.Add(_selectedProductName);
+        Grid.SetColumn(productImageButton, 1);
+        selectedHeader.Children.Add(productImageButton);
         var selectedLayout = new VerticalStackLayout
         {
             Spacing = 10,
-            Children =
-            {
-                CreateLabel("Selected product", 12, true),
-                _selectedProductName,
-                priceAndQuantityRow,
-                remainingStockRow,
-                _addToSalesButton
-            }
+            Children = { selectedHeader, priceAndQuantityRow, remainingStockRow, _addToSalesButton }
         };
         _selectedProductCard = CreateCard(selectedLayout);
         _selectedProductCard.IsVisible = false;
-        Workspace.Children.Add(_selectedProductCard);
         UpdateSelectedProductCard();
+    }
+
+    private void BuildSalesTabTriggers()
+    {
+        SalesTabTriggers.Children.Clear();
+        _quickSalesTabButton = CreateSalesTabButton("Quick sales", isMultisales: false);
+        _multiSalesTabButton = CreateSalesTabButton("Multisales", isMultisales: true);
+        SalesTabTriggers.Children.Add(_quickSalesTabButton);
+        SalesTabTriggers.Children.Add(_multiSalesTabButton);
+        AddSalesActionButton("Today's sales", $"/multisales/daily?date={DateTime.Today:yyyy-MM-dd}");
+        AddSalesActionButton("View sales", "/multisales/all");
+        AddSalesActionButton("Unstocked", "/multisales/unstocked");
+        SalesTabTriggerScroll.IsVisible = true;
+        SalesTabTriggers.IsVisible = true;
+
+        _multiSalesTab ??= new MultiSalesPage();
+        _multiSalesTab.ConfigureEmbeddedNavigation(NavigateSalesTabAsync);
+        if (!ReferenceEquals(MultiSalesHost.Content, _multiSalesTab))
+            MultiSalesHost.Content = _multiSalesTab;
+
+        SetActiveSalesTab(_isMultisalesTabActive);
+    }
+
+    private void AddSalesActionButton(string text, string path)
+    {
+        var button = CreateActionButton(text, async () => await NavigateSalesTabAsync(path));
+        button.MinimumWidthRequest = 112;
+        button.HeightRequest = 40;
+        SalesTabTriggers.Children.Add(button);
+    }
+
+    private Button CreateSalesTabButton(string text, bool isMultisales)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Style = (Style)Application.Current!.Resources[
+                _isMultisalesTabActive == isMultisales ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
+            MinimumWidthRequest = 112,
+            HeightRequest = 40,
+            CornerRadius = 8
+        };
+        button.Clicked += (_, _) => SetActiveSalesTab(isMultisales);
+        return button;
+    }
+
+    private void SetActiveSalesTab(bool showMultisales)
+    {
+        _isMultisalesTabActive = showMultisales;
+        SalesScroll.IsVisible = !showMultisales;
+        MultiSalesHost.IsVisible = showMultisales;
+        _multiSalesTab?.SetEmbeddedActive(showMultisales && _isSalesRouteActive);
+        if (_quickSalesTabButton is not null)
+            _quickSalesTabButton.Style = (Style)Application.Current!.Resources[
+                showMultisales ? "ThemeButtonPrimary" : "ThemeButtonOutline"];
+        if (_multiSalesTabButton is not null)
+            _multiSalesTabButton.Style = (Style)Application.Current!.Resources[
+                showMultisales ? "ThemeButtonOutline" : "ThemeButtonPrimary"];
+    }
+
+    private async Task NavigateSalesTabAsync(string path)
+    {
+        var querySeparator = path.IndexOf('?');
+        var route = (querySeparator >= 0 ? path[..querySeparator] : path).Trim('/');
+        if (string.Equals(route, "sales", StringComparison.OrdinalIgnoreCase))
+        {
+            SetActiveSalesTab(false);
+            return;
+        }
+
+        if (string.Equals(route, "multisales", StringComparison.OrdinalIgnoreCase)
+            || route.StartsWith("multisales/", StringComparison.OrdinalIgnoreCase))
+        {
+            var query = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            var subPath = route.Length > "multisales".Length
+                ? route["multisales/".Length..]
+                : string.Empty;
+            if (subPath.Length > 0)
+                query["path"] = WebUtility.UrlDecode(subPath);
+
+            if (querySeparator >= 0)
+            {
+                foreach (var part in path[(querySeparator + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var pair = part.Split('=', 2);
+                    query[WebUtility.UrlDecode(pair[0])] =
+                        pair.Length > 1 ? WebUtility.UrlDecode(pair[1]) : string.Empty;
+                }
+            }
+
+            _multiSalesTab?.ApplyQueryAttributes(query);
+            SetActiveSalesTab(true);
+            return;
+        }
+
+        await PageLayout.NavigateToAsync(path);
     }
 
     private async Task LoadCatalogAsync()
@@ -455,6 +565,7 @@ public partial class SalesPage : RoutedView
                 catalog = catalogTask.Result ?? new InventorySalesCatalog();
                 products = productsTask.Result ?? importedProducts.Select(product => new SalesCatalogProduct
                 {
+                    Id = product.Id,
                     Name = product.Name,
                     Price = product.Price.GetValueOrDefault(),
                     Barcode = product.Barcode
@@ -492,6 +603,13 @@ public partial class SalesPage : RoutedView
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            _productIdsByName.Clear();
+            foreach (var product in products.Where(product =>
+                         !string.IsNullOrWhiteSpace(product.Id) && !string.IsNullOrWhiteSpace(product.Name)))
+                _productIdsByName[product.Name.Trim()] = product.Id;
+            foreach (var product in importedProducts.Where(product =>
+                         !string.IsNullOrWhiteSpace(product.Id) && !string.IsNullOrWhiteSpace(product.Name)))
+                _productIdsByName.TryAdd(product.Name.Trim(), product.Id);
             if (InventoryApi.IsOfflineInventoryMode && _productNames.Count == 0)
                 _productNames = importedProducts.Select(product => product.Name)
                     .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
@@ -560,6 +678,46 @@ public partial class SalesPage : RoutedView
         return $"{productName} · Sale {FormatMoney(price)} · {remaining:N0} pcs";
     }
 
+    private AppButton CreateProductImageButton()
+    {
+        var button = new AppButton
+        {
+            Text = "📷",
+            Variant = AppButtonVariant.Outline,
+            Size = AppButtonSize.Icon,
+            ButtonPadding = Thickness.Zero,
+            FontSize = 18,
+            CornerRadius = 6,
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.Start,
+            Command = new Command(async () => await OpenSelectedProductImageAsync())
+        };
+        SemanticProperties.SetDescription(button, "Add an image to the selected product");
+        return button;
+    }
+
+    private async Task OpenSelectedProductImageAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_selectedProduct))
+            return;
+        if (!_productIdsByName.TryGetValue(_selectedProduct, out var productId)
+            || string.IsNullOrWhiteSpace(productId))
+        {
+            AddStatus("The selected catalog product is missing its database ID, so its image cannot be updated.", true);
+            return;
+        }
+
+        try
+        {
+            await ProductImages.OpenForProductAsync(productId, _selectedProduct);
+        }
+        catch (Exception exception) when (exception is HttpRequestException
+            or InvalidOperationException or FeatureNotSupportedException or TaskCanceledException or JsonException)
+        {
+            AddStatus($"Unable to open product image options: {exception.Message}", true);
+        }
+    }
+
     private void SelectProduct(string productName)
     {
         var canonical = _productNames.FirstOrDefault(name =>
@@ -600,17 +758,22 @@ public partial class SalesPage : RoutedView
         if (_selectedProductCard is null)
             return;
         var hasProduct = !string.IsNullOrWhiteSpace(_selectedProduct);
-        if (hasProduct && !Workspace.Children.Contains(_selectedProductCard))
+        if (!hasProduct)
+        {
+            Workspace.Children.Remove(_selectedProductCard);
+            _selectedProductCard.IsVisible = false;
+            return;
+        }
+        if (!Workspace.Children.Contains(_selectedProductCard))
         {
             var receiptIndex = _receiptCard is null ? -1 : Workspace.Children.IndexOf(_receiptCard);
-            if (receiptIndex >= 0)
-                Workspace.Children.Insert(receiptIndex, _selectedProductCard);
-            else
-                Workspace.Children.Add(_selectedProductCard);
+            var searchIndex = _productSearchCard is null ? -1 : Workspace.Children.IndexOf(_productSearchCard);
+            var insertAt = receiptIndex >= 0
+                ? receiptIndex
+                : searchIndex >= 0 ? searchIndex + 1 : Workspace.Children.Count;
+            Workspace.Children.Insert(insertAt, _selectedProductCard);
         }
-        _selectedProductCard.IsVisible = hasProduct;
-        if (!hasProduct)
-            return;
+        _selectedProductCard.IsVisible = true;
 
         var quantity = GetSelectedQuantity();
         var pricing = GetProductPrices(_selectedProduct!);
@@ -627,7 +790,10 @@ public partial class SalesPage : RoutedView
         _selectedProductName!.Text = _selectedProduct;
         _selectedUnitPrice!.Text = FormatMoney(unitPrice);
         _selectedTotalPrice!.Text = FormatMoney(total);
-        _remainingStockButton!.Text = _showRemainingStock ? "Hide stock" : "Show stock";
+        _remainingStockButton!.Text = _showRemainingStock ? "◉" : "○";
+        SemanticProperties.SetDescription(
+            _remainingStockButton,
+            _showRemainingStock ? "Hide remaining stock" : "Show remaining stock");
         _remainingStockText!.Text = _showRemainingStock
             ? $"Qty left: {remaining:N0} pcs · Amount left: {FormatMoney(remaining * unitPrice)}"
             : "Remaining quantity and amount hidden";
@@ -1116,7 +1282,7 @@ public partial class SalesPage : RoutedView
     private async void OnHistoryAllClicked(object? sender, EventArgs args)
     {
         HistoryDialog.IsOpen = false;
-        await PageLayout.NavigateToAsync("/multisales/all");
+        await NavigateSalesTabAsync("/multisales/all");
     }
 
     private async void OnHistoryApplyClicked(object? sender, EventArgs args)
@@ -1130,11 +1296,11 @@ public partial class SalesPage : RoutedView
             {
                 (from, to) = (to, from);
             }
-            await PageLayout.NavigateToAsync($"/multisales/{from:yyyy-MM-dd}_to_{to:yyyy-MM-dd}");
+            await NavigateSalesTabAsync($"/multisales/{from:yyyy-MM-dd}_to_{to:yyyy-MM-dd}");
         }
         else
         {
-            await PageLayout.NavigateToAsync($"/multisales/{HistoryDate.Date.GetValueOrDefault():yyyy-MM-dd}");
+            await NavigateSalesTabAsync($"/multisales/{HistoryDate.Date.GetValueOrDefault():yyyy-MM-dd}");
         }
     }
 
@@ -1276,6 +1442,8 @@ public partial class SalesPage : RoutedView
     {
         WorkspaceTitle.Text = title;
         WorkspaceSubtitle.Text = subtitle;
+        WorkspaceTitle.IsVisible = !string.IsNullOrWhiteSpace(title);
+        WorkspaceSubtitle.IsVisible = !string.IsNullOrWhiteSpace(subtitle);
     }
 
     private void AddStatus(string text, bool isError = false)
@@ -1434,6 +1602,7 @@ public partial class SalesPage : RoutedView
 
     private sealed class SalesCatalogProduct
     {
+        public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public double Price { get; set; }
         public string? Barcode { get; set; }

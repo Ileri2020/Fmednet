@@ -261,7 +261,7 @@ public partial class Stocks : ContentView
     private async Task<T> FetchAsync<T>(Uri requestUri, bool bypassProductCache)
     {
         using var response = await UtilityApi.SendAsync(
-            HttpMethod.Get, requestUri, (object?)null, useLocalData: false, bypassProductCache: bypassProductCache);
+            HttpMethod.Get, requestUri, (object?)null, useLocalData: false, bypassCache: bypassProductCache);
         return await EEE.Components.Utility.UtilityApi.ReadJsonAsync<T>(response.Content, JsonOptions)
             ?? throw new JsonException($"The product endpoint returned an empty response for '{requestUri}'.");
     }

@@ -9,14 +9,13 @@
             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
         <VerticalStackLayout>
             <ContentView Content="{Binding HeaderContent, Source={x:Reference Root}}" />
-            <ContentView Content="{Binding BodyContent, Source={x:Reference Root}}"
-                         IsVisible="{Binding HasCustomBody, Source={x:Reference Root}}" />
-            <CollectionView ItemsSource="{Binding ItemsSource, Source={x:Reference Root}}"
+            <ContentView x:Name="CustomBodyPresenter" IsVisible="False" />
+            <CollectionView x:Name="DefaultBody"
+                            ItemsSource="{Binding ItemsSource, Source={x:Reference Root}}"
                             ItemTemplate="{Binding ItemTemplate, Source={x:Reference Root}}"
                             SelectionMode="{Binding SelectionMode, Source={x:Reference Root}}"
                             SelectedItem="{Binding SelectedItem, Source={x:Reference Root}, Mode=TwoWay}"
-                            EmptyView="{Binding EmptyView, Source={x:Reference Root}}"
-                            IsVisible="{Binding HasDefaultBody, Source={x:Reference Root}}" />
+                            EmptyView="{Binding EmptyView, Source={x:Reference Root}}" />
             <ContentView Content="{Binding FooterContent, Source={x:Reference Root}}" />
             <ContentView Content="{Binding CaptionContent, Source={x:Reference Root}}" />
         </VerticalStackLayout>

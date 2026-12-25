@@ -100,6 +100,7 @@ public class RoutedView : ContentView
     {
         _initialLoad = load;
         await WaitForRouteActivationAsync();
+        await Task.Yield();
         await _initialLoadGate.WaitAsync();
         try
         {

@@ -11,10 +11,11 @@ public partial class Table : ContentView
     public static readonly BindableProperty EmptyViewProperty = BindableProperty.Create(nameof(EmptyView), typeof(object), typeof(Table), "No items to display.");
     public static readonly BindableProperty SelectionModeProperty = BindableProperty.Create(nameof(SelectionMode), typeof(SelectionMode), typeof(Table), SelectionMode.None);
     public static readonly BindableProperty SelectedItemProperty = BindableProperty.Create(nameof(SelectedItem), typeof(object), typeof(Table), defaultBindingMode: BindingMode.TwoWay);
-    public static readonly BindableProperty HasCustomBodyProperty = BindableProperty.Create(nameof(HasCustomBody), typeof(bool), typeof(Table), false);
-    public static readonly BindableProperty HasDefaultBodyProperty = BindableProperty.Create(nameof(HasDefaultBody), typeof(bool), typeof(Table), true);
-
-    public Table() => InitializeComponent();
+    public Table()
+    {
+        InitializeComponent();
+        DefaultBody.IsVisible = true;
+    }
 
     public IEnumerable<object>? ItemsSource { get => (IEnumerable<object>?)GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
     public DataTemplate? ItemTemplate { get => (DataTemplate?)GetValue(ItemTemplateProperty); set => SetValue(ItemTemplateProperty, value); }
@@ -25,13 +26,12 @@ public partial class Table : ContentView
     public object? EmptyView { get => GetValue(EmptyViewProperty); set => SetValue(EmptyViewProperty, value); }
     public SelectionMode SelectionMode { get => (SelectionMode)GetValue(SelectionModeProperty); set => SetValue(SelectionModeProperty, value); }
     public object? SelectedItem { get => GetValue(SelectedItemProperty); set => SetValue(SelectedItemProperty, value); }
-    public bool HasCustomBody { get => (bool)GetValue(HasCustomBodyProperty); private set => SetValue(HasCustomBodyProperty, value); }
-    public bool HasDefaultBody { get => (bool)GetValue(HasDefaultBodyProperty); private set => SetValue(HasDefaultBodyProperty, value); }
-
     private static void OnBodyContentChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var table = (Table)bindable;
-        table.HasCustomBody = newValue is View;
-        table.HasDefaultBody = newValue is not View;
+        var customBody = newValue as View;
+        table.CustomBodyPresenter.Content = customBody;
+        table.CustomBodyPresenter.IsVisible = customBody is not null;
+        table.DefaultBody.IsVisible = customBody is null;
     }
 }

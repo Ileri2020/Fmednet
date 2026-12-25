@@ -351,7 +351,7 @@ public partial class DesktopSyncPage : RoutedView
             var newlyPushedCount = toPush.Count(record => !remoteIds.Contains(record.RecordId));
             var remoteCount = remoteRecords.Count + newlyPushedCount - toDelete.Count;
             await DesktopSyncDatabase.MarkModelSyncedAsync(model.Name, remoteCount, conflicts);
-            UtilityApi.InvalidateProductResponseCache();
+            UtilityApi.InvalidateApiResponseCache();
             await DesktopSyncDatabase.ClearApiResponsesAsync();
             model.LocalCount = await DesktopSyncDatabase.GetModelCountAsync(model.Name);
             model.RemoteCount = remoteCount;
@@ -458,7 +458,7 @@ public partial class DesktopSyncPage : RoutedView
                     .Count(item => item.ModelName == record.ModelName);
                 await DesktopSyncDatabase.MarkModelSyncedAsync(record.ModelName, remoteCount, remainingConflicts);
             }
-            UtilityApi.InvalidateProductResponseCache();
+            UtilityApi.InvalidateApiResponseCache();
             await DesktopSyncDatabase.ClearApiResponsesAsync();
             await LoadAsync();
         }

@@ -3,55 +3,69 @@
                 xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                 xmlns:app="clr-namespace:EEE.ClientApp"
                 xmlns:ui="clr-namespace:EEE.Components.UI"
+                xmlns:utility="clr-namespace:EEE.Components.Utility"
                 x:Class="EEE.ClientApp.Pages.SalesPage"
                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}"
                 ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20">
     <app:RouteLayout x:Name="PageLayout" CurrentPath="/sales" IsFullBleedContent="True">
         <Grid>
-            <app:RouteScrollView x:Name="SalesScroll" VerticalScrollBarVisibility="Always"
-                                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}"
-                                 ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20">
-                <VerticalStackLayout Padding="0" Spacing="{StaticResource TWSpacing3}"
-                                     HorizontalOptions="Center"
-                                     ui:TailwindStyle.Classes="w-full min-h-[85vh] max-w-5xl mx-auto px-4 py-6 md:px-8 md:py-8">
-                    <Label x:Name="WorkspaceTitle" FontSize="28" FontAttributes="Bold"
-                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                    <Label x:Name="WorkspaceSubtitle"
-                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-                    <ActivityIndicator x:Name="AccessLoading" IsVisible="False" IsRunning="False" HorizontalOptions="Start" />
-                    <VerticalStackLayout x:Name="Workspace" Spacing="{StaticResource TWSpacing3}" />
-                </VerticalStackLayout>
-            </app:RouteScrollView>
+            <Grid RowDefinitions="Auto,*">
+                <ScrollView x:Name="SalesTabTriggerScroll"
+                            IsVisible="False"
+                            Grid.Row="0"
+                            Orientation="Horizontal"
+                            HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout x:Name="SalesTabTriggers"
+                                           Padding="16,8"
+                                           Spacing="8"
+                                           HorizontalOptions="Center" />
+                </ScrollView>
+                <Grid Grid.Row="1">
+                    <app:RouteScrollView x:Name="SalesScroll" VerticalScrollBarVisibility="Always"
+                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeBackgroundDark}}"
+                                         ui:TailwindStyle.Classes="bg-gradient-to-br from-background/5 via-accent/10 to-accent-secondary/20">
+                        <VerticalStackLayout Padding="0" Spacing="{StaticResource TWSpacing3}"
+                                             HorizontalOptions="Center"
+                                             ui:TailwindStyle.Classes="w-full min-h-[85vh] max-w-5xl mx-auto px-4 py-6 md:px-8 md:py-8">
+                            <Label x:Name="WorkspaceTitle" FontSize="28" FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label x:Name="WorkspaceSubtitle"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <ActivityIndicator x:Name="AccessLoading" IsVisible="False" IsRunning="False" HorizontalOptions="Start" />
+                            <VerticalStackLayout x:Name="Workspace" Spacing="{StaticResource TWSpacing3}" />
+                        </VerticalStackLayout>
+                    </app:RouteScrollView>
+                    <ContentView x:Name="MultiSalesHost" IsVisible="False" />
 
-            <Border x:Name="SignInRequiredPrompt"
-                    IsVisible="False"
-                    ZIndex="5"
-                    Margin="16"
-                    Padding="24"
-                    MaximumWidthRequest="440"
-                    HorizontalOptions="Center"
-                    VerticalOptions="Center"
-                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 24"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
-                <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
-                    <Label Text="Sign in required"
-                           FontSize="24"
-                           FontAttributes="Bold"
-                           HorizontalTextAlignment="Center"
-                           TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                    <Label Text="You are not signed in. Sign in with a staff or administrator account to use Quick sales."
-                           HorizontalTextAlignment="Center"
-                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-                    <Button Text="Sign in"
-                            Style="{StaticResource ThemeButtonPrimary}"
+                    <Border x:Name="SignInRequiredPrompt"
+                            IsVisible="False"
+                            ZIndex="5"
+                            Margin="16"
+                            Padding="24"
+                            MaximumWidthRequest="440"
                             HorizontalOptions="Center"
-                            Clicked="OnSignInRequiredClicked" />
-                </VerticalStackLayout>
-            </Border>
+                            VerticalOptions="Center"
+                            Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 24"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                        <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
+                            <Label Text="Sign in required"
+                                   FontSize="24"
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                            <Label Text="You are not signed in. Sign in with a staff or administrator account to use Quick sales."
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                            <Button Text="Sign in"
+                                    Style="{StaticResource ThemeButtonPrimary}"
+                                    HorizontalOptions="Center"
+                                    Clicked="OnSignInRequiredClicked" />
+                        </VerticalStackLayout>
+                    </Border>
 
-            <ui:Dialog x:Name="BarcodeDialog" Title="Scan product barcode">
+                    <ui:Dialog x:Name="BarcodeDialog" Title="Scan product barcode">
                 <ui:Dialog.BodyContent>
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Connect a USB or Bluetooth scanner in keyboard mode, focus this field, then scan. Most scanners submit the code when they press Enter."
@@ -72,9 +86,9 @@
                         <Button Text="Find product" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnBarcodeFindClicked" />
                     </HorizontalStackLayout>
                 </ui:Dialog.FooterContent>
-            </ui:Dialog>
+                    </ui:Dialog>
 
-            <ui:Dialog x:Name="HistoryDialog" Title="View saved sales">
+                    <ui:Dialog x:Name="HistoryDialog" Title="View saved sales">
                 <ui:Dialog.BodyContent>
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Choose a date or a date range."
@@ -93,9 +107,9 @@
                         <Button Text="Apply dates" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnHistoryApplyClicked" />
                     </HorizontalStackLayout>
                 </ui:Dialog.FooterContent>
-            </ui:Dialog>
+                    </ui:Dialog>
 
-            <ui:Dialog x:Name="ReceiptDialog" Title="Sales saved — print receipt?">
+                    <ui:Dialog x:Name="ReceiptDialog" Title="Sales saved — print receipt?">
                 <ui:Dialog.BodyContent>
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Review the receipt. Print opens the device's system print picker; select a connected physical printer."
@@ -113,7 +127,14 @@
                         <Button x:Name="ReceiptPrintButton" Text="Print receipt" Style="{StaticResource ThemeButtonPrimary}" Clicked="OnPrintReceiptClicked" />
                     </HorizontalStackLayout>
                 </ui:Dialog.FooterContent>
-            </ui:Dialog>
+                    </ui:Dialog>
+
+                    <utility:ProductImageManager x:Name="ProductImages"
+                                                 HorizontalOptions="Fill"
+                                                 VerticalOptions="Fill"
+                                                 ZIndex="1000" />
+                </Grid>
+            </Grid>
         </Grid>
     </app:RouteLayout>
 </app:RoutedView>

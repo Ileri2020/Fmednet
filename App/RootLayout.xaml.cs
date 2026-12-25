@@ -17,6 +17,7 @@ namespace EEE.ClientApp;
 public partial class RootLayout : ContentView
 {
     private const int MaxRetainedRouteViews = 4;
+    private const uint FastRouteTransitionDuration = 170;
     private static readonly Regex HtmlTagPattern = new("<[^>]+>");
 
     public static readonly BindableProperty PageContentProperty =
@@ -106,8 +107,16 @@ public partial class RootLayout : ContentView
     private readonly Dictionary<string, (Border Border, Image Icon, bool? IsActive)> _bottomTabItems = new(StringComparer.OrdinalIgnoreCase);
     private string? _bottomTabSignature;
     private readonly List<View> _routeViewLru = [];
-    private readonly HashSet<View> _preparedRouteViews = [];
-    private View? _activePageContent;
+    private readonly Dictionary<RoutedView, ContentView> _routePresenters = [];
+    private readonly HashSet<View> _routePresenterViews = [];
+    private readonly HashSet<View> _preparedRoutePresenters = [];
+    private readonly Dictionary<View, int> _preparedRouteOrders = [];
+    private View? _activePagePresenter;
+    private RoutedView? _activeRouteView;
+    private int? _activePageOrder;
+    private double _routeViewportWidth;
+    private long _routeTransitionVersion;
+    private bool _routeTransitionInProgress;
 
     public RootLayout()
     {
@@ -290,17 +299,32 @@ public partial class RootLayout : ContentView
         };
     }
 
-    internal void PrepareRouteView(RoutedView pageContent)
+    internal void PrepareRouteView(int order, RoutedView pageContent)
     {
-        _preparedRouteViews.Add(pageContent);
-        if (RouteContent.Children.Contains(pageContent))
-            return;
+        var presenter = GetRoutePresenter(pageContent);
+        _preparedRoutePresenters.Add(presenter);
+        _preparedRouteOrders[presenter] = order;
 
-        pageContent.IsVisible = true;
-        pageContent.Opacity = 0;
-        pageContent.InputTransparent = true;
-        pageContent.ZIndex = 0;
-        RouteContent.Children.Add(pageContent);
+        if (!RouteContent.Children.Contains(presenter))
+            RouteContent.Children.Add(presenter);
+
+        if (ReferenceEquals(presenter, _activePagePresenter))
+            _activePageOrder = order;
+
+        _routeViewportWidth = GetRouteViewportWidth();
+        if (_routeTransitionInProgress)
+        {
+            if (!ReferenceEquals(presenter, _activePagePresenter))
+            {
+                presenter.IsVisible = true;
+                presenter.Opacity = 1;
+                presenter.InputTransparent = true;
+                presenter.TranslationX = GetRestingRouteOffset(order);
+                presenter.ZIndex = 0;
+            }
+        }
+        else
+            SettlePreparedRoutePositions(_routeViewportWidth);
     }
 
     private void ShowPageContent(View? pageContent)
@@ -308,52 +332,201 @@ public partial class RootLayout : ContentView
         if (pageContent is null)
             return;
 
-        foreach (var placeholder in RouteContent.Children.OfType<View>().Where(child => child is not RoutedView).ToArray())
+        var presenter = pageContent is RoutedView routeView
+            ? GetRoutePresenter(routeView)
+            : pageContent;
+
+        foreach (var placeholder in RouteContent.Children.OfType<View>()
+                     .Where(child => !_routePresenterViews.Contains(child) && !ReferenceEquals(child, presenter))
+                     .ToArray())
             RouteContent.Children.Remove(placeholder);
 
-        if (!RouteContent.Children.Contains(pageContent))
+        if (!RouteContent.Children.Contains(presenter))
         {
-            pageContent.IsVisible = false;
-            pageContent.InputTransparent = true;
-            RouteContent.Children.Add(pageContent);
+            presenter.IsVisible = false;
+            presenter.InputTransparent = true;
+            RouteContent.Children.Add(presenter);
         }
 
-        if (!ReferenceEquals(_activePageContent, pageContent))
-        {
-            if (_activePageContent is RoutedView previousRoute)
-                previousRoute.SetRouteActive(false);
+        var previousPresenter = _activePagePresenter;
+        var previousOrder = _activePageOrder;
+        var targetIsPrepared = _preparedRoutePresenters.Contains(presenter);
+        var targetOrder = _preparedRouteOrders.TryGetValue(presenter, out var order)
+            ? order
+            : (int?)null;
+        var routeChanged = !ReferenceEquals(previousPresenter, presenter);
+        var shouldAnimate = routeChanged
+            && previousPresenter is not null
+            && RouteContent.Children.Contains(previousPresenter)
+            && (targetIsPrepared || _preparedRoutePresenters.Contains(previousPresenter));
+        var transitionVersion = Interlocked.Increment(ref _routeTransitionVersion);
 
-            foreach (var child in RouteContent.Children.OfType<View>())
+        foreach (var child in RouteContent.Children.OfType<View>())
+            child.CancelAnimations();
+
+        if (routeChanged)
+        {
+            _activeRouteView?.SetRouteActive(false);
+            _activePagePresenter = presenter;
+            _activeRouteView = pageContent as RoutedView;
+            _activePageOrder = targetOrder;
+            _activeRouteView?.SetRouteActive(true);
+        }
+
+        var viewportWidth = GetRouteViewportWidth();
+        if (viewportWidth > 0)
+            _routeViewportWidth = viewportWidth;
+
+        foreach (var child in RouteContent.Children.OfType<View>())
+        {
+            if (ReferenceEquals(child, presenter))
             {
-                var isActive = ReferenceEquals(child, pageContent);
-                child.IsVisible = isActive || _preparedRouteViews.Contains(child);
-                child.Opacity = isActive ? 1 : 0;
-                child.InputTransparent = !isActive;
-                child.ZIndex = isActive ? 1 : 0;
+                child.IsVisible = true;
+                child.Opacity = 1;
+                child.InputTransparent = shouldAnimate;
+                child.ZIndex = shouldAnimate ? 2 : 1;
+                child.TranslationX = shouldAnimate && targetIsPrepared
+                    ? GetRouteEntryOffset(targetOrder, previousOrder, viewportWidth)
+                    : 0;
             }
-
-            _activePageContent = pageContent;
-            if (pageContent is RoutedView currentRoute)
-                currentRoute.SetRouteActive(true);
+            else if (shouldAnimate && ReferenceEquals(child, previousPresenter))
+            {
+                child.IsVisible = true;
+                child.Opacity = 1;
+                child.InputTransparent = true;
+                child.ZIndex = 1;
+            }
+            else if (_preparedRoutePresenters.Contains(child))
+            {
+                child.IsVisible = true;
+                child.Opacity = 1;
+                child.InputTransparent = true;
+                child.TranslationX = GetRestingRouteOffset(child);
+                child.ZIndex = 0;
+            }
+            else
+            {
+                child.IsVisible = false;
+                child.Opacity = 0;
+                child.InputTransparent = true;
+                child.TranslationX = 0;
+                child.ZIndex = 0;
+            }
         }
 
-        _routeViewLru.Remove(pageContent);
-        _routeViewLru.Add(pageContent);
+        _routeTransitionInProgress = shouldAnimate;
+        if (shouldAnimate)
+            _ = CompleteRouteTransitionAsync(previousPresenter, presenter, targetIsPrepared, transitionVersion);
+        else
+            SettlePreparedRoutePositions(viewportWidth);
+
+        _routeViewLru.Remove(presenter);
+        _routeViewLru.Add(presenter);
         while (_routeViewLru.Count > MaxRetainedRouteViews)
         {
             var oldestIndex = _routeViewLru.FindIndex(candidate =>
-                !ReferenceEquals(candidate, _activePageContent)
-                && !_preparedRouteViews.Contains(candidate));
+                !ReferenceEquals(candidate, _activePagePresenter)
+                && !_preparedRoutePresenters.Contains(candidate));
             if (oldestIndex < 0)
                 break;
             var oldest = _routeViewLru[oldestIndex];
             _routeViewLru.RemoveAt(oldestIndex);
             RouteContent.Children.Remove(oldest);
         }
-        pageContent.IsVisible = true;
-        pageContent.Opacity = 1;
-        pageContent.InputTransparent = false;
-        pageContent.ZIndex = 1;
+    }
+
+    private async Task CompleteRouteTransitionAsync(
+        View? previousPresenter,
+        View presenter,
+        bool targetIsPrepared,
+        long transitionVersion)
+    {
+        var animations = new List<Task<bool>>();
+        if (targetIsPrepared)
+            animations.Add(presenter.TranslateToAsync(0, 0, FastRouteTransitionDuration, Easing.CubicOut));
+        if (previousPresenter is not null)
+            animations.Add(previousPresenter.FadeToAsync(0, FastRouteTransitionDuration, Easing.CubicOut));
+
+        await Task.WhenAll(animations);
+        if (transitionVersion != Interlocked.Read(ref _routeTransitionVersion))
+            return;
+
+        _routeTransitionInProgress = false;
+        SettlePreparedRoutePositions(GetRouteViewportWidth());
+    }
+
+    private double GetRouteViewportWidth() =>
+        RouteContent.Width > 0 ? RouteContent.Width : Math.Max(0, Width);
+
+    private double GetRestingRouteOffset(View presenter) =>
+        _preparedRouteOrders.TryGetValue(presenter, out var order)
+            ? GetRestingRouteOffset(order)
+            : 0;
+
+    private double GetRestingRouteOffset(int order)
+    {
+        var activeOrder = _activePageOrder ?? -1;
+        return (order - activeOrder) * _routeViewportWidth;
+    }
+
+    private double GetRouteEntryOffset(int? targetOrder, int? previousOrder, double viewportWidth)
+    {
+        if (viewportWidth <= 0)
+            return 0;
+
+        var direction = targetOrder.GetValueOrDefault() > previousOrder.GetValueOrDefault(-1) ? 1 : -1;
+        return direction * viewportWidth;
+    }
+
+    private void SettlePreparedRoutePositions(double viewportWidth)
+    {
+        if (viewportWidth > 0)
+            _routeViewportWidth = viewportWidth;
+
+        foreach (var presenter in RouteContent.Children.OfType<View>())
+        {
+            presenter.CancelAnimations();
+            if (ReferenceEquals(presenter, _activePagePresenter))
+            {
+                presenter.IsVisible = true;
+                presenter.Opacity = 1;
+                presenter.InputTransparent = false;
+                presenter.TranslationX = 0;
+                presenter.ZIndex = 1;
+            }
+            else if (_preparedRoutePresenters.Contains(presenter))
+            {
+                presenter.IsVisible = true;
+                presenter.Opacity = 1;
+                presenter.InputTransparent = true;
+                presenter.TranslationX = GetRestingRouteOffset(presenter);
+                presenter.ZIndex = 0;
+            }
+            else
+            {
+                presenter.IsVisible = false;
+                presenter.Opacity = 0;
+                presenter.InputTransparent = true;
+                presenter.TranslationX = 0;
+                presenter.ZIndex = 0;
+            }
+        }
+    }
+
+    private ContentView GetRoutePresenter(RoutedView pageContent)
+    {
+        if (_routePresenters.TryGetValue(pageContent, out var presenter))
+            return presenter;
+
+        presenter = new ContentView
+        {
+            Content = pageContent,
+            HorizontalOptions = LayoutOptions.Fill,
+            VerticalOptions = LayoutOptions.Fill
+        };
+        _routePresenters.Add(pageContent, presenter);
+        _routePresenterViews.Add(presenter);
+        return presenter;
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -375,6 +548,19 @@ public partial class RootLayout : ContentView
         var width = _pendingAllocatedWidth;
         if (width > 0)
         {
+            var routeWidth = GetRouteViewportWidth();
+            if (routeWidth <= 0)
+                routeWidth = width;
+            if (Math.Abs(routeWidth - _routeViewportWidth) > 0.5)
+            {
+                if (_routeTransitionInProgress)
+                {
+                    Interlocked.Increment(ref _routeTransitionVersion);
+                    _routeTransitionInProgress = false;
+                }
+                SettlePreparedRoutePositions(routeWidth);
+            }
+
             UpdatePageContentWidth();
             var compact = width < EEE.Components.UI.TailwindScale.BreakpointLg;
             if (IsCompactLayout != compact)
@@ -1248,14 +1434,12 @@ public partial class RootLayout : ContentView
                 }
 
                 AddSideNavigation("/sales", "Sales", "$");
-                AddSideNavigation("/multisales", "Multisales", "▤");
                 AddSideNavigation("/stock", "Stock", "▦");
                 AddSideNavigation("/count", "Stock count", "☷");
                 AddSideNavigation("/stock/products", "Inventory products", "◇");
                 AddSideNavigation("/expenses", "Expenses", "◉");
                 AddSideNavigation("/vitals", "Blood pressure tracker", "♡");
                 AddSideNavigation("/staff", "Register customer", "♙");
-                AddSideNavigation("/multisales/all", "All sales", "▤");
                 AddSideNavigation("/inventory/analytics", "Inventory analytics", "▥");
                 AddSideNavigation("/stock/all", "All stock", "▤");
                 AddSideNavigation("/sync", "Database sync", "🔄");
@@ -1287,14 +1471,12 @@ public partial class RootLayout : ContentView
             if (hasInventoryAccess)
             {
                 AddSideNavigation("/sales", "Sales", "$");
-                AddSideNavigation("/multisales", "Multisales", "▤");
                 AddSideNavigation("/stock", "Stock", "▦");
                 AddSideNavigation("/count", "Stock count", "☷");
                 AddSideNavigation("/stock/products", "Inventory products", "◇");
                 AddSideNavigation("/expenses", "Expenses", "◉");
                 AddSideNavigation("/vitals", "Blood pressure tracker", "♡");
                 AddSideNavigation("/staff", "Register customer", "♙");
-                AddSideNavigation("/multisales/all", "All sales", "▤");
                 AddSideNavigation("/inventory/analytics", "Inventory analytics", "▥");
                 AddSideNavigation("/stock/all", "All stock", "▤");
 #if INVENTORY_LOCAL_DB
@@ -1391,14 +1573,12 @@ public partial class RootLayout : ContentView
     private void AddDesktopInventoryNavigation()
     {
         AddDesktopNavigation("/sales", "Sales", "$");
-        AddDesktopNavigation("/multisales", "Multisales", "▤");
         AddDesktopNavigation("/stock", "Stock", "▦");
         AddDesktopNavigation("/count", "Count", "☷");
         AddDesktopNavigation("/stock/products", "Inventory products", "◇");
         AddDesktopNavigation("/vitals", "Vitals", "♡");
         AddDesktopNavigation("/expenses", "Expenses", "◉");
         AddDesktopNavigation("/staff", "Register customer", "♙");
-        AddDesktopNavigation("/multisales/all", "All sales", "▤");
         AddDesktopNavigation("/inventory/analytics", "Inventory analytics", "▥");
         AddDesktopNavigation("/stock/all", "All stock", "▤");
 #if WINDOWS

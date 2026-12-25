@@ -147,7 +147,8 @@
                   HorizontalOptions="Fill">
                 <Grid x:Name="RouteContent"
                       VerticalOptions="FillAndExpand"
-                      HorizontalOptions="Fill" />
+                      HorizontalOptions="Fill"
+                      IsClippedToBounds="True" />
             </Grid>
 
             <Border x:Name="BottomTabBar" Grid.Row="2"

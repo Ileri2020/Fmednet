@@ -12,6 +12,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
     private const double ExpenseHistoryTableWidth = 1040;
     private readonly List<ExpenseDraft> _drafts = [];
     private string _path = string.Empty;
+    private string _activeExpenseMode = "quick";
     private string? _from;
     private string? _to;
     private DateTime _date = DateTime.Today;
@@ -34,6 +35,9 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         _path = Query(query, "path") ?? string.Empty;
+        var mode = Query(query, "mode");
+        if (mode is "quick" or "multi")
+            _activeExpenseMode = mode;
         _from = Query(query, "from");
         _to = Query(query, "to");
         RefreshInitialLoadForRouteChange(RenderAsync);
@@ -57,7 +61,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
                 return;
             }
 
-            AddExpenseForm();
+            AddExpenseForm(_activeExpenseMode == "multi");
             var saved = await LoadExpensesAsync();
             AddLabel($"Saved expenses · {saved.Count} record(s)", 20, true);
             AddExpenseList(saved);
@@ -107,7 +111,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         ViewExpensesDialog.FooterContent = actions;
     }
 
-    private void AddExpenseForm()
+    private void AddExpenseForm(bool isMulti)
     {
         var datePicker = new DatePicker
         {
@@ -136,8 +140,10 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
                     Spacing = TailwindScale.Space(0.5),
                     Children =
                     {
-                        CreateInlineLabel("New expense", 19, true),
-                        CreateInlineLabel("Use Span for costs distributed over a date range.", 13)
+                        CreateInlineLabel(isMulti ? "Multiple expenses" : "Quick expense", 19, true),
+                        CreateInlineLabel(isMulti
+                            ? "Record several costs together, including expenses shared over a date range."
+                            : "Record one expense quickly, including an optional shared date range.", 13)
                     }
                 },
                 _draftTotal
@@ -168,15 +174,22 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             VerticalScrollBarVisibility = ScrollBarVisibility.Never
         });
         _drafts.Clear();
-        _expenseAddRowButton = CreateButton("Add row", () =>
+        _expenseAddRowButton = null;
+        if (isMulti)
         {
-            AddDraft(rows);
-            return Task.CompletedTask;
-        }, outline: true);
-        AddDraft(rows);
-        AddDraft(rows);
-        AddDraft(rows);
-        rows.Children.Add(_expenseAddRowButton);
+            var addRowButton = CreateButton("Add row", () =>
+            {
+                AddDraft(rows, allowRemove: true);
+                return Task.CompletedTask;
+            }, outline: true);
+            _expenseAddRowButton = addRowButton;
+            AddDraft(rows, allowRemove: true);
+            AddDraft(rows, allowRemove: true);
+            AddDraft(rows, allowRemove: true);
+            rows.Children.Add(addRowButton);
+        }
+        else
+            AddDraft(rows, allowRemove: false);
 
         var actions = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
         actions.Children.Add(CreateButton("Save expenses", async () => await SaveAsync(), outline: false));
@@ -184,7 +197,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         Workspace.Children.Add(CreateCard(form));
     }
 
-    private void AddDraft(VerticalStackLayout container)
+    private void AddDraft(VerticalStackLayout container, bool allowRemove)
     {
         var draft = new ExpenseDraft();
         var name = new Entry { Placeholder = "Expense name (e.g. Transport)" };
@@ -220,14 +233,19 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             Children = { span, new Label { Text = "Shared", VerticalTextAlignment = TextAlignment.Center } }
         }, 2);
         AddExpenseTableCell(row, spanDates, 3);
-        var remove = CreateButton("Remove", () =>
+        if (allowRemove)
         {
-            _drafts.Remove(draft);
-            container.Children.Remove(row);
-            UpdateDraftTotal();
-            return Task.CompletedTask;
-        }, outline: true);
-        AddExpenseTableCell(row, remove, 4);
+            var remove = CreateButton("Remove", () =>
+            {
+                _drafts.Remove(draft);
+                container.Children.Remove(row);
+                UpdateDraftTotal();
+                return Task.CompletedTask;
+            }, outline: true);
+            AddExpenseTableCell(row, remove, 4);
+        }
+        else
+            AddExpenseTableCell(row, new Label { Text = "—", HorizontalTextAlignment = TextAlignment.Center }, 4);
         var addButtonIndex = container.Children.IndexOf(_expenseAddRowButton);
         if (addButtonIndex >= 0)
             container.Children.Insert(addButtonIndex, row);
@@ -436,20 +454,47 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
 
     private void AddNavigation()
     {
-        var links = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
-        links.Children.Add(CreateButton("New expense", async () => await PageLayout.NavigateToAsync("/expenses")));
-        if (IsHistory)
-            links.Children.Add(CreateButton("All expenses", async () => await PageLayout.NavigateToAsync("/expenses/all")));
-        else
+        ExpenseTabTriggers.Children.Clear();
+        ExpenseTabTriggers.Children.Add(CreateExpenseModeButton("Quick expenses", "quick"));
+        ExpenseTabTriggers.Children.Add(CreateExpenseModeButton("Multi expenses", "multi"));
+        ExpenseTabTriggers.Children.Add(CreateExpenseActionButton("View expenses", () =>
         {
-            links.Children.Add(CreateButton("View expenses", () =>
-            {
-                ViewExpensesDialog.IsOpen = true;
-                return Task.CompletedTask;
-            }, outline: true));
-            links.Children.Add(CreateButton("Today", async () => await PageLayout.NavigateToAsync($"/expenses/{DateTime.Today:yyyy-MM-dd}"), outline: true));
-        }
-        Workspace.Children.Add(new ScrollView { Orientation = ScrollOrientation.Horizontal, Content = links, HeightRequest = TailwindScale.Space(12) });
+            ViewExpensesDialog.IsOpen = true;
+            return Task.CompletedTask;
+        }));
+        ExpenseTabTriggers.Children.Add(CreateExpenseActionButton("Today", async () =>
+            await PageLayout.NavigateToAsync($"/expenses/{DateTime.Today:yyyy-MM-dd}")));
+        ExpenseTabScroll.IsVisible = true;
+    }
+
+    private Button CreateExpenseModeButton(string text, string mode)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Style = (Style)Application.Current!.Resources[
+                _activeExpenseMode == mode ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
+            MinimumWidthRequest = 120,
+            HeightRequest = 40,
+            CornerRadius = 8
+        };
+        button.Clicked += async (_, _) =>
+            await PageLayout.NavigateToAsync($"/expenses?mode={mode}");
+        return button;
+    }
+
+    private static Button CreateExpenseActionButton(string text, Func<Task> onClick)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Style = (Style)Application.Current!.Resources["ThemeButtonPrimary"],
+            MinimumWidthRequest = 110,
+            HeightRequest = 40,
+            CornerRadius = 8
+        };
+        button.Clicked += async (_, _) => await onClick();
+        return button;
     }
 
     private void UpdateDraftTotal()
@@ -503,7 +548,11 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
 
     private static Button CreateButton(string text, Func<Task> onClick, bool outline = false)
     {
-        var button = new Button { Text = text };
+        var button = new Button
+        {
+            Text = text,
+            Style = (Style)Application.Current!.Resources[outline ? "ThemeButtonOutline" : "ThemeButtonPrimary"]
+        };
         button.Clicked += async (_, _) => await onClick();
         return button;
     }

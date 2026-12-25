@@ -3,7 +3,7 @@ namespace EEE.Components.UI;
 public sealed class AutocompleteEntry : VerticalStackLayout
 {
     private readonly VerticalStackLayout _options;
-    private readonly Border _optionsBorder;
+    private readonly DropdownMenu _optionsMenu;
     private IReadOnlyList<string> _suggestions = Array.Empty<string>();
     private bool _isSelecting;
 
@@ -37,15 +37,14 @@ public sealed class AutocompleteEntry : VerticalStackLayout
             MaximumHeightRequest = 192,
             Content = _options
         };
-        _optionsBorder = new Border
+        var optionsBorder = new Border
         {
-            IsVisible = false,
             Padding = 4,
             StrokeThickness = 1,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
             Content = scrollView
         };
-        _optionsBorder.SetAppThemeColor(
+        optionsBorder.SetAppThemeColor(
             Border.BackgroundColorProperty,
             (Color)Application.Current.Resources["ThemeSurfaceLight"],
             (Color)Application.Current.Resources["ThemeSurfaceDark"]);
@@ -54,10 +53,33 @@ public sealed class AutocompleteEntry : VerticalStackLayout
             SolidColorBrush.ColorProperty,
             (Color)Application.Current.Resources["ThemeBorderLight"],
             (Color)Application.Current.Resources["ThemeBorderDark"]);
-        _optionsBorder.Stroke = stroke;
+        optionsBorder.Stroke = stroke;
 
-        Children.Add(Input);
-        Children.Add(_optionsBorder);
+        var inputOverlay = new AbsoluteLayout
+        {
+            HeightRequest = Input.HeightRequest,
+            HorizontalOptions = LayoutOptions.Fill,
+            VerticalOptions = LayoutOptions.Start
+        };
+        Input.HorizontalOptions = LayoutOptions.Fill;
+        AbsoluteLayout.SetLayoutBounds(Input, new Rect(0, 0, 300, Input.HeightRequest));
+        inputOverlay.Children.Add(Input);
+
+        _optionsMenu = new DropdownMenu
+        {
+            Content = optionsBorder,
+            ZIndex = 100
+        };
+        AbsoluteLayout.SetLayoutBounds(_optionsMenu, new Rect(0, Input.HeightRequest, 300, -1));
+        inputOverlay.Children.Add(_optionsMenu);
+        inputOverlay.SizeChanged += (_, _) =>
+        {
+            if (inputOverlay.Width <= 0)
+                return;
+            AbsoluteLayout.SetLayoutBounds(Input, new Rect(0, 0, inputOverlay.Width, Input.HeightRequest));
+            AbsoluteLayout.SetLayoutBounds(_optionsMenu, new Rect(0, Input.HeightRequest, inputOverlay.Width, -1));
+        };
+        Children.Add(inputOverlay);
         Input.TextChanged += OnTextChanged;
         Input.Focused += (_, _) => RefreshOptions();
         Input.Unfocused += (_, _) => Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), DismissOptions);
@@ -76,7 +98,11 @@ public sealed class AutocompleteEntry : VerticalStackLayout
         RefreshOptions();
     }
 
-    public void DismissOptions() => _optionsBorder.IsVisible = false;
+    public void DismissOptions()
+    {
+        _optionsMenu.IsOpen = false;
+        ZIndex = 0;
+    }
 
     public event Action<object?, string>? SuggestionSelected;
 
@@ -92,7 +118,7 @@ public sealed class AutocompleteEntry : VerticalStackLayout
         var query = Input.Text?.Trim() ?? string.Empty;
         if (!Input.IsFocused || query.Length < Math.Max(1, MinimumQueryLength))
         {
-            _optionsBorder.IsVisible = false;
+            DismissOptions();
             return;
         }
 
@@ -125,6 +151,7 @@ public sealed class AutocompleteEntry : VerticalStackLayout
             _options.Children.Add(button);
         }
 
-        _optionsBorder.IsVisible = matches.Length > 0;
+        _optionsMenu.IsOpen = matches.Length > 0;
+        ZIndex = matches.Length > 0 ? 100 : 0;
     }
 }

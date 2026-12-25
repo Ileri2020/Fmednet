@@ -88,9 +88,9 @@ public partial class AppShell : ContentPage
     };
 
     // Keep bounded UI routes resident; product/catalog/history routes stay lazy.
-    private static readonly HashSet<string> StartupPreMountRoutes = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly string[] StartupPreMountRoutes =
     {
-        "settings", "login", "signup", "about", "help", "privacy", "terms",
+        "login", "signup", "about", "help", "privacy", "terms",
         "sales", "stock", "count", "expenses", "contact"
     };
 
@@ -136,15 +136,19 @@ public partial class AppShell : ContentPage
 
     private async Task WarmStartupRouteViewsAsync()
     {
-        await Task.Delay(700);
-        foreach (var route in Routes.Keys.Where(StartupPreMountRoutes.Contains))
+        await Task.Yield();
+        for (var order = 0; order < StartupPreMountRoutes.Length; order++)
         {
+            var route = StartupPreMountRoutes[order];
+            if (!Routes.ContainsKey(route))
+                continue;
+
             try
             {
                 await MainThread.InvokeOnMainThreadAsync(() =>
                 {
                     var view = GetRouteView(route);
-                    SharedLayout.PrepareRouteView(view);
+                    SharedLayout.PrepareRouteView(order, view);
                 });
             }
             catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or TypeInitializationException)
@@ -156,7 +160,8 @@ public partial class AppShell : ContentPage
                         $"The {route} screen will load normally when opened."));
             }
 
-            await Task.Delay(180);
+            if (order + 1 < StartupPreMountRoutes.Length)
+                await Task.Delay(16);
         }
     }
 
