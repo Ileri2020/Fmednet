@@ -20,6 +20,7 @@ public partial class ContactPage : RoutedView
     private Label? _topicDescription;
     private readonly List<Button> _topicButtons = [];
     private int _selectedTopic;
+    private bool _mapSourceInitialized;
 
     public ContactPage()
     {
@@ -34,6 +35,15 @@ public partial class ContactPage : RoutedView
         ContactMessageForm.SubmissionFailed += async (_, exception) =>
             await DisplayAlertAsync("Message could not be sent", exception.Message, "OK");
         ContactAssistanceHost.Content = BuildAssistancePanel();
+    }
+
+    protected override void OnRouteActivated()
+    {
+        if (_mapSourceInitialized)
+            return;
+
+        PharmacyMap.Source = new UrlWebViewSource { Url = AppEnvironment.PharmacyMapEmbedUrl };
+        _mapSourceInitialized = true;
     }
 
     protected override void OnSizeAllocated(double width, double height)

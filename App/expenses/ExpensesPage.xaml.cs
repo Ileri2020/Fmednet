@@ -36,8 +36,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         _path = Query(query, "path") ?? string.Empty;
         _from = Query(query, "from");
         _to = Query(query, "to");
-        if (IsLoaded)
-            _ = RenderAsync();
+        RefreshInitialLoadForRouteChange(RenderAsync);
     }
 
     private async Task RenderAsync()

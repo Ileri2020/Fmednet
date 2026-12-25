@@ -6,10 +6,15 @@ namespace EEE.ClientApp;
 public class RoutedView : ContentView
 {
     private readonly SemaphoreSlim _initialLoadGate = new(1, 1);
+    private readonly object _routeActivationSync = new();
+    private TaskCompletionSource<bool> _routeActiveSignal = CreateRouteActiveSignal();
     private bool _managesInitialLoad;
     private bool _isInitialLoadComplete;
     private bool _initialLoadFailed;
     private bool _rootStyleApplied;
+    private bool _isRouteActive;
+    private bool _routeActivationNotified;
+    private bool _initialLoadStale;
     private long _dataInvalidationVersion;
     private Func<Task>? _initialLoad;
 
@@ -27,7 +32,9 @@ public class RoutedView : ContentView
             }
             if (!_managesInitialLoad)
                 CompleteInitialLoad();
+            UpdateRouteActivation();
         };
+        Unloaded += (_, _) => UpdateRouteActivation();
     }
 
     public string? Title { get; set; }
@@ -38,9 +45,61 @@ public class RoutedView : ContentView
 
     protected void MarkInitialLoadFailed() => _initialLoadFailed = true;
 
+    protected void RefreshInitialLoadForRouteChange(Func<Task> load)
+    {
+        if (!_routeActivationNotified)
+            return;
+
+        MarkInitialLoadStale();
+        _ = RunInitialLoadAsync(load);
+    }
+
+    internal void SetRouteActive(bool isActive)
+    {
+        if (_isRouteActive == isActive)
+            return;
+
+        _isRouteActive = isActive;
+        UpdateRouteActivation();
+    }
+
+    protected virtual void OnRouteActivated()
+    {
+    }
+
+    protected virtual void OnRouteDeactivated()
+    {
+    }
+
+    private void UpdateRouteActivation()
+    {
+        var shouldBeActive = _isRouteActive && IsLoaded;
+        lock (_routeActivationSync)
+        {
+            if (_routeActivationNotified == shouldBeActive)
+                return;
+
+            _routeActivationNotified = shouldBeActive;
+            if (shouldBeActive)
+                _routeActiveSignal.TrySetResult(true);
+            else
+                _routeActiveSignal = CreateRouteActiveSignal();
+        }
+
+        if (shouldBeActive)
+        {
+            OnRouteActivated();
+            if (_initialLoadStale && _initialLoad is not null)
+                _ = RefreshInitialLoadAsync();
+        }
+        else
+            OnRouteDeactivated();
+    }
+
     protected async Task RunInitialLoadAsync(Func<Task> load, bool force = false)
     {
         _initialLoad = load;
+        await WaitForRouteActivationAsync();
         await _initialLoadGate.WaitAsync();
         try
         {
@@ -63,7 +122,10 @@ public class RoutedView : ContentView
                 _initialLoadFailed = !completed || requestScope.HasFailures;
                 if (!_initialLoadFailed
                     && invalidationVersion == Interlocked.Read(ref _dataInvalidationVersion))
+                {
+                    _initialLoadStale = false;
                     CompleteInitialLoad();
+                }
             }
         }
         finally
@@ -72,17 +134,37 @@ public class RoutedView : ContentView
         }
     }
 
+    private async Task WaitForRouteActivationAsync()
+    {
+        while (true)
+        {
+            Task activeTask;
+            lock (_routeActivationSync)
+            {
+                if (_routeActivationNotified)
+                    return;
+                activeTask = _routeActiveSignal.Task;
+            }
+
+            await activeTask;
+        }
+    }
+
+    private static TaskCompletionSource<bool> CreateRouteActiveSignal() =>
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     internal Task RefreshInitialLoadAsync() =>
         _initialLoad is { } load
             ? RunInitialLoadAsync(load, force: true)
             : Task.CompletedTask;
 
-    internal void MarkInitialLoadStale()
+    protected internal void MarkInitialLoadStale()
     {
         if (_initialLoad is null)
             return;
 
         Interlocked.Increment(ref _dataInvalidationVersion);
+        _initialLoadStale = true;
         _isInitialLoadComplete = false;
     }
 
@@ -103,6 +185,7 @@ public class RoutedView : ContentView
             return;
 
         _isInitialLoadComplete = true;
+        _initialLoadStale = false;
     }
 
     private static Page Host => AppShell.Current

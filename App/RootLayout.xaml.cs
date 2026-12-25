@@ -16,6 +16,7 @@ namespace EEE.ClientApp;
 [ContentProperty(nameof(PageContent))]
 public partial class RootLayout : ContentView
 {
+    private const int MaxRetainedRouteViews = 4;
     private static readonly Regex HtmlTagPattern = new("<[^>]+>");
 
     public static readonly BindableProperty PageContentProperty =
@@ -42,7 +43,6 @@ public partial class RootLayout : ContentView
                 {
                     layout.UpdateNavigationItems();
                     layout.UpdateChromeContext();
-                    layout.UpdateBottomTabs();
                     _ = layout.RefreshOfflineSyncStatusAsync();
                 }
             });
@@ -103,8 +103,11 @@ public partial class RootLayout : ContentView
     private CartClient? _headerCartClient;
     private ScrollView? _headerCartScrollView;
     private string _editingProductApiBaseUrl = string.Empty;
-    private readonly Dictionary<string, (Border Border, Image Icon)> _bottomTabItems = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (Border Border, Image Icon, bool? IsActive)> _bottomTabItems = new(StringComparer.OrdinalIgnoreCase);
     private string? _bottomTabSignature;
+    private readonly List<View> _routeViewLru = [];
+    private readonly HashSet<View> _preparedRouteViews = [];
+    private View? _activePageContent;
 
     public RootLayout()
     {
@@ -287,20 +290,66 @@ public partial class RootLayout : ContentView
         };
     }
 
+    internal void PrepareRouteView(RoutedView pageContent)
+    {
+        _preparedRouteViews.Add(pageContent);
+        if (RouteContent.Children.Contains(pageContent))
+            return;
+
+        pageContent.IsVisible = true;
+        pageContent.Opacity = 0;
+        pageContent.InputTransparent = true;
+        pageContent.ZIndex = 0;
+        RouteContent.Children.Add(pageContent);
+    }
+
     private void ShowPageContent(View? pageContent)
     {
         if (pageContent is null)
             return;
 
-        foreach (var child in RouteContent.Children.OfType<View>().ToArray())
-        {
-            if (!ReferenceEquals(child, pageContent))
-                RouteContent.Children.Remove(child);
-        }
+        foreach (var placeholder in RouteContent.Children.OfType<View>().Where(child => child is not RoutedView).ToArray())
+            RouteContent.Children.Remove(placeholder);
 
         if (!RouteContent.Children.Contains(pageContent))
+        {
+            pageContent.IsVisible = false;
+            pageContent.InputTransparent = true;
             RouteContent.Children.Add(pageContent);
+        }
 
+        if (!ReferenceEquals(_activePageContent, pageContent))
+        {
+            if (_activePageContent is RoutedView previousRoute)
+                previousRoute.SetRouteActive(false);
+
+            foreach (var child in RouteContent.Children.OfType<View>())
+            {
+                var isActive = ReferenceEquals(child, pageContent);
+                child.IsVisible = isActive || _preparedRouteViews.Contains(child);
+                child.Opacity = isActive ? 1 : 0;
+                child.InputTransparent = !isActive;
+                child.ZIndex = isActive ? 1 : 0;
+            }
+
+            _activePageContent = pageContent;
+            if (pageContent is RoutedView currentRoute)
+                currentRoute.SetRouteActive(true);
+        }
+
+        _routeViewLru.Remove(pageContent);
+        _routeViewLru.Add(pageContent);
+        while (_routeViewLru.Count > MaxRetainedRouteViews)
+        {
+            var oldestIndex = _routeViewLru.FindIndex(candidate =>
+                !ReferenceEquals(candidate, _activePageContent)
+                && !_preparedRouteViews.Contains(candidate));
+            if (oldestIndex < 0)
+                break;
+            var oldest = _routeViewLru[oldestIndex];
+            _routeViewLru.RemoveAt(oldestIndex);
+            RouteContent.Children.Remove(oldest);
+        }
         pageContent.IsVisible = true;
         pageContent.Opacity = 1;
         pageContent.InputTransparent = false;
@@ -1063,7 +1112,7 @@ public partial class RootLayout : ContentView
                 BottomTabItems.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
                 Grid.SetColumn(border, index);
                 BottomTabItems.Children.Add(border);
-                _bottomTabItems[tab.Route] = (border, icon);
+                _bottomTabItems[tab.Route] = (border, icon, null);
             }
             _bottomTabSignature = signature;
         }
@@ -1073,6 +1122,12 @@ public partial class RootLayout : ContentView
             var isActive = NavigationUtility.IsActiveRoute(CurrentPath, route)
                 || (route == "/home" && CurrentPath == "/")
                 || (route == "/sales" && NavigationUtility.IsActiveRoute(CurrentPath, "/multisales"));
+            var iconSource = GetNavigationIcon(route);
+            if (!ReferenceEquals(controls.Icon.Source, iconSource))
+                controls.Icon.Source = iconSource;
+            if (controls.IsActive == isActive)
+                continue;
+
             var lightBackground = isActive
                 ? (Color)Application.Current!.Resources["ThemePrimaryTintLight"]
                 : Colors.Transparent;
@@ -1080,8 +1135,8 @@ public partial class RootLayout : ContentView
                 ? (Color)Application.Current!.Resources["ThemePrimaryTintDark"]
                 : Colors.Transparent;
             controls.Border.SetAppThemeColor(Border.BackgroundColorProperty, lightBackground, darkBackground);
-            controls.Icon.Source = GetNavigationIcon(route);
             controls.Icon.Opacity = isActive ? 1 : 0.68;
+            _bottomTabItems[route] = (controls.Border, controls.Icon, isActive);
         }
     }
 

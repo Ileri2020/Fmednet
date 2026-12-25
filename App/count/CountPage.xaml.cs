@@ -42,8 +42,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
         _countId = Query(query, "id");
         if (DateTime.TryParse(Query(query, "date"), CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             _date = date.Date;
-        if (IsLoaded)
-            _ = RenderAsync();
+        RefreshInitialLoadForRouteChange(RenderAsync);
     }
 
     private async Task RenderAsync()

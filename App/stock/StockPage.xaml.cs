@@ -57,8 +57,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
         _editId = GetQueryValue(query, "edit");
         if (DateTime.TryParse(GetQueryValue(query, "date"), CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             _selectedDate = date.Date;
-        if (IsLoaded)
-            _ = RenderAsync();
+        RefreshInitialLoadForRouteChange(RenderAsync);
     }
 
     private async Task RenderAsync()

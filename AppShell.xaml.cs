@@ -87,6 +87,13 @@ public partial class AppShell : ContentPage
 #endif
     };
 
+    // Keep bounded UI routes resident; product/catalog/history routes stay lazy.
+    private static readonly HashSet<string> StartupPreMountRoutes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "settings", "login", "signup", "about", "help", "privacy", "terms",
+        "sales", "stock", "count", "expenses", "contact"
+    };
+
     internal static bool IsNativeRoute(string route) =>
         Routes.ContainsKey(route.Trim('/'));
 
@@ -124,6 +131,33 @@ public partial class AppShell : ContentPage
         await ResetAsync("sales");
 #endif
         _started = true;
+        _ = WarmStartupRouteViewsAsync();
+    }
+
+    private async Task WarmStartupRouteViewsAsync()
+    {
+        await Task.Delay(700);
+        foreach (var route in Routes.Keys.Where(StartupPreMountRoutes.Contains))
+        {
+            try
+            {
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    var view = GetRouteView(route);
+                    SharedLayout.PrepareRouteView(view);
+                });
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or TypeInitializationException)
+            {
+                System.Diagnostics.Debug.WriteLine($"Could not warm route '{route}': {exception}");
+                MainThread.BeginInvokeOnMainThread(() =>
+                    SharedLayout.ShowNotification(
+                        "Screen not prepared",
+                        $"The {route} screen will load normally when opened."));
+            }
+
+            await Task.Delay(180);
+        }
     }
 
     public Task NavigateAsync(string route) => NavigateCoreAsync(route, NavigationAction.Push);
@@ -231,9 +265,6 @@ public partial class AppShell : ContentPage
             }
         }
 
-        if (view is IQueryAttributable queryTarget)
-            queryTarget.ApplyQueryAttributes(query);
-
         CurrentRoute = target;
         _activeLayout = layout;
         SharedLayout.ApiBaseUrl = layout.ApiBaseUrl;
@@ -241,6 +272,8 @@ public partial class AppShell : ContentPage
         SharedLayout.IsFullBleedContent = layout.IsFullBleedContent;
         if (!ReferenceEquals(SharedLayout.PageContent, view))
             SharedLayout.PageContent = view;
+        if (view is IQueryAttributable queryTarget)
+            queryTarget.ApplyQueryAttributes(query);
         view.RetryInitialLoadIfFailed();
         measurement?.Observe(view);
         return true;

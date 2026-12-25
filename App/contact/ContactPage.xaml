@@ -92,7 +92,7 @@
                         </ui:ResponsiveGrid>
                         <Border x:Name="PharmacyMapFrame" Padding="0" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                                 StrokeShape="RoundRectangle 12" HeightRequest="320">
-                            <WebView x:Name="PharmacyMap" Source="{x:Static utility:AppEnvironment.PharmacyMapEmbedUrl}"
+                            <WebView x:Name="PharmacyMap"
                                      HeightRequest="320"
                                      HorizontalOptions="Fill"
                                      VerticalOptions="Fill" />
