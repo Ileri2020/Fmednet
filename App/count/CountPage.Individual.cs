@@ -646,17 +646,30 @@ public partial class CountPage
         _individualSelectedCardHost.Children.Add(CreateIndividualCard(cardContent));
     }
 
-    private AppButton CreateProductImageButton(StockCountProduct product)
+    private Microsoft.Maui.Controls.Button CreateProductImageButton(StockCountProduct product)
     {
-        var button = CreateIndividualButton("📷", async () =>
-            await ProductImages.OpenForProductAsync(product.ProductId, product.ProductName), outline: true);
-        button.Size = AppButtonSize.Icon;
-        button.ButtonPadding = Thickness.Zero;
-        button.FontSize = 18;
-        button.MinimumWidthRequest = 44;
-        button.WidthRequest = 44;
-        button.HeightRequest = 44;
-        button.HorizontalOptions = LayoutOptions.End;
+        var button = new Microsoft.Maui.Controls.Button
+        {
+            Text = "📷",
+            Style = (Style)Application.Current!.Resources["ThemeButtonOutline"],
+            Padding = Thickness.Zero,
+            FontSize = 18,
+            CornerRadius = 6,
+            MinimumWidthRequest = 44,
+            WidthRequest = 44,
+            HeightRequest = 44,
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.Center
+        };
+        button.Clicked += async (_, _) =>
+        {
+            if (AppShell.Current?.SharedLayout is not { } sharedLayout)
+            {
+                AddLabel("Product image options are unavailable right now.", error: true);
+                return;
+            }
+            await sharedLayout.OpenProductImageManagerAsync(product.ProductId ?? string.Empty, product.ProductName);
+        };
         SemanticProperties.SetDescription(button, $"Add an image to {product.ProductName}");
         return button;
     }

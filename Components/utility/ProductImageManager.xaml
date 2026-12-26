@@ -36,7 +36,11 @@
                 </VerticalStackLayout>
             </Border>
         </ui:DropdownMenu>
-        <ui:Dialog x:Name="LegacyImageDialog" Title="Search images in the old database" ZIndex="1002">
+        <ui:Dialog x:Name="LegacyImageDialog"
+                   Title="Search images in the old database"
+                   AbsoluteLayout.LayoutBounds="0,0,1,1"
+                   AbsoluteLayout.LayoutFlags="All"
+                   ZIndex="1002">
             <ui:Dialog.BodyContent>
                 <VerticalStackLayout Spacing="10">
                     <Entry x:Name="LegacySearchEntry"

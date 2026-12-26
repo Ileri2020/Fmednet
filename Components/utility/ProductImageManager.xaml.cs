@@ -25,13 +25,13 @@ public partial class ProductImageManager : ContentView
 
     public Task OpenForProductAsync(string productId, string productName)
     {
-        if (string.IsNullOrWhiteSpace(productId) || string.IsNullOrWhiteSpace(productName))
+        if (string.IsNullOrWhiteSpace(productName))
         {
-            ShowFailure("Product image unavailable", "Select a product from the database before adding an image.");
+            ShowFailure("Product image unavailable", "Select a product before adding an image.");
             return Task.CompletedTask;
         }
 
-        _productId = productId;
+        _productId = productId?.Trim() ?? string.Empty;
         _productName = productName;
         IsVisible = true;
         InputTransparent = false;
@@ -92,13 +92,13 @@ public partial class ProductImageManager : ContentView
             await Task.Delay(250, cancellationToken);
             var uri = UtilityApi.CreateUri(
                 AppEnvironment.ApiBaseUrl,
-                $"api/inventory/products/image?q={Uri.EscapeDataString(query)}");
+                $"api/admin/database-migration?section=legacy-image-search&page=1&limit=20&q={Uri.EscapeDataString(query)}");
             using var response = await UtilityApi.SendAsync(
                 HttpMethod.Get, uri, (object?)null, cancellationToken,
                 useLocalData: false, bypassCache: true);
-            var products = await UtilityApi.ReadJsonAsync<List<LegacyProductImage>>(
+            var result = await UtilityApi.ReadJsonAsync<LegacyProductImageSearchResponse>(
                 response.Content, JsonOptions, cancellationToken);
-            foreach (var product in products ?? [])
+            foreach (var product in result.Products)
             {
                 product.Images = product.Images.Where(image => !string.IsNullOrWhiteSpace(image)).ToArray();
                 if (product.Images.Length > 0)
@@ -107,7 +107,7 @@ public partial class ProductImageManager : ContentView
 
             SetSearchStatus(Products.Count == 0
                 ? "No old-database products with images matched that name."
-                : $"{Products.Count} matching product(s).");
+                : $"{Products.Count} of {result.Total:N0} matching product(s).");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -127,13 +127,18 @@ public partial class ProductImageManager : ContentView
     {
         if (sender is not Button { CommandParameter: LegacyProductImage source })
             return;
+        if (string.IsNullOrWhiteSpace(_productId))
+        {
+            SetSearchStatus("The selected catalog product is missing its database ID, so this image cannot be attached.", isError: true);
+            return;
+        }
 
         LegacySearchLoading.IsVisible = LegacySearchLoading.IsRunning = true;
         try
         {
             using var response = await UtilityApi.SendAsync(
                 HttpMethod.Post,
-                UtilityApi.CreateUri(AppEnvironment.ApiBaseUrl, "api/inventory/products/image"),
+                UtilityApi.CreateUri(AppEnvironment.ApiBaseUrl, "api/admin/database-migration?section=legacy-image"),
                 new
                 {
                     productId = _productId,
@@ -170,6 +175,12 @@ public partial class ProductImageManager : ContentView
 
     private async Task CaptureAndSaveAsync()
     {
+        if (string.IsNullOrWhiteSpace(_productId))
+        {
+            ShowFailure("Product photo could not be saved", "The selected catalog product is missing its database ID.");
+            return;
+        }
+
         try
         {
             var permission = await Permissions.CheckStatusAsync<Permissions.Camera>();
@@ -228,6 +239,12 @@ public partial class ProductImageManager : ContentView
     private sealed class ProductImageUpdateResponse
     {
         public UpdatedProduct? Product { get; set; }
+    }
+
+    private sealed class LegacyProductImageSearchResponse
+    {
+        public List<LegacyProductImage> Products { get; set; } = [];
+        public int Total { get; set; }
     }
 
     private sealed class UpdatedProduct

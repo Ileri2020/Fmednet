@@ -678,20 +678,22 @@ public partial class SalesPage : RoutedView
         return $"{productName} · Sale {FormatMoney(price)} · {remaining:N0} pcs";
     }
 
-    private AppButton CreateProductImageButton()
+    private Microsoft.Maui.Controls.Button CreateProductImageButton()
     {
-        var button = new AppButton
+        var button = new Microsoft.Maui.Controls.Button
         {
             Text = "📷",
-            Variant = AppButtonVariant.Outline,
-            Size = AppButtonSize.Icon,
-            ButtonPadding = Thickness.Zero,
+            Style = (Style)Application.Current!.Resources["ThemeButtonOutline"],
+            Padding = Thickness.Zero,
             FontSize = 18,
             CornerRadius = 6,
+            MinimumWidthRequest = 44,
+            WidthRequest = 44,
+            HeightRequest = 44,
             HorizontalOptions = LayoutOptions.End,
-            VerticalOptions = LayoutOptions.Start,
-            Command = new Command(async () => await OpenSelectedProductImageAsync())
+            VerticalOptions = LayoutOptions.Center
         };
+        button.Clicked += async (_, _) => await OpenSelectedProductImageAsync();
         SemanticProperties.SetDescription(button, "Add an image to the selected product");
         return button;
     }
@@ -700,16 +702,16 @@ public partial class SalesPage : RoutedView
     {
         if (string.IsNullOrWhiteSpace(_selectedProduct))
             return;
-        if (!_productIdsByName.TryGetValue(_selectedProduct, out var productId)
-            || string.IsNullOrWhiteSpace(productId))
+        _productIdsByName.TryGetValue(_selectedProduct, out var productId);
+        if (AppShell.Current?.SharedLayout is not { } sharedLayout)
         {
-            AddStatus("The selected catalog product is missing its database ID, so its image cannot be updated.", true);
+            AddStatus("Product image options are unavailable right now.", true);
             return;
         }
 
         try
         {
-            await ProductImages.OpenForProductAsync(productId, _selectedProduct);
+            await sharedLayout.OpenProductImageManagerAsync(productId ?? string.Empty, _selectedProduct);
         }
         catch (Exception exception) when (exception is HttpRequestException
             or InvalidOperationException or FeatureNotSupportedException or TaskCanceledException or JsonException)

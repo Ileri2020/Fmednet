@@ -344,6 +344,7 @@ internal static class UtilityApi
         var path = uri.AbsolutePath;
         return path.Contains("/api/inventory/", StringComparison.OrdinalIgnoreCase)
                 || path.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith("/api/admin/database-migration", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/api/expenses", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/api/vitals", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/api/stock", StringComparison.OrdinalIgnoreCase)

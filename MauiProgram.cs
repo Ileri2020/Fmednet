@@ -45,6 +45,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<CountPage>();
 		builder.Services.AddTransient<ExpensesPage>();
 		builder.Services.AddTransient<AdminPage>();
+		builder.Services.AddTransient<DatabaseMigrationPage>();
 		builder.Services.AddTransient<AnalyticsPage>();
 		builder.Services.AddTransient<LoginPage>();
 		builder.Services.AddTransient<SignupPage>();

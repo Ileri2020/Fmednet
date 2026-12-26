@@ -652,6 +652,10 @@
         <ui:DropdownMenu x:Name="AutocompleteDropdownMenu"
                          AbsoluteLayout.LayoutBounds="0,0,300,192"
                          ZIndex="220" />
+        <utility:ProductImageManager x:Name="GlobalProductImageManager"
+                                    AbsoluteLayout.LayoutBounds="0,0,1,1"
+                                    AbsoluteLayout.LayoutFlags="All"
+                                    ZIndex="230" />
         </AbsoluteLayout>
     </ContentView.Content>
 </ContentView>

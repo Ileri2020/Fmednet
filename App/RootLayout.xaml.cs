@@ -635,6 +635,9 @@ public partial class RootLayout : ContentView
         HideActiveAutocompleteDropdown();
     }
 
+    public Task OpenProductImageManagerAsync(string productId, string productName) =>
+        GlobalProductImageManager.OpenForProductAsync(productId, productName);
+
     private void HideActiveAutocompleteDropdown()
     {
         _autocompleteDropdownAnchor = null;
@@ -1498,7 +1501,9 @@ public partial class RootLayout : ContentView
                 {
                     AddDesktopNavigation("/admin", "Administration", "⚙");
                     AddDesktopNavigation("/admin/analytics", "Store analytics", "▦");
+                    AddDesktopNavigation("/admin/database-migration", "Database migration", "⇄");
                     AddDesktopNavigation("/sheet", "Data sheet", "▧");
+                    AddSideNavigation("/admin/database-migration", "Database migration", "⇄");
                 }
 
                 AddSideNavigation("/sales", "Sales", "$");
@@ -1524,6 +1529,7 @@ public partial class RootLayout : ContentView
                 {
                     AddDesktopNavigation("/admin", "Administration", "⚙");
                     AddDesktopNavigation("/admin/analytics", "Store analytics", "▦");
+                    AddDesktopNavigation("/admin/database-migration", "Database migration", "⇄");
                     AddDesktopNavigation("/sheet", "Data sheet", "▧");
                 }
                 AddDesktopGeneralSecondaryNavigation();
@@ -1567,6 +1573,7 @@ public partial class RootLayout : ContentView
             {
                 AddSideNavigation("/admin", "Administration", "⚙️");
                 AddSideNavigation("/admin/analytics", "Store analytics", "📊");
+                AddSideNavigation("/admin/database-migration", "Database migration", "⇄");
                 AddSideNavigation("/sheet", "Data sheet", "📑");
             }
 #endif

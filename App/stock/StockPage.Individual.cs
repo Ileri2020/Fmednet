@@ -376,28 +376,16 @@ public partial class StockPage
         _individualStockQuantityMode = draft.QuantityMode;
         var availability = FindIndividualStockAvailability(draft.ProductName);
         var onHand = availability?.AvailablePieces ?? availability?.AvailablePcs ?? 0;
-        var retailButton = CreateIndividualStockButton("Retail", async () =>
+        var priceModeToggle = CreateIndividualStockButton(draft.Wholesale ? "Wholesale" : "Retail", async () =>
         {
-            draft.Wholesale = false;
+            draft.Wholesale = !draft.Wholesale;
             RenderIndividualStockSelectedCard();
             await Task.CompletedTask;
-        }, outline: draft.Wholesale);
-        var wholesaleButton = CreateIndividualStockButton("Wholesale", async () =>
-        {
-            draft.Wholesale = true;
-            RenderIndividualStockSelectedCard();
-            await Task.CompletedTask;
-        }, outline: !draft.Wholesale);
-        retailButton.MinimumWidthRequest = 100;
-        wholesaleButton.MinimumWidthRequest = 100;
-        var priceMode = new EEE.Components.UI.TailwindFlexLayout
-        {
-            Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
-            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
-            Gap = TailwindScale.Space(2),
-            Items = EEE.Components.UI.TailwindItems.Center,
-            Children = { retailButton, wholesaleButton }
-        };
+        });
+        priceModeToggle.HorizontalOptions = LayoutOptions.Fill;
+        SemanticProperties.SetDescription(
+            priceModeToggle,
+            $"Sales price mode: {(draft.Wholesale ? "wholesale" : "retail")}. Tap to switch.");
 
         var quantityMode = new Picker
         {
@@ -463,6 +451,7 @@ public partial class StockPage
         }
 
         var salesPrices = CreateResponsiveStockInputGrid();
+        salesPrices.Children.Add(priceModeToggle);
         salesPrices.Children.Add(CreateIndividualStockEntry(
             draft.Wholesale ? "Wholesale piece price (₦)" : "Retail piece price (₦)",
             draft.Wholesale ? draft.WholesalePiecesPrice : draft.RetailPiecesPrice,
@@ -556,11 +545,7 @@ public partial class StockPage
                 CreateLabel($"Current stock: {onHand:N0} pcs · Nearest expiry: {InventoryApi.DateText(nearestExpiry)}", 12),
                 CreateStockInputSection("Stock", stockFields),
                 _individualStockIncomingLabel,
-                CreateStockInputSection("Set sale", new VerticalStackLayout
-                {
-                    Spacing = TailwindScale.Space(2),
-                    Children = { priceMode, salesPrices }
-                }),
+                CreateStockInputSection("Set sale", salesPrices),
                 CreateStockInputSection("Expiry", expiryFields),
                 CreateStockInputSection("Shelf", shelfFields),
                 addButton
@@ -587,20 +572,31 @@ public partial class StockPage
         return section;
     }
 
-    private AppButton CreateProductImageButton(string productName)
+    private Microsoft.Maui.Controls.Button CreateProductImageButton(string productName)
     {
-        var button = CreateIndividualStockButton("📷", async () =>
+        var button = new Microsoft.Maui.Controls.Button
+        {
+            Text = "📷",
+            Style = (Style)Application.Current!.Resources["ThemeButtonOutline"],
+            Padding = Thickness.Zero,
+            FontSize = 18,
+            CornerRadius = 6,
+            MinimumWidthRequest = 44,
+            WidthRequest = 44,
+            HeightRequest = 44,
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.Center
+        };
+        button.Clicked += async (_, _) =>
         {
             _individualStockProductIds.TryGetValue(productName, out var productId);
-            await ProductImages.OpenForProductAsync(productId ?? string.Empty, productName);
-        }, outline: true);
-        button.Size = AppButtonSize.Icon;
-        button.ButtonPadding = Thickness.Zero;
-        button.FontSize = 18;
-        button.MinimumWidthRequest = 44;
-        button.WidthRequest = 44;
-        button.HeightRequest = 44;
-        button.HorizontalOptions = LayoutOptions.End;
+            if (AppShell.Current?.SharedLayout is not { } sharedLayout)
+            {
+                AddMessage("Product image options are unavailable right now.", true);
+                return;
+            }
+            await sharedLayout.OpenProductImageManagerAsync(productId ?? string.Empty, productName);
+        };
         SemanticProperties.SetDescription(button, $"Add an image to {productName}");
         return button;
     }

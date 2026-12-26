@@ -129,10 +129,6 @@
                 </ui:Dialog.FooterContent>
                     </ui:Dialog>
 
-                    <utility:ProductImageManager x:Name="ProductImages"
-                                                 HorizontalOptions="Fill"
-                                                 VerticalOptions="Fill"
-                                                 ZIndex="1000" />
                 </Grid>
             </Grid>
         </Grid>

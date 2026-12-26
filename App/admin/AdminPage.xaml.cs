@@ -111,6 +111,7 @@ public partial class AdminPage : RoutedView
         var links = new[]
         {
             ("Analytics", "/admin/analytics"),
+            ("Database migration", "/admin/database-migration"),
             ("Data sheet", "/sheet"),
             ("Register customer", "/staff"),
             ("Vitals", "/vitals"),
