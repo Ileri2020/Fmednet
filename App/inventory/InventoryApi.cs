@@ -247,6 +247,10 @@ public sealed class InventorySalePricing
 public sealed class InventoryStockRecord
 {
     public string Id { get; set; } = string.Empty;
+    public string ApprovalStatus { get; set; } = "approved";
+    public string? CreatedById { get; set; }
+    public string? ApprovedById { get; set; }
+    public DateTime? ApprovedAt { get; set; }
     public DateTime? Date { get; set; }
     public DateTime? RangeFrom { get; set; }
     public DateTime? RangeTo { get; set; }

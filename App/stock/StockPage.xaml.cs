@@ -9,7 +9,7 @@ namespace EEE.ClientApp.Pages;
 public partial class StockPage : RoutedView, IQueryAttributable
 {
     private const double StockTableWidth = 1875;
-    private const double StockHistoryTableWidth = 1120;
+    private const double StockHistoryTableWidth = 1280;
     private const double StockCountTableWidth = 1420;
     private const int StockCountPageSize = 75;
     private readonly List<StockLineEditor> _stockEditors = [];
@@ -958,7 +958,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
         var isAdmin = string.Equals(CommerceSessionState.CurrentUser?.Role, "admin", StringComparison.OrdinalIgnoreCase);
         var rows = new VerticalStackLayout { Spacing = 0, WidthRequest = StockHistoryTableWidth };
         var header = CreateStockHistoryTableRow();
-        var headings = new[] { "Date", "Company name", "Rep name", "Total", "Amount paid", "Balance", "Actions" };
+        var headings = new[] { "Date", "Company name", "Rep name", "Total", "Amount paid", "Balance", "Approval", "Actions" };
         for (var index = 0; index < headings.Length; index++)
         {
             var label = CreateLabel(headings[index], 12, true);
@@ -977,18 +977,24 @@ public partial class StockPage : RoutedView, IQueryAttributable
             AddStockTableCell(row, CreateLabel((stock.AmountPaid ?? 0) >= (stock.Total ?? 0)
                 ? "✓"
                 : InventoryApi.MoneyText(stock.Balance)), 5);
+            AddStockTableCell(row, CreateLabel(
+                string.Equals(stock.ApprovalStatus, "pending", StringComparison.OrdinalIgnoreCase) ? "Pending" : "Approved",
+                12,
+                true), 6);
             var actions = new HorizontalStackLayout
             {
                 Spacing = TailwindScale.Space(1),
-                Children =
-                {
-                    CreateButton("View", async () =>
-                        await PageLayout.NavigateToAsync($"/stock/purchase/{Uri.EscapeDataString(stock.Id)}"))
-                }
+                Children = { }
             };
+            actions.Children.Add(CreateButton("View", async () =>
+                await PageLayout.NavigateToAsync($"/stock/purchase/{Uri.EscapeDataString(stock.Id)}")));
             if (isAdmin)
+            {
+                if (string.Equals(stock.ApprovalStatus, "pending", StringComparison.OrdinalIgnoreCase))
+                    actions.Children.Add(CreateButton("Approve", async () => await ApprovePurchaseAsync(stock.Id)));
                 actions.Children.Add(CreateButton("Delete", async () => await DeletePurchaseAsync(stock.Id)));
-            AddStockTableCell(row, actions, 6);
+            }
+            AddStockTableCell(row, actions, 7);
             rows.Children.Add(row);
         }
         var table = new EEE.Components.UI.Table
@@ -1023,13 +1029,38 @@ public partial class StockPage : RoutedView, IQueryAttributable
         }
     }
 
+    private async Task ApprovePurchaseAsync(string id)
+    {
+        var confirmed = await DisplayAlertAsync(
+            "Approve stock purchase",
+            "Make this staff-submitted stock available for counting and sales?",
+            "Approve",
+            "Cancel");
+        if (!confirmed)
+            return;
+        try
+        {
+            await InventoryApi.SendAsync<Dictionary<string, bool>>(
+                PageLayout.ApiBaseUrl,
+                HttpMethod.Post,
+                $"api/inventory/stock/{Uri.EscapeDataString(id)}/approve",
+                new { });
+            await RenderAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            await DisplayAlertAsync("Unable to approve stock purchase", exception.Message, "OK");
+        }
+    }
+
     private static Grid CreateStockHistoryTableRow() =>
         new()
         {
             WidthRequest = StockHistoryTableWidth,
             RowDefinitions = [new RowDefinition(GridLength.Auto)],
-            ColumnDefinitions = [new ColumnDefinition(140), new ColumnDefinition(190), new ColumnDefinition(190),
-                new ColumnDefinition(145), new ColumnDefinition(145), new ColumnDefinition(145), new ColumnDefinition(165)],
+            ColumnDefinitions = [new ColumnDefinition(130), new ColumnDefinition(175), new ColumnDefinition(175),
+                new ColumnDefinition(130), new ColumnDefinition(130), new ColumnDefinition(130), new ColumnDefinition(120),
+                new ColumnDefinition(290)],
             ColumnSpacing = 0
         };
 
@@ -1048,6 +1079,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
             {
                 CreateLabel($"Purchase date: {InventoryApi.DateText(purchase.Date)}"),
                 CreateLabel($"Supplier: {EmptyAsDash(purchase.CompanyName.Length == 0 ? purchase.Stocks.FirstOrDefault()?.CompanyName : purchase.CompanyName)} · Rep: {EmptyAsDash(purchase.RepName.Length == 0 ? purchase.Stocks.FirstOrDefault()?.RepName : purchase.RepName)}"),
+                CreateLabel($"Approval: {(string.Equals(purchase.ApprovalStatus, "pending", StringComparison.OrdinalIgnoreCase) ? "Pending" : "Approved")}"),
                 CreateLabel($"Total: {InventoryApi.MoneyText(purchase.Total)} · Paid: {InventoryApi.MoneyText(purchase.AmountPaid)}"),
                 CreateLabel($"Balance: {InventoryApi.MoneyText((purchase.Total ?? 0) - (purchase.AmountPaid ?? 0))}", 16, true)
             }
@@ -1067,7 +1099,11 @@ public partial class StockPage : RoutedView, IQueryAttributable
             }));
         }
         if (string.Equals(CommerceSessionState.CurrentUser?.Role, "admin", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.Equals(purchase.ApprovalStatus, "pending", StringComparison.OrdinalIgnoreCase))
+                Workspace.Children.Add(CreateButton("Approve stock purchase", async () => await ApprovePurchaseAsync(purchase.Id)));
             Workspace.Children.Add(CreateButton("Edit purchase", async () => await PageLayout.NavigateToAsync($"/stock?edit={Uri.EscapeDataString(purchase.Id)}")));
+        }
     }
 
     private async Task RenderProductsAsync()

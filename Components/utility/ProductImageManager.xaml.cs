@@ -127,15 +127,24 @@ public partial class ProductImageManager : ContentView
     {
         if (sender is not Button { CommandParameter: LegacyProductImage source })
             return;
-        if (string.IsNullOrWhiteSpace(_productId))
-        {
-            SetSearchStatus("The selected catalog product is missing its database ID, so this image cannot be attached.", isError: true);
-            return;
-        }
 
         LegacySearchLoading.IsVisible = LegacySearchLoading.IsRunning = true;
         try
         {
+            if (string.IsNullOrWhiteSpace(_productId))
+            {
+                using var createResponse = await UtilityApi.SendAsync(
+                    HttpMethod.Post,
+                    UtilityApi.CreateUri(AppEnvironment.ApiBaseUrl, "api/inventory/stock/product-image"),
+                    new { productName = _productName, createOnly = true },
+                    useLocalData: false);
+                var created = await UtilityApi.ReadJsonAsync<ProductImageUpdateResponse>(createResponse.Content, JsonOptions)
+                    ?? throw new JsonException("The product service returned an empty response.");
+                _productId = created.Product?.Id ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(_productId))
+                    throw new JsonException("The product service did not return a product ID.");
+            }
+
             using var response = await UtilityApi.SendAsync(
                 HttpMethod.Post,
                 UtilityApi.CreateUri(AppEnvironment.ApiBaseUrl, "api/admin/database-migration?section=legacy-image"),
@@ -175,12 +184,6 @@ public partial class ProductImageManager : ContentView
 
     private async Task CaptureAndSaveAsync()
     {
-        if (string.IsNullOrWhiteSpace(_productId))
-        {
-            ShowFailure("Product photo could not be saved", "The selected catalog product is missing its database ID.");
-            return;
-        }
-
         try
         {
             var permission = await Permissions.CheckStatusAsync<Permissions.Camera>();
@@ -198,13 +201,20 @@ public partial class ProductImageManager : ContentView
             if (photo is null)
                 return;
 
-            using var response = await UtilityApi.SendFileAsync(
-                HttpMethod.Put,
-                UtilityApi.CreateUri(AppEnvironment.ApiBaseUrl, "api/inventory/products/image"),
-                photo,
-                new Dictionary<string, string> { ["productId"] = _productId });
+            using var response = string.IsNullOrWhiteSpace(_productId)
+                ? await UtilityApi.SendFileAsync(
+                    HttpMethod.Post,
+                    UtilityApi.CreateUri(AppEnvironment.ApiBaseUrl, "api/inventory/stock/product-image"),
+                    photo,
+                    new Dictionary<string, string> { ["productName"] = _productName })
+                : await UtilityApi.SendFileAsync(
+                    HttpMethod.Put,
+                    UtilityApi.CreateUri(AppEnvironment.ApiBaseUrl, "api/inventory/products/image"),
+                    photo,
+                    new Dictionary<string, string> { ["productId"] = _productId });
             var result = await UtilityApi.ReadJsonAsync<ProductImageUpdateResponse>(response.Content, JsonOptions)
                 ?? throw new JsonException("The image service returned an empty response.");
+            _productId = result.Product?.Id ?? _productId;
             CompleteImageUpdate(result.Product?.Images);
         }
         catch (Exception exception) when (exception is FeatureNotSupportedException or PermissionException
@@ -249,6 +259,7 @@ public partial class ProductImageManager : ContentView
 
     private sealed class UpdatedProduct
     {
+        public string Id { get; set; } = string.Empty;
         public string[] Images { get; set; } = [];
     }
 
