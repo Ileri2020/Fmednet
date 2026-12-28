@@ -204,31 +204,38 @@
                                            CompactColumns="1" SmallColumns="2" MediumColumns="2"
                                            LargeColumns="2" ExtraLargeColumns="2"
                                            UseWindowWidthForBreakpoints="True">
-                            <VerticalStackLayout Spacing="16">
-                                <Button Text="{x:Static utility:AppEnvironment.PharmacyAddress}"
-                                        HorizontalOptions="Start"
-                                        Style="{StaticResource ThemeButtonGhost}"
-                                        Padding="0"
-                                        Clicked="OnMapClicked" />
-                                <Button Text="{x:Static utility:AppEnvironment.SupportEmail}"
-                                        HorizontalOptions="Start"
-                                        Style="{StaticResource ThemeButtonGhost}"
-                                        Padding="0"
-                                        Clicked="OnEmailClicked" />
-                                <ui:ResponsiveGrid ColumnDefinitions="*" ColumnSpacing="8" RowSpacing="8"
-                                                   CompactColumns="1" SmallColumns="2" MediumColumns="2"
-                                                   LargeColumns="2" ExtraLargeColumns="2"
-                                                   UseWindowWidthForBreakpoints="True">
-                                    <Button Text="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
-                                            Style="{StaticResource ThemeButtonAccent}"
-                                            FontSize="{StaticResource TWTextXs}"
-                                            Clicked="OnPrimaryWhatsAppClicked" />
-                                    <Button Text="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
-                                            Style="{StaticResource ThemeButtonAccent}"
-                                            FontSize="{StaticResource TWTextXs}"
-                                            Clicked="OnSecondaryWhatsAppClicked" />
-                                </ui:ResponsiveGrid>
-                            </VerticalStackLayout>
+                            <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" JustifyContent="Start">
+                                <ImageButton Source="contact_address.svg"
+                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
+                                             BackgroundColor="Transparent"
+                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.PharmacyAddress}, StringFormat='Open map to {0}'}"
+                                             Clicked="OnMapClicked" />
+                                <ImageButton Source="contact_gmail.png"
+                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
+                                             BackgroundColor="Transparent"
+                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportEmail}, StringFormat='Email {0}'}"
+                                             Clicked="OnEmailClicked" />
+                                <ImageButton Source="contact_phone.png"
+                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
+                                             BackgroundColor="Transparent"
+                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='Call {0}'}"
+                                             Clicked="OnPrimaryPhoneClicked" />
+                                <ImageButton Source="contact_whatsapp.png"
+                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
+                                             BackgroundColor="Transparent"
+                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
+                                             Clicked="OnPrimaryWhatsAppClicked" />
+                                <ImageButton Source="contact_phone.png"
+                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
+                                             BackgroundColor="Transparent"
+                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='Call {0}'}"
+                                             Clicked="OnSecondaryPhoneClicked" />
+                                <ImageButton Source="contact_whatsapp.png"
+                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
+                                             BackgroundColor="Transparent"
+                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
+                                             Clicked="OnSecondaryWhatsAppClicked" />
+                            </FlexLayout>
                             <Border StrokeShape="RoundRectangle 12"
                                     ui:TailwindStyle.Classes="rounded-xl bg-muted p-4">
                                 <VerticalStackLayout Spacing="8">

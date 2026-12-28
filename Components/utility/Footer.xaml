@@ -80,10 +80,15 @@
             </VerticalStackLayout>
         </Grid>
         <HorizontalStackLayout Spacing="8">
-            <Button Text="Instagram" Style="{StaticResource ThemeButtonOutline}" HeightRequest="36" Padding="12,4"
-                    Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="{x:Static utility:AppEnvironment.InstagramUrl}" />
-            <Button Text="Email us" Style="{StaticResource ThemeButtonOutline}" HeightRequest="36" Padding="12,4"
-                    Command="{Binding NavigateCommand, Source={x:Reference Root}}" CommandParameter="{x:Static utility:AppEnvironment.SupportEmailUri}" />
+            <ImageButton Source="contact_instagram.png" WidthRequest="40" HeightRequest="40" Padding="8"
+                         BackgroundColor="Transparent" SemanticProperties.Description="Open Instagram"
+                         Command="{Binding NavigateCommand, Source={x:Reference Root}}"
+                         CommandParameter="{x:Static utility:AppEnvironment.InstagramUrl}" />
+            <ImageButton Source="contact_gmail.png" WidthRequest="40" HeightRequest="40" Padding="8"
+                         BackgroundColor="Transparent"
+                         SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportEmail}, StringFormat='Email {0}'}"
+                         Command="{Binding NavigateCommand, Source={x:Reference Root}}"
+                         CommandParameter="{x:Static utility:AppEnvironment.SupportEmailUri}" />
         </HorizontalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />

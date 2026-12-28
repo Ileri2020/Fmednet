@@ -72,10 +72,10 @@ public static class AppEnvironment
     public static IReadOnlyList<SocialLink> SocialLinks { get; } = new SocialLink[]
     {
         new() { Name = "LinkedIn", Uri = LinkedInUrl, IconData = SocialIconPaths.LinkedIn },
-        new() { Name = "Facebook", Uri = FacebookUrl, IconData = SocialIconPaths.Facebook },
-        new() { Name = "WhatsApp", Uri = WhatsAppLinkUrl, IconData = SocialIconPaths.WhatsApp },
-        new() { Name = "Instagram", Uri = InstagramUrl, IconData = SocialIconPaths.Instagram },
-        new() { Name = "Email", Uri = SupportEmailUri, IconData = SocialIconPaths.Email }
+        new() { Name = "Facebook", Uri = FacebookUrl, IconImage = "contact_facebook.png" },
+        new() { Name = "WhatsApp", Uri = WhatsAppLinkUrl, IconImage = "contact_whatsapp.png" },
+        new() { Name = "Instagram", Uri = InstagramUrl, IconImage = "contact_instagram.png" },
+        new() { Name = "Email", Uri = SupportEmailUri, IconImage = "contact_gmail.png" }
     };
 
     public const bool EnableDesktopDefaultStaffAccount = false;

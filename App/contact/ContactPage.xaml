@@ -82,13 +82,15 @@
                             <VerticalStackLayout Spacing="{StaticResource TWSpacing1}">
                                 <Label Text="Find us in Awoyaya" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                                <Label Text="{x:Static utility:AppEnvironment.PharmacyAddress}"
-                                       FontSize="{StaticResource TWTextSm}"
-                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                             </VerticalStackLayout>
-                            <Button Grid.Column="1" Text="Open in Google Maps"
-                                    Style="{StaticResource ThemeButtonPrimary}"
-                                    Clicked="OnOpenMap" />
+                            <ImageButton Grid.Column="1"
+                                         Source="contact_address.svg"
+                                         WidthRequest="40"
+                                         HeightRequest="44"
+                                         Padding="2"
+                                         BackgroundColor="Transparent"
+                                         SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.PharmacyAddress}, StringFormat='Open map to {0}'}"
+                                         Clicked="OnOpenMap" />
                         </ui:ResponsiveGrid>
                         <Border x:Name="PharmacyMapFrame" Padding="0" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                                 StrokeShape="RoundRectangle 12" HeightRequest="320">

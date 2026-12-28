@@ -106,12 +106,12 @@ public partial class ContactPage : RoutedView
             JustifyContent = FlexJustify.SpaceBetween,
             AlignItems = FlexAlignItems.Stretch
         };
-        options.Children.Add(CreateAssistanceOption("WhatsApp", "Chat with us", AppEnvironment.SupportPhoneDisplay, "whatsapp",
-            OpenWhatsAppAsync));
-        options.Children.Add(CreateAssistanceOption("Call Us", "Speak to support", AppEnvironment.SupportPhoneDisplay, "☎",
-            OpenPhoneAsync));
-        options.Children.Add(CreateAssistanceOption("Email", "Send an enquiry", AppEnvironment.SupportEmail, "✉",
-            OpenEmailAsync));
+        options.Children.Add(CreateAssistanceOption("contact_whatsapp.png",
+            $"WhatsApp {AppEnvironment.SupportPhoneDisplay}", OpenWhatsAppAsync));
+        options.Children.Add(CreateAssistanceOption("contact_phone.png",
+            $"Call {AppEnvironment.SupportPhoneDisplay}", OpenPhoneAsync));
+        options.Children.Add(CreateAssistanceOption("contact_gmail.png",
+            $"Email {AppEnvironment.SupportEmail}", OpenEmailAsync));
 
         var prescription = new Grid
         {
@@ -179,77 +179,26 @@ public partial class ContactPage : RoutedView
         }
     }
 
-    private Border CreateAssistanceOption(string title, string subtitle, string detail, string icon, Func<Task> onTap)
+    private Border CreateAssistanceOption(string image, string description, Func<Task> onTap)
     {
-        var iconView = icon == "whatsapp"
-            ? (View)new SocialIcon { PathData = SocialIconPaths.WhatsApp, WidthRequest = 22, HeightRequest = 22 }
-            : ThemedLabel(icon, 21, false, "ThemePrimaryLight", "ThemePrimaryDark");
-        var iconContainer = new Border
+        var button = new ImageButton
         {
-            WidthRequest = 44,
-            HeightRequest = 44,
-            Padding = 8,
-            StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-            BackgroundColor = (Color)Application.Current!.Resources["ThemePrimaryTintLight"],
-            Content = iconView
+            Source = ImageSource.FromFile(image),
+            WidthRequest = 56,
+            HeightRequest = 56,
+            Padding = 4,
+            Aspect = Aspect.AspectFit,
+            BackgroundColor = Colors.Transparent
         };
-        SetThemeColor(iconContainer, Border.BackgroundColorProperty, "ThemePrimaryTintLight", "ThemePrimaryTintDark");
-        var details = new Grid
-        {
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
-            ColumnSpacing = 8,
-            RowSpacing = 8,
-            Margin = new Thickness(0, 16, 0, 0),
-            Padding = new Thickness(0, 10, 0, 0)
-        };
-        details.Add(ThemedLabel(detail, 12, true, "ThemePrimaryLight", "ThemePrimaryDark"), 0);
-        details.Add(ThemedLabel("→", 16, true, "ThemePrimaryLight", "ThemePrimaryDark"), 1);
-        var divider = new BoxView
-        {
-            HeightRequest = 1,
-            Margin = new Thickness(0, 0, 0, 3)
-        };
-        SetThemeColor(divider, BoxView.ColorProperty, "ThemeBorderLight", "ThemeBorderDark");
-        details.Add(divider, 0, 1);
-        Grid.SetColumnSpan(divider, 2);
-
-        var body = new VerticalStackLayout
-        {
-            Spacing = 6,
-            Children =
-            {
-                new HorizontalStackLayout
-                {
-                    Spacing = 12,
-                    Children =
-                    {
-                        iconContainer,
-                        new VerticalStackLayout
-                        {
-                            Spacing = 2,
-                            VerticalOptions = LayoutOptions.Center,
-                            Children =
-                            {
-                                ThemedLabel(title, 16, true, "ThemeForegroundLight", "ThemeForegroundDark"),
-                                ThemedLabel(subtitle, 13, false, "ThemeMutedForegroundLight", "ThemeMutedForegroundDark")
-                            }
-                        }
-                    }
-                },
-                details
-            }
-        };
-        var card = CreateSurfaceBorder(body, "ThemeAccentLight", "ThemeAccentDark");
-        card.WidthRequest = 300;
+        SemanticProperties.SetDescription(button, description);
+        button.Clicked += async (_, _) => await onTap();
+        var card = CreateSurfaceBorder(button, "ThemeAccentLight", "ThemeAccentDark");
+        card.WidthRequest = 76;
+        card.HeightRequest = 76;
         card.Margin = new Thickness(4);
-        card.Padding = 16;
+        card.Padding = 6;
         TailwindStyle.SetClasses(card,
-            "rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 shadow-md shadow-accent/35");
-        var tap = new TapGestureRecognizer();
-        tap.Tapped += async (_, _) => await onTap();
-        card.GestureRecognizers.Add(tap);
+            "rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-2 shadow-md shadow-accent/35");
         return card;
     }
 

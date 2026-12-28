@@ -123,6 +123,9 @@ public sealed class SocialLink
     public string Uri { get; set; } = string.Empty;
     public string IconText { get; set; } = string.Empty;
     public string IconData { get; set; } = string.Empty;
+    public string IconImage { get; set; } = string.Empty;
+    public bool HasImageIcon => !string.IsNullOrWhiteSpace(IconImage);
+    public bool HasVectorIcon => !string.IsNullOrWhiteSpace(IconData);
 }
 
 public sealed class ContactMessage
