@@ -726,6 +726,17 @@ public partial class StockPage
         {
             var line = _individualStockDrafts[index];
             var quantity = GetIndividualStockTotalPieces(line);
+            var productName = CreateLabel($"{index + 1}. {line.ProductName}", 16, true);
+            productName.GestureRecognizers.Add(new TapGestureRecognizer
+            {
+                Command = new Command(() =>
+                {
+                    _editingIndividualStockLine = line;
+                    _individualStockEntry = line.Copy();
+                    _individualStockQuantityMode = line.QuantityMode;
+                    RenderIndividualStockSelectedCard();
+                })
+            });
             var actions = new FlexLayout
             {
                 Direction = Microsoft.Maui.Layouts.FlexDirection.Row,
@@ -760,7 +771,7 @@ public partial class StockPage
                 Spacing = TailwindScale.Space(1),
                 Children =
                 {
-                    CreateLabel($"{index + 1}. {line.ProductName}", 16, true),
+                    productName,
                     CreateLabel($"{quantity:N0} pcs · Cost {InventoryApi.MoneyText(ParseNumber(line.CostPrice))}"),
                     CreateLabel($"Expiry: {(line.HasExpiry ? line.Expiry : "Not specified")} · Shelf: {GetShelfName(line.ShelfId)}"),
                     actions

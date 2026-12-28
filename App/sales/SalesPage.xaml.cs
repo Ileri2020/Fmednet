@@ -53,6 +53,7 @@ public partial class SalesPage : RoutedView
     private Button? _multiSalesTabButton;
     private MultiSalesPage? _multiSalesTab;
     private string? _selectedProduct;
+    private SalesOrderLine? _editingOrderLine;
     private string? _savedReceiptNumber;
     private bool _isMultisalesTabActive;
     private bool _isSalesRouteActive;
@@ -731,6 +732,7 @@ public partial class SalesPage : RoutedView
         }
 
         _selectedProduct = canonical;
+        _editingOrderLine = null;
         _productAutocomplete?.DismissOptions();
         _productAutocomplete?.Input.Unfocus();
         SetProductSearchText(string.Empty);
@@ -779,12 +781,13 @@ public partial class SalesPage : RoutedView
 
         var quantity = GetSelectedQuantity();
         var pricing = GetProductPrices(_selectedProduct!);
-        var unitPrice = pricing.SalePrice;
+        var unitPrice = _editingOrderLine?.UnitPrice ?? pricing.SalePrice;
         var total = quantity * unitPrice;
         var available = _availability.TryGetValue(_selectedProduct!, out var stock)
             ? stock.AvailablePieces
             : 0;
         var alreadyOrdered = _orderItems
+            .Where(item => !ReferenceEquals(item, _editingOrderLine))
             .Where(item => string.Equals(item.ProductName, _selectedProduct, StringComparison.OrdinalIgnoreCase))
             .Sum(item => item.Quantity);
         var remaining = available - alreadyOrdered - quantity;
@@ -792,6 +795,7 @@ public partial class SalesPage : RoutedView
         _selectedProductName!.Text = _selectedProduct;
         _selectedUnitPrice!.Text = FormatMoney(unitPrice);
         _selectedTotalPrice!.Text = FormatMoney(total);
+        _addToSalesButton!.Text = _editingOrderLine is null ? "Add to sales list" : "Update sales line";
         _remainingStockButton!.Text = _showRemainingStock ? "◉" : "○";
         SemanticProperties.SetDescription(
             _remainingStockButton,
@@ -826,18 +830,23 @@ public partial class SalesPage : RoutedView
         var name = _productNames.First(product =>
             string.Equals(product, _selectedProduct, StringComparison.OrdinalIgnoreCase));
         var prices = GetProductPrices(name);
-        var existing = _orderItems.FirstOrDefault(item =>
-            string.Equals(item.ProductName, name, StringComparison.OrdinalIgnoreCase));
-        if (existing is null)
+        if (_editingOrderLine is not null)
         {
-            _orderItems.Add(new SalesOrderLine(name, quantity, prices.SalePrice, prices.CostPrice));
+            _editingOrderLine.Quantity = quantity;
+            _editingOrderLine = null;
         }
         else
         {
-            existing.Quantity += quantity;
+            var existing = _orderItems.FirstOrDefault(item =>
+                string.Equals(item.ProductName, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is null)
+                _orderItems.Add(new SalesOrderLine(name, quantity, prices.SalePrice, prices.CostPrice));
+            else
+                existing.Quantity += quantity;
         }
 
         _selectedProduct = null;
+        _editingOrderLine = null;
         SetProductSearchText(string.Empty);
         if (_selectedProductCard is not null)
         {
@@ -978,9 +987,22 @@ public partial class SalesPage : RoutedView
                 ]);
             if (!_isSaved)
             {
+                foreach (var cell in row.Children.Take(5).OfType<View>())
+                {
+                    var editLine = new TapGestureRecognizer();
+                    editLine.Tapped += (_, _) => SelectSalesLineForEdit(line);
+                    cell.GestureRecognizers.Add(editLine);
+                }
                 var remove = CreateActionButton("×", () =>
                 {
                     _orderItems.Remove(line);
+                    if (ReferenceEquals(_editingOrderLine, line))
+                    {
+                        _editingOrderLine = null;
+                        _selectedProduct = null;
+                        _quantityEntry!.Text = "1";
+                        UpdateSelectedProductCard();
+                    }
                     if (_orderItems.Count == 0)
                         RemoveReceiptCard();
                     else
@@ -1007,6 +1029,19 @@ public partial class SalesPage : RoutedView
         _grandTotalLabel!.Text = $"Grand total: {FormatMoney(OrderTotal)}";
         UpdateChange();
         UpdateOrderControls();
+    }
+
+    private void SelectSalesLineForEdit(SalesOrderLine line)
+    {
+        if (_isSaved || _isSaving)
+            return;
+        _editingOrderLine = line;
+        _selectedProduct = line.ProductName;
+        _productAutocomplete?.DismissOptions();
+        SetProductSearchText(string.Empty);
+        if (_quantityEntry is not null)
+            _quantityEntry.Text = line.Quantity.ToString(CultureInfo.InvariantCulture);
+        UpdateSelectedProductCard();
     }
 
     private void UpdatePaymentFields()
@@ -1195,6 +1230,7 @@ public partial class SalesPage : RoutedView
     private async Task StartNewOrder()
     {
         _orderItems.Clear();
+        _editingOrderLine = null;
         _savedReceiptNumber = null;
         _isSaved = _isSaving = _isSubmitting = false;
         _selectedProduct = null;

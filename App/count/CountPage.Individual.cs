@@ -1348,6 +1348,10 @@ public partial class CountPage
                 ? $"Counted: {line.CountedPcs.Value:N0} pcs · {FormatCountDifference(line.CountedPcs.Value - expected)}"
                 : "Not counted yet";
             var productName = new Label { Text = $"{index + 1}. {line.Product.ProductName}", FontAttributes = FontAttributes.Bold, FontSize = 16 };
+            productName.GestureRecognizers.Add(new TapGestureRecognizer
+            {
+                Command = new Command(() => SelectIndividualProduct(line.Product.ProductName))
+            });
             var edit = CreateIndividualButton(line.CountedPcs.HasValue ? "Edit" : "Count", async () =>
             {
                 SelectIndividualProduct(line.Product.ProductName);
