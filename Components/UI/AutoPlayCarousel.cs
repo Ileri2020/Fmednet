@@ -29,6 +29,7 @@ public sealed class AutoPlayCarousel : ContentView
     public static readonly BindableProperty ItemsLayoutProperty = BindableProperty.Create(nameof(ItemsLayout), typeof(IItemsLayout), typeof(AutoPlayCarousel), propertyChanged: OnLayoutChanged);
     public static readonly BindableProperty HorizontalScrollBarVisibilityProperty = BindableProperty.Create(nameof(HorizontalScrollBarVisibility), typeof(ScrollBarVisibility), typeof(AutoPlayCarousel), ScrollBarVisibility.Never, propertyChanged: (b, o, n) => ((AutoPlayCarousel)b)._scroll.HorizontalScrollBarVisibility = (ScrollBarVisibility)n);
     public static readonly BindableProperty ResponsiveItemWidthProperty = BindableProperty.Create(nameof(ResponsiveItemWidth), typeof(double), typeof(AutoPlayCarousel), 0d);
+    public static readonly BindableProperty DesktopItemScaleProperty = BindableProperty.Create(nameof(DesktopItemScale), typeof(double), typeof(AutoPlayCarousel), 1d, propertyChanged: OnColumnsChanged);
     public static readonly BindableProperty AutoPlayProperty = BindableProperty.Create(nameof(AutoPlay), typeof(bool), typeof(AutoPlayCarousel), true, propertyChanged: OnPlaybackChanged);
     public static readonly BindableProperty AutoPlayIntervalSecondsProperty = BindableProperty.Create(nameof(AutoPlayIntervalSeconds), typeof(double), typeof(AutoPlayCarousel), 3.5d, propertyChanged: OnPlaybackChanged);
     public static readonly BindableProperty AutoPlayReverseProperty = BindableProperty.Create(nameof(AutoPlayReverse), typeof(bool), typeof(AutoPlayCarousel), false, propertyChanged: OnPlaybackChanged);
@@ -66,6 +67,7 @@ public sealed class AutoPlayCarousel : ContentView
     public bool AutoPlay { get => (bool)GetValue(AutoPlayProperty); set => SetValue(AutoPlayProperty, value); }
     public double AutoPlayIntervalSeconds { get => (double)GetValue(AutoPlayIntervalSecondsProperty); set => SetValue(AutoPlayIntervalSecondsProperty, value); }
     public bool AutoPlayReverse { get => (bool)GetValue(AutoPlayReverseProperty); set => SetValue(AutoPlayReverseProperty, value); }
+    public double DesktopItemScale { get => (double)GetValue(DesktopItemScaleProperty); set => SetValue(DesktopItemScaleProperty, value); }
     public int SmallColumns { get => (int)GetValue(SmallColumnsProperty); set => SetValue(SmallColumnsProperty, value); }
     public int MediumColumns { get => (int)GetValue(MediumColumnsProperty); set => SetValue(MediumColumnsProperty, value); }
     public int LargeColumns { get => (int)GetValue(LargeColumnsProperty); set => SetValue(LargeColumnsProperty, value); }
@@ -143,7 +145,8 @@ public sealed class AutoPlayCarousel : ContentView
         var previousOffset = _offset;
         var columns = width >= TailwindScale.Breakpoint2Xl ? TwoXlColumns : width >= TailwindScale.BreakpointXl ? ExtraLargeColumns : width >= TailwindScale.BreakpointLg ? LargeColumns : width >= TailwindScale.BreakpointMd ? MediumColumns : width >= TailwindScale.BreakpointSm ? SmallColumns : 2;
         columns = Math.Max(1, columns);
-        var result = Math.Min(360, (width - _track.Spacing * (columns - 1)) / columns);
+        var itemScale = width >= TailwindScale.BreakpointMd ? Math.Clamp(DesktopItemScale, 0.1, 1) : 1;
+        var result = Math.Min(360, (width - _track.Spacing * (columns - 1)) / columns) * itemScale;
         if (result > 0 && Math.Abs(ResponsiveItemWidth - result) > 1) ResponsiveItemWidth = result;
         var contentWidth = _itemCount * ResponsiveItemWidth + Math.Max(0, _itemCount - 1) * _track.Spacing;
         _maxOffset = Math.Max(0, contentWidth - _scroll.Width);

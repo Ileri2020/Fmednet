@@ -83,7 +83,7 @@ public partial class AppShell : ContentPage
 #endif
     };
 
-    // Keep bounded UI routes resident; product/catalog/history routes stay lazy.
+    // Prepare non-admin routes at startup; data loads remain gated by route activation.
     internal static readonly string[] StartupPreMountRoutes =
     {
         "home", "store", "account", "settings", "sales", "stock", "count", "expenses",

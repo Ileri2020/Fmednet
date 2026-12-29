@@ -5,8 +5,9 @@
              xmlns:utility="clr-namespace:EEE.Components.Utility"
              x:Class="EEE.Components.Utility.ProductCard"
              x:Name="Root"
-             ui:TailwindStyle.Classes="w-full max-w-[320px] max-h-[600px]"
-             HorizontalOptions="Fill">
+             ui:TailwindStyle.Classes="w-full max-w-[320px]"
+             HorizontalOptions="Fill"
+             VerticalOptions="Start">
     <ContentView.Resources>
         <Style x:Key="ProductAddToCartButtonStyle" TargetType="Button"
                BasedOn="{StaticResource ThemeButtonPrimary}">
@@ -15,17 +16,20 @@
             <Setter Property="CornerRadius" Value="6" />
         </Style>
     </ContentView.Resources>
-    <Grid>
-        <ui:Card x:Name="ProductCardShell" CardPadding="0" CornerRadius="8"
-                 Classes="{Binding CardClasses, Source={x:Reference Root}}">
-            <ui:Card.BodyContent>
+    <Grid VerticalOptions="Start">
+        <Border x:Name="ProductCardShell" Padding="0" StrokeThickness="1"
+                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                StrokeShape="RoundRectangle 8"
+                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                HorizontalOptions="Fill" VerticalOptions="Start"
+                ui:TailwindStyle.Classes="{Binding CardClasses, Source={x:Reference Root}}">
                 <Grid>
                     <VerticalStackLayout IsVisible="{Binding IsVerticalLayout, Source={x:Reference Root}}"
-                                         Spacing="0">
-                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 8,8,0,0">
-                        <Grid ui:TailwindStyle.Classes="aspect-square">
-                            <Image Source="{Binding ProductImageSource, Source={x:Reference Root}}"
-                                   Aspect="AspectFill" />
+                                         Spacing="0" VerticalOptions="Start">
+                        <Border Padding="0" HorizontalOptions="Fill" StrokeThickness="0" StrokeShape="RoundRectangle 8,8,0,0">
+                        <Grid HorizontalOptions="Fill" ui:TailwindStyle.Classes="aspect-square">
+                            <ui:CachedImage Source="{Binding ProductImageSource, Source={x:Reference Root}}"
+                                            Aspect="AspectFill" />
                             <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="56" HeightRequest="56"
                                    HorizontalOptions="Center" VerticalOptions="Center"
                                    IsVisible="{Binding HasNoProductImage, Source={x:Reference Root}}" />
@@ -41,12 +45,25 @@
                                        Variant="Outline" WidthRequest="40" HeightRequest="40" Padding="0"
                                        HorizontalOptions="End" VerticalOptions="End" Margin="8"
                                        Command="{Binding WishlistCommand, Source={x:Reference Root}}" />
-                            <ImageButton Source="eye.svg" WidthRequest="40" HeightRequest="40" Padding="11"
-                                         HorizontalOptions="End" VerticalOptions="Start" Margin="8"
-                                         CornerRadius="6"
-                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
-                                         SemanticProperties.Description="View product details"
-                                         Command="{Binding DetailsCommand, Source={x:Reference Root}}" />
+                            <Grid WidthRequest="32" HeightRequest="32" HorizontalOptions="End"
+                                  VerticalOptions="Start" Margin="8" ZIndex="4">
+                                <Button Text="" Padding="0" CornerRadius="16" BorderWidth="1"
+                                        BorderColor="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                                        SemanticProperties.Description="View product details"
+                                        Command="{Binding DetailsCommand, Source={x:Reference Root}}" />
+                                <Grid WidthRequest="18" HeightRequest="18" HorizontalOptions="Center"
+                                      VerticalOptions="Center" InputTransparent="True">
+                                    <Path Data="M2,12 C4.5,7.3 8,5 12,5 C16,5 19.5,7.3 22,12 C19.5,16.7 16,19 12,19 C8,19 4.5,16.7 2,12 Z"
+                                          Fill="Transparent"
+                                          Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                                          StrokeThickness="1.7" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" HorizontalOptions="Center"
+                                             VerticalOptions="Center" Fill="Transparent"
+                                             Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                                             StrokeThickness="1.7" />
+                                </Grid>
+                            </Grid>
                             <VerticalStackLayout HorizontalOptions="Start" VerticalOptions="Start"
                                                  Margin="8" Spacing="4">
                                 <Border IsVisible="{Binding IsPrescription, Source={x:Reference Root}}"
@@ -62,7 +79,7 @@
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeForegroundLight}}" />
                                 </Border>
                             </VerticalStackLayout>
-                            <Grid IsVisible="{Binding IsOutOfStock, Source={x:Reference Root}}"
+                            <Grid IsVisible="{Binding ShouldShowOutOfStock, Source={x:Reference Root}}"
                                   BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}">
                                 <Border Padding="10,6" HorizontalOptions="Center" VerticalOptions="Center"
                                         StrokeThickness="0" StrokeShape="RoundRectangle 6"
@@ -83,24 +100,49 @@
                                 </Label.GestureRecognizers>
                             </Label>
                             <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
-                                <Label Text="★★★★★" FontSize="16" CharacterSpacing="-0.5"
+                                <Label Text="★★★★★" FontSize="20" FontAttributes="Bold" CharacterSpacing="-0.5"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeAccentSecondaryLight}, Dark={StaticResource ThemeAccentSecondaryDark}}" />
                                 <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
                                        VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                             </HorizontalStackLayout>
-                            <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16"
-                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                            <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16" FontAttributes="Bold"
+                                   FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                            <ui:Button Text="{Binding AddToCartText, Source={x:Reference Root}}" HorizontalOptions="Fill"
-                                       IsEnabled="{Binding IsInStock, Source={x:Reference Root}}"
-                                       NativeStyle="{StaticResource ProductAddToCartButtonStyle}"
-                                       Command="{Binding AddToCartCommand, Source={x:Reference Root}}">
-                                <ui:Button.LeadingContent>
-                                    <Image Source="{Binding AddToCartIcon, Source={x:Reference Root}}"
-                                           WidthRequest="18" HeightRequest="18" />
-                                </ui:Button.LeadingContent>
-                            </ui:Button>
+                            <Grid HeightRequest="44" HorizontalOptions="Fill">
+                                <Button Text="" Style="{StaticResource ProductAddToCartButtonStyle}"
+                                        HorizontalOptions="Fill" VerticalOptions="Fill"
+                                        IsEnabled="{Binding CanAddToCart, Source={x:Reference Root}}"
+                                        AutomationProperties.Name="{Binding AddToCartText, Source={x:Reference Root}}"
+                                        Command="{Binding AddToCartCommand, Source={x:Reference Root}}" />
+                                <Grid IsVisible="{Binding IsNotControlled, Source={x:Reference Root}}"
+                                      WidthRequest="20" HeightRequest="20" HorizontalOptions="Center"
+                                      VerticalOptions="Center" InputTransparent="True"
+                                      RowDefinitions="*,4">
+                                    <Path Grid.RowSpan="2"
+                                          Data="M1,1 L5,1 L7.68,14.39 C7.9,15.3 8.7,16 9.68,16 L19.4,16 C20.3,16 21.1,15.3 21.3,14.39 L23,6 L6,6"
+                                          Fill="Transparent"
+                                          Stroke="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}"
+                                          StrokeThickness="1.8" />
+                                    <Ellipse Grid.Row="1" WidthRequest="3" HeightRequest="3"
+                                             HorizontalOptions="Start" VerticalOptions="End" Margin="6,0,0,0"
+                                             Fill="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+                                    <Ellipse Grid.Row="1" WidthRequest="3" HeightRequest="3"
+                                             HorizontalOptions="End" VerticalOptions="End" Margin="0,0,3,0"
+                                             Fill="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+                                </Grid>
+                                <HorizontalStackLayout IsVisible="{Binding IsControlled, Source={x:Reference Root}}"
+                                                       Spacing="7" HorizontalOptions="Center" VerticalOptions="Center"
+                                                       InputTransparent="True">
+                                    <Path Data="M3,4 L21,4 L21,17 L13,17 L8,21 L8,17 L3,17 Z"
+                                          WidthRequest="16" HeightRequest="16" Fill="Transparent"
+                                          Stroke="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}"
+                                          StrokeThickness="1.6" />
+                                    <Label Text="{Binding AddToCartDisplayText, Source={x:Reference Root}}"
+                                           FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+                                </HorizontalStackLayout>
+                            </Grid>
                             <ui:Button Text="Edit product" Variant="Outline"
                                        IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
                                        Command="{Binding EditCommand, Source={x:Reference Root}}" />
@@ -114,11 +156,12 @@
                     </VerticalStackLayout>
 
                     <Grid ColumnDefinitions="2*,3*" ColumnSpacing="0"
+                          VerticalOptions="Start"
                           IsVisible="{Binding IsHorizontalLayout, Source={x:Reference Root}}">
-                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 8,0,0,8">
-                        <Grid ui:TailwindStyle.Classes="aspect-square">
-                            <Image Source="{Binding ProductImageSource, Source={x:Reference Root}}"
-                                   Aspect="AspectFill" />
+                        <Border Padding="0" HorizontalOptions="Fill" StrokeThickness="0" StrokeShape="RoundRectangle 8,0,0,8">
+                        <Grid HorizontalOptions="Fill" ui:TailwindStyle.Classes="aspect-square">
+                            <ui:CachedImage Source="{Binding ProductImageSource, Source={x:Reference Root}}"
+                                            Aspect="AspectFill" />
                             <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="56" HeightRequest="56"
                                    HorizontalOptions="Center" VerticalOptions="Center"
                                    IsVisible="{Binding HasNoProductImage, Source={x:Reference Root}}" />
@@ -134,12 +177,25 @@
                                        Variant="Outline" WidthRequest="40" HeightRequest="40" Padding="0"
                                        HorizontalOptions="End" VerticalOptions="End" Margin="8"
                                        Command="{Binding WishlistCommand, Source={x:Reference Root}}" />
-                            <ImageButton Source="eye.svg" WidthRequest="40" HeightRequest="40" Padding="11"
-                                         HorizontalOptions="End" VerticalOptions="Start" Margin="8"
-                                         CornerRadius="6"
-                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
-                                         SemanticProperties.Description="View product details"
-                                         Command="{Binding DetailsCommand, Source={x:Reference Root}}" />
+                            <Grid WidthRequest="32" HeightRequest="32" HorizontalOptions="End"
+                                  VerticalOptions="Start" Margin="8" ZIndex="4">
+                                <Button Text="" Padding="0" CornerRadius="16" BorderWidth="1"
+                                        BorderColor="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
+                                        SemanticProperties.Description="View product details"
+                                        Command="{Binding DetailsCommand, Source={x:Reference Root}}" />
+                                <Grid WidthRequest="18" HeightRequest="18" HorizontalOptions="Center"
+                                      VerticalOptions="Center" InputTransparent="True">
+                                    <Path Data="M2,12 C4.5,7.3 8,5 12,5 C16,5 19.5,7.3 22,12 C19.5,16.7 16,19 12,19 C8,19 4.5,16.7 2,12 Z"
+                                          Fill="Transparent"
+                                          Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                                          StrokeThickness="1.7" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" HorizontalOptions="Center"
+                                             VerticalOptions="Center" Fill="Transparent"
+                                             Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
+                                             StrokeThickness="1.7" />
+                                </Grid>
+                            </Grid>
                             <VerticalStackLayout HorizontalOptions="Start" VerticalOptions="Start"
                                                  Margin="8" Spacing="4">
                                 <Border IsVisible="{Binding IsPrescription, Source={x:Reference Root}}"
@@ -155,7 +211,7 @@
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeForegroundLight}}" />
                                 </Border>
                             </VerticalStackLayout>
-                            <Grid IsVisible="{Binding IsOutOfStock, Source={x:Reference Root}}"
+                            <Grid IsVisible="{Binding ShouldShowOutOfStock, Source={x:Reference Root}}"
                                   BackgroundColor="{AppThemeBinding Light={StaticResource ThemeOverlayLight}, Dark={StaticResource ThemeOverlayDark}}">
                                 <Border Padding="10,6" HorizontalOptions="Center" VerticalOptions="Center"
                                         StrokeThickness="0" StrokeShape="RoundRectangle 6"
@@ -177,24 +233,49 @@
                                 </Label.GestureRecognizers>
                             </Label>
                             <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
-                                <Label Text="★★★★★" FontSize="16" CharacterSpacing="-0.5"
+                                <Label Text="★★★★★" FontSize="20" FontAttributes="Bold" CharacterSpacing="-0.5"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeAccentSecondaryLight}, Dark={StaticResource ThemeAccentSecondaryDark}}" />
                                 <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
                                        VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                             </HorizontalStackLayout>
-                            <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16"
-                                   FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                            <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16" FontAttributes="Bold"
+                                   FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                            <ui:Button Text="{Binding AddToCartText, Source={x:Reference Root}}" HorizontalOptions="Fill"
-                                       IsEnabled="{Binding IsInStock, Source={x:Reference Root}}"
-                                       NativeStyle="{StaticResource ProductAddToCartButtonStyle}"
-                                       Command="{Binding AddToCartCommand, Source={x:Reference Root}}">
-                                <ui:Button.LeadingContent>
-                                    <Image Source="{Binding AddToCartIcon, Source={x:Reference Root}}"
-                                           WidthRequest="18" HeightRequest="18" />
-                                </ui:Button.LeadingContent>
-                            </ui:Button>
+                            <Grid HeightRequest="44" HorizontalOptions="Fill">
+                                <Button Text="" Style="{StaticResource ProductAddToCartButtonStyle}"
+                                        HorizontalOptions="Fill" VerticalOptions="Fill"
+                                        IsEnabled="{Binding CanAddToCart, Source={x:Reference Root}}"
+                                        AutomationProperties.Name="{Binding AddToCartText, Source={x:Reference Root}}"
+                                        Command="{Binding AddToCartCommand, Source={x:Reference Root}}" />
+                                <Grid IsVisible="{Binding IsNotControlled, Source={x:Reference Root}}"
+                                      WidthRequest="20" HeightRequest="20" HorizontalOptions="Center"
+                                      VerticalOptions="Center" InputTransparent="True"
+                                      RowDefinitions="*,4">
+                                    <Path Grid.RowSpan="2"
+                                          Data="M1,1 L5,1 L7.68,14.39 C7.9,15.3 8.7,16 9.68,16 L19.4,16 C20.3,16 21.1,15.3 21.3,14.39 L23,6 L6,6"
+                                          Fill="Transparent"
+                                          Stroke="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}"
+                                          StrokeThickness="1.8" />
+                                    <Ellipse Grid.Row="1" WidthRequest="3" HeightRequest="3"
+                                             HorizontalOptions="Start" VerticalOptions="End" Margin="6,0,0,0"
+                                             Fill="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+                                    <Ellipse Grid.Row="1" WidthRequest="3" HeightRequest="3"
+                                             HorizontalOptions="End" VerticalOptions="End" Margin="0,0,3,0"
+                                             Fill="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+                                </Grid>
+                                <HorizontalStackLayout IsVisible="{Binding IsControlled, Source={x:Reference Root}}"
+                                                       Spacing="7" HorizontalOptions="Center" VerticalOptions="Center"
+                                                       InputTransparent="True">
+                                    <Path Data="M3,4 L21,4 L21,17 L13,17 L8,21 L8,17 L3,17 Z"
+                                          WidthRequest="16" HeightRequest="16" Fill="Transparent"
+                                          Stroke="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}"
+                                          StrokeThickness="1.6" />
+                                    <Label Text="{Binding AddToCartDisplayText, Source={x:Reference Root}}"
+                                           FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
+                                </HorizontalStackLayout>
+                            </Grid>
                             <ui:Button Text="Edit product" Variant="Outline"
                                        IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
                                        Command="{Binding EditCommand, Source={x:Reference Root}}" />
@@ -207,8 +288,7 @@
                         </VerticalStackLayout>
                     </Grid>
                 </Grid>
-            </ui:Card.BodyContent>
-        </ui:Card>
+        </Border>
 
     </Grid>
 </ContentView>

@@ -42,10 +42,14 @@
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing3}">
                         <Button Text="Log in"
                                 Style="{StaticResource ThemeButtonOutline}"
-                                Clicked="OnLoginChoiceClicked" />
-                        <Button Grid.Column="1" Text="Create account"
-                                Style="{StaticResource ThemeButtonPrimary}"
-                                Clicked="OnSignupChoiceClicked" />
+                                HeightRequest="38" Padding="8,0"
+                                FontSize="{StaticResource TWTextXs}"
+                                Command="{Binding OpenLoginCommand, Source={x:Reference AccountRoot}}" />
+                        <Button Grid.Column="1" Text="Sign up"
+                                Style="{StaticResource ThemeButtonAccent}"
+                                HeightRequest="38" Padding="8,0"
+                                FontSize="{StaticResource TWTextXs}"
+                                Command="{Binding OpenSignupCommand, Source={x:Reference AccountRoot}}" />
                     </Grid>
                 </VerticalStackLayout>
 
@@ -306,8 +310,9 @@
                             VerticalOptions="Center"
                             HorizontalOptions="Fill"
                             Padding="16">
-                    <Border MaximumWidthRequest="620"
-                            HorizontalOptions="Center"
+                    <Border Margin="8"
+                            MaximumWidthRequest="768"
+                            HorizontalOptions="Fill"
                             Padding="{StaticResource TWPadding4}"
                             Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                             StrokeThickness="1"
@@ -315,11 +320,15 @@
                             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                         <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
                             <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{StaticResource TWSpacing2}">
-                                <Button Text="Sign in"
+                                <Button Text="Log in"
                                         Style="{StaticResource ThemeButtonOutline}"
+                                        HeightRequest="38" Padding="8,0"
+                                        FontSize="{StaticResource TWTextXs}"
                                         Command="{Binding OpenLoginCommand, Source={x:Reference AccountRoot}}" />
-                                <Button Grid.Column="1" Text="Create account"
-                                        Style="{StaticResource ThemeButtonOutline}"
+                                <Button Grid.Column="1" Text="Sign up"
+                                        Style="{StaticResource ThemeButtonAccent}"
+                                        HeightRequest="38" Padding="8,0"
+                                        FontSize="{StaticResource TWTextXs}"
                                         Command="{Binding OpenSignupCommand, Source={x:Reference AccountRoot}}" />
                                 <ui:Button Grid.Column="2" Text="×" Variant="Ghost"
                                            Command="{Binding CloseAuthFormCommand, Source={x:Reference AccountRoot}}" />

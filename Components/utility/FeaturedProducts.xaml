@@ -90,7 +90,8 @@
         <ui:AutoPlayCarousel x:Name="FeaturedProductsCarousel"
                              ItemsSource="{Binding Products, Source={x:Reference Root}}"
                              IsVisible="{Binding HasProducts, Source={x:Reference Root}}"
-                             HeightRequest="430" AutoPlay="True" AutoPlayIntervalSeconds="3.5"
+                             HeightRequest="430" AutoPlay="False" AutoPlayIntervalSeconds="3.5"
+                             DesktopItemScale="0.8"
                              SmallColumns="2" MediumColumns="3" LargeColumns="5" ExtraLargeColumns="5" TwoXlColumns="5"
                              HorizontalScrollBarVisibility="Never"
                              ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4">

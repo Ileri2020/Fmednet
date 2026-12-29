@@ -36,8 +36,8 @@ public partial class AccountPage : RoutedView, IQueryAttributable
         OpenSupportCommand = new Command(async () => await PageLayout.NavigateToAsync("/contact"));
         OpenPharmacistCommand = new Command(async () => await PageLayout.NavigateToAsync("/pharmacist"));
         OpenSettingsCommand = new Command(async () => await PageLayout.NavigateToAsync("/settings"));
-        OpenLoginCommand = new Command(() => SetAuthMode(AccountAuthMode.Login));
-        OpenSignupCommand = new Command(() => SetAuthMode(AccountAuthMode.Signup));
+        OpenLoginCommand = new Command(() => AppShell.Current?.SharedLayout.LoginCommand.Execute(null));
+        OpenSignupCommand = new Command(() => AppShell.Current?.SharedLayout.SignupCommand.Execute(null));
         CloseAuthFormCommand = new Command(() => SetAuthMode(AccountAuthMode.Choice));
         AccountLogin.SignUpRequested += (_, _) => SetAuthMode(AccountAuthMode.Signup);
         AccountLogin.RequestFailed += (_, exception) => SetStatus(exception.Message);
@@ -597,12 +597,6 @@ public partial class AccountPage : RoutedView, IQueryAttributable
 
     private void OnSessionUserChanged() =>
         Dispatcher.Dispatch(() => ApplyCurrentUser(CommerceSessionState.CurrentUser));
-
-    private void OnLoginChoiceClicked(object? sender, EventArgs args) =>
-        OpenLoginCommand.Execute(null);
-
-    private void OnSignupChoiceClicked(object? sender, EventArgs args) =>
-        OpenSignupCommand.Execute(null);
 
     private void SetStatus(string message)
     {

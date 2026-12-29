@@ -103,7 +103,6 @@ public partial class RootLayout : ContentView
     private ScrollView? _headerCartScrollView;
     private string _editingProductApiBaseUrl = string.Empty;
     private readonly Dictionary<string, (Border Border, Image Icon, bool? IsActive)> _bottomTabItems = new(StringComparer.OrdinalIgnoreCase);
-    private string? _bottomTabSignature;
     private readonly List<View> _routeViewLru = [];
     private readonly Dictionary<RoutedView, ContentView> _routePresenters = [];
     private readonly HashSet<View> _routePresenterViews = [];
@@ -281,7 +280,8 @@ public partial class RootLayout : ContentView
 
     internal void PrepareRouteView(int order, RoutedView pageContent)
     {
-        pageContent.SetRouteActive(false);
+        if (!ReferenceEquals(pageContent, _activeRouteView))
+            pageContent.SetRouteActive(false);
         var presenter = GetRoutePresenter(pageContent);
         _preparedRoutePresenters.Add(presenter);
         _preparedRouteOrders[presenter] = order;
@@ -296,13 +296,7 @@ public partial class RootLayout : ContentView
         if (_routeTransitionInProgress)
         {
             if (!ReferenceEquals(presenter, _activePagePresenter))
-            {
-                presenter.IsVisible = false;
-                presenter.Opacity = 0;
-                presenter.InputTransparent = true;
-                presenter.TranslationX = GetRestingRouteOffset(order);
-                presenter.ZIndex = 0;
-            }
+                PreparePresenterForHiddenRender(presenter);
         }
         else
             SettlePreparedRoutePositions(_routeViewportWidth);
@@ -379,13 +373,7 @@ public partial class RootLayout : ContentView
                 child.ZIndex = 1;
             }
             else if (_preparedRoutePresenters.Contains(child))
-            {
-                child.IsVisible = false;
-                child.Opacity = 0;
-                child.InputTransparent = true;
-                child.TranslationX = GetRestingRouteOffset(child);
-                child.ZIndex = 0;
-            }
+                PreparePresenterForHiddenRender(child);
             else
             {
                 child.IsVisible = false;
@@ -462,6 +450,15 @@ public partial class RootLayout : ContentView
         return direction * viewportWidth;
     }
 
+    private void PreparePresenterForHiddenRender(View presenter)
+    {
+        presenter.IsVisible = true;
+        presenter.Opacity = 0;
+        presenter.InputTransparent = true;
+        presenter.TranslationX = GetRestingRouteOffset(presenter);
+        presenter.ZIndex = 0;
+    }
+
     private void SettlePreparedRoutePositions(double viewportWidth)
     {
         if (viewportWidth > 0)
@@ -479,13 +476,7 @@ public partial class RootLayout : ContentView
                 presenter.ZIndex = 1;
             }
             else if (_preparedRoutePresenters.Contains(presenter))
-            {
-                presenter.IsVisible = false;
-                presenter.Opacity = 0;
-                presenter.InputTransparent = true;
-                presenter.TranslationX = GetRestingRouteOffset(presenter);
-                presenter.ZIndex = 0;
-            }
+                PreparePresenterForHiddenRender(presenter);
             else
             {
                 presenter.IsVisible = false;
@@ -999,6 +990,9 @@ public partial class RootLayout : ContentView
         MainThread.BeginInvokeOnMainThread(() => GlobalSnapPrescription.IsOpen = true);
 
     private void OnProductQuickViewRequested(object? sender, DiscoveryProduct product) =>
+        ShowProductQuickView(product);
+
+    internal void ShowProductQuickView(DiscoveryProduct product) =>
         MainThread.BeginInvokeOnMainThread(() =>
         {
             QuickViewProduct = product;
@@ -1056,7 +1050,9 @@ public partial class RootLayout : ContentView
     public string QuickViewProductId => QuickViewProduct?.Id ?? string.Empty;
     public string QuickViewPriceText => QuickViewProduct?.PriceText(CurrentUserRole) ?? string.Empty;
     public string QuickViewActionText => IsControlledProduct(QuickViewProduct) ? "Speak to Rep" : "Add to Cart";
-    public bool CanOrderQuickViewProduct => QuickViewProduct?.InStock == true;
+    public bool CanOrderQuickViewProduct => QuickViewProduct is not null
+        && (IsControlledProduct(QuickViewProduct)
+            || (double.IsFinite(QuickViewProduct.Price) && QuickViewProduct.Price > 0));
     public bool HasQuickViewProductImage => !string.IsNullOrWhiteSpace(QuickViewProduct?.ImageUrl);
     public ImageSource? QuickViewProductImageSource
     {
@@ -1087,7 +1083,7 @@ public partial class RootLayout : ContentView
     private async Task AddQuickViewProductAsync()
     {
         var product = QuickViewProduct;
-        if (product is null || !product.InStock)
+        if (product is null || !CanOrderQuickViewProduct)
             return;
         if (IsControlledProduct(product))
         {
@@ -1310,18 +1306,29 @@ public partial class RootLayout : ContentView
 #endif
     }
 
+    private static (string Route, string Title)[] GetAllBottomTabRoutes()
+    {
+#if ANDROID_NORMAL_APP
+        return [("/home", "Home"), ("/store", "Store"), ("/about", "About"), ("/account", "Account")];
+#elif ANDROID_INVENTORY_APP
+        return [("/sales", "Sales"), ("/stock", "Stock"), ("/count", "Stock count"), ("/account", "Account")];
+#else
+        return
+        [
+            ("/home", "Home"), ("/store", "Store"), ("/about", "About"),
+            ("/sales", "Sales"), ("/stock", "Stock"), ("/count", "Stock count"),
+            ("/account", "Account")
+        ];
+#endif
+    }
+
     private void UpdateBottomTabs()
     {
         var tabs = GetBottomTabRoutes();
-        var signature = string.Join("|", tabs.Select(tab => tab.Route));
-        if (!string.Equals(_bottomTabSignature, signature, StringComparison.Ordinal))
+        if (_bottomTabItems.Count == 0)
         {
-            BottomTabItems.Children.Clear();
-            BottomTabItems.ColumnDefinitions.Clear();
-            _bottomTabItems.Clear();
-            for (var index = 0; index < tabs.Length; index++)
+            foreach (var tab in GetAllBottomTabRoutes())
             {
-                var tab = tabs[index];
                 var icon = new Image
                 {
                     Source = GetNavigationIcon(tab.Route),
@@ -1347,16 +1354,29 @@ public partial class RootLayout : ContentView
                             await shell.NavigateTabAsync(tab.Route);
                     })
                 });
-                BottomTabItems.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-                Grid.SetColumn(border, index);
                 BottomTabItems.Children.Add(border);
                 _bottomTabItems[tab.Route] = (border, icon, null);
             }
-            _bottomTabSignature = signature;
+        }
+
+        BottomTabItems.ColumnDefinitions.Clear();
+        var activeRoutes = tabs.Select(tab => tab.Route).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < tabs.Length; index++)
+        {
+            BottomTabItems.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            var tab = tabs[index];
+            var controls = _bottomTabItems[tab.Route];
+            controls.Border.IsVisible = true;
+            Grid.SetColumn(controls.Border, index);
         }
 
         foreach (var (route, controls) in _bottomTabItems)
         {
+            if (!activeRoutes.Contains(route))
+            {
+                controls.Border.IsVisible = false;
+                continue;
+            }
             var isActive = NavigationUtility.IsActiveRoute(CurrentPath, route)
                 || (route == "/home" && CurrentPath == "/")
                 || (route == "/sales" && NavigationUtility.IsActiveRoute(CurrentPath, "/multisales"));

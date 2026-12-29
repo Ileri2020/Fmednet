@@ -20,6 +20,9 @@ public partial class ProductCard : ContentView
     public static readonly BindableProperty UserIdProperty = BindableProperty.Create(nameof(UserId), typeof(string), typeof(ProductCard), string.Empty, propertyChanged: OnContextChanged);
     public static readonly BindableProperty UserRoleProperty = BindableProperty.Create(nameof(UserRole), typeof(string), typeof(ProductCard), "customer", propertyChanged: OnDisplayChanged);
     public static readonly BindableProperty IsAdminProperty = BindableProperty.Create(nameof(IsAdmin), typeof(bool), typeof(ProductCard), false, propertyChanged: OnAdminChanged);
+    public static readonly BindableProperty ShowOutOfStockProperty = BindableProperty.Create(
+        nameof(ShowOutOfStock), typeof(bool), typeof(ProductCard), false,
+        propertyChanged: (bindable, _, _) => ((ProductCard)bindable).OnPropertyChanged(nameof(ShouldShowOutOfStock)));
     public static readonly BindableProperty IsInWishlistProperty = BindableProperty.Create(nameof(IsInWishlist), typeof(bool), typeof(ProductCard), false, BindingMode.TwoWay, propertyChanged: OnDisplayChanged);
     public static readonly BindableProperty DiscountProperty = BindableProperty.Create(nameof(Discount), typeof(double), typeof(ProductCard), 0d, propertyChanged: OnDisplayChanged);
     public static readonly BindableProperty CardClassesProperty = BindableProperty.Create(nameof(CardClasses), typeof(string), typeof(ProductCard), string.Empty);
@@ -33,13 +36,16 @@ public partial class ProductCard : ContentView
     {
         InitializeComponent();
         UpdateOrientationClasses();
-        AddToCartCommand = new Command(async () => await AddToCartAsync(), () => IsInStock);
+        AddToCartCommand = new Command(async () => await AddToCartAsync(), () => CanAddToCart);
         WishlistCommand = new Command(async () => await ToggleWishlistAsync(), () => Product is not null);
         DetailsCommand = new Command(() =>
         {
             if (Product is null)
                 return;
-            QuickViewRequested?.Invoke(this, Product);
+            if (EEE.AppShell.Current?.SharedLayout is { } layout)
+                layout.ShowProductQuickView(Product);
+            else
+                QuickViewRequested?.Invoke(this, Product);
         });
         OpenProductCommand = new Command(() =>
         {
@@ -55,6 +61,7 @@ public partial class ProductCard : ContentView
     public string UserId { get => (string)GetValue(UserIdProperty); set => SetValue(UserIdProperty, value); }
     public string UserRole { get => (string)GetValue(UserRoleProperty); set => SetValue(UserRoleProperty, value); }
     public bool IsAdmin { get => (bool)GetValue(IsAdminProperty); set => SetValue(IsAdminProperty, value); }
+    public bool ShowOutOfStock { get => (bool)GetValue(ShowOutOfStockProperty); set => SetValue(ShowOutOfStockProperty, value); }
     public bool IsInWishlist { get => (bool)GetValue(IsInWishlistProperty); set => SetValue(IsInWishlistProperty, value); }
     public double Discount { get => (double)GetValue(DiscountProperty); set => SetValue(DiscountProperty, value); }
     public string CardClasses { get => (string)GetValue(CardClassesProperty); set => SetValue(CardClassesProperty, value); }
@@ -67,10 +74,14 @@ public partial class ProductCard : ContentView
     public string CategoryName => Product?.Category?.Name ?? "Pharmacy";
     public bool IsInStock => Product?.InStock == true;
     public bool IsOutOfStock => Product is not null && !Product.InStock;
+    public bool ShouldShowOutOfStock => ShowOutOfStock && IsOutOfStock;
+    public bool HasBasePrice => Product is not null && double.IsFinite(Product.Price) && Product.Price > 0;
+    public bool CanAddToCart => Product is not null && (IsControlled || HasBasePrice);
     public bool IsPrescription => IsClassification("Prescription Medicine", "prescription");
     public bool IsControlled => IsClassification("Controlled Medicine", "controlled");
     public string AddToCartText => IsControlled ? "Speak to Rep" : "Add to Cart";
-    public string AddToCartIcon => IsControlled ? "message_circle.svg" : "shopping_cart.svg";
+    public string AddToCartDisplayText => IsControlled ? AddToCartText : string.Empty;
+    public bool IsNotControlled => !IsControlled;
     public bool HasNoProductImage => string.IsNullOrWhiteSpace(ProductImageUrl);
     public string ProductImageUrl
     {
@@ -147,8 +158,8 @@ public partial class ProductCard : ContentView
     private void UpdateOrientationClasses()
     {
         var classes = IsHorizontalLayout
-            ? "w-full max-w-[560px] max-h-[320px] md:max-w-[320px] md:max-h-[600px]"
-            : "w-full max-w-[320px] max-h-[600px]";
+            ? "w-full max-w-[560px] md:max-w-[256px]"
+            : "w-full max-w-[320px] md:max-w-[256px]";
         TailwindStyle.SetClasses(this, classes);
     }
 
@@ -158,10 +169,14 @@ public partial class ProductCard : ContentView
         control.OnPropertyChanged(nameof(CategoryName));
         control.OnPropertyChanged(nameof(IsInStock));
         control.OnPropertyChanged(nameof(IsOutOfStock));
+        control.OnPropertyChanged(nameof(ShouldShowOutOfStock));
+        control.OnPropertyChanged(nameof(HasBasePrice));
+        control.OnPropertyChanged(nameof(CanAddToCart));
         control.OnPropertyChanged(nameof(IsPrescription));
         control.OnPropertyChanged(nameof(IsControlled));
         control.OnPropertyChanged(nameof(AddToCartText));
-        control.OnPropertyChanged(nameof(AddToCartIcon));
+        control.OnPropertyChanged(nameof(AddToCartDisplayText));
+        control.OnPropertyChanged(nameof(IsNotControlled));
         control.OnPropertyChanged(nameof(ProductImageUrl));
         control.OnPropertyChanged(nameof(ProductImageSource));
         control.OnPropertyChanged(nameof(HasNoProductImage));
@@ -203,8 +218,11 @@ public partial class ProductCard : ContentView
         OnPropertyChanged(nameof(ProductImageUrl));
         OnPropertyChanged(nameof(ProductImageSource));
         OnPropertyChanged(nameof(HasNoProductImage));
+        OnPropertyChanged(nameof(HasBasePrice));
+        OnPropertyChanged(nameof(CanAddToCart));
         OnPropertyChanged(nameof(PriceText));
         OnPropertyChanged(nameof(DetailsTitle));
+        (AddToCartCommand as Command)?.ChangeCanExecute();
     }
 
     private static void OnDisplayChanged(BindableObject bindable, object oldValue, object newValue)
@@ -221,7 +239,7 @@ public partial class ProductCard : ContentView
 
     private async Task AddToCartAsync()
     {
-        if (Product is null || !IsInStock)
+        if (Product is null)
             return;
 
         if (IsControlled)
@@ -239,8 +257,18 @@ public partial class ProductCard : ContentView
             return;
         }
 
-        CommerceCartState.Shared?.Add(Product);
-        AddToCartRequested?.Invoke(this, Product);
+        if (!HasBasePrice)
+        {
+            SetError(new InvalidOperationException("This product cannot be purchased until a price is set."));
+            return;
+        }
+
+        if (AddToCartRequested is { } addToCartRequested)
+            addToCartRequested(this, Product);
+        else
+            CommerceCartState.Shared.Add(Product);
+
+        EEE.AppShell.Current?.SharedLayout.ShowNotification("Added to cart", Product.Name);
     }
 
     private async Task DeleteAsync()
