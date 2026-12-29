@@ -3,17 +3,19 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Windows.Input;
+using EEE.ClientApp;
 using EEE.Components.UI;
 
 namespace EEE.Components.Utility;
 
-public partial class Stocks : ContentView
+public partial class Stocks : ContentView, IRouteActivationAware
 {
     private const int PageSize = 30;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private string? _inFlightRequest;
     private string? _queuedRequest;
     private string? _lastSuccessfulRequest;
+    private bool _routeActive = true;
 
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(Stocks), string.Empty, propertyChanged: OnApiChanged);
     public static readonly BindableProperty UserRoleProperty = BindableProperty.Create(nameof(UserRole), typeof(string), typeof(Stocks), "customer");
@@ -118,6 +120,13 @@ public partial class Stocks : ContentView
     public event EventHandler? AddProductRequested;
     public event Action<object?, Exception>? RequestFailed;
 
+    void IRouteActivationAware.SetRouteActive(bool isActive)
+    {
+        _routeActive = isActive;
+        if (_routeActive && IsLoaded)
+            _ = LoadAsync();
+    }
+
     public Task RefreshAsync() => LoadAsync(force: true);
 
     private async void OnLoaded(object? sender, EventArgs args)
@@ -176,6 +185,8 @@ public partial class Stocks : ContentView
 
     private async Task LoadAsync(bool force = false, bool bypassProductCache = false)
     {
+        if (!_routeActive)
+            return;
         using var requestScope = UtilityApi.BeginRequestScope();
         if (string.IsNullOrWhiteSpace(ApiBaseUrl))
             return;

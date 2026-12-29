@@ -41,6 +41,18 @@ public partial class FeaturedIngredients : DeferredContentView
     public event Action<object?, string>? IngredientSelected;
     public event Action<object?, Exception>? RequestFailed;
 
+    public void ApplyHomeData(IEnumerable<DiscoveryIngredientGroup> ingredients)
+    {
+        Ingredients.Clear();
+        foreach (var ingredient in ingredients)
+            Ingredients.Add(new IngredientCardView(ingredient));
+        HasIngredients = Ingredients.Count > 0;
+        HasStatus = false;
+        IsLoading = false;
+        _hasLoaded = true;
+        OnPropertyChanged(nameof(ShowEmptyState));
+    }
+
     private static void OnApiBaseUrlChanged(BindableObject bindable, object oldValue, object newValue) =>
         _ = ((FeaturedIngredients)bindable).LoadAsync(force: true);
 

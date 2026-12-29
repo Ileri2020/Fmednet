@@ -92,9 +92,18 @@ public partial class AppShell : ContentPage
     // Keep bounded UI routes resident; product/catalog/history routes stay lazy.
     internal static readonly string[] StartupPreMountRoutes =
     {
-        "login", "signup", "about", "help", "privacy", "terms",
-        "sales", "stock", "count", "expenses", "contact"
+        "home", "store", "account", "settings", "sales", "stock", "count", "expenses",
+        "login", "signup", "about", "help", "privacy", "terms", "contact"
     };
+
+    private static IReadOnlyList<string> GetPreMountRoutes() =>
+        StartupPreMountRoutes
+            .Concat(Routes.Keys
+                .Where(route => !route.StartsWith("admin", StringComparison.OrdinalIgnoreCase)
+                    && !route.Contains("analytics", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(route => route, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
     internal static bool IsNativeRoute(string route) =>
         Routes.ContainsKey(route.Trim('/'));
@@ -139,9 +148,10 @@ public partial class AppShell : ContentPage
     private async Task WarmStartupRouteViewsAsync()
     {
         await Task.Yield();
-        for (var order = 0; order < StartupPreMountRoutes.Length; order++)
+        var routesToPrepare = GetPreMountRoutes();
+        for (var order = 0; order < routesToPrepare.Count; order++)
         {
-            var route = StartupPreMountRoutes[order];
+            var route = routesToPrepare[order];
             if (!Routes.ContainsKey(route))
                 continue;
 
@@ -162,7 +172,7 @@ public partial class AppShell : ContentPage
                         $"The {route} screen will load normally when opened."));
             }
 
-            if (order + 1 < StartupPreMountRoutes.Length)
+            if (order + 1 < routesToPrepare.Count)
                 await Task.Delay(16);
         }
     }

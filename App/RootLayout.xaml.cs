@@ -302,6 +302,7 @@ public partial class RootLayout : ContentView
 
     internal void PrepareRouteView(int order, RoutedView pageContent)
     {
+        pageContent.SetRouteActive(false);
         var presenter = GetRoutePresenter(pageContent);
         _preparedRoutePresenters.Add(presenter);
         _preparedRouteOrders[presenter] = order;

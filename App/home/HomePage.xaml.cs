@@ -3,6 +3,8 @@ using EEE.Components.Utility;
 using EEE.ViewModels;
 using EEE.ClientApp;
 using Microsoft.Maui.ApplicationModel;
+using System.Net.Http;
+using System.Text.Json;
 
 namespace EEE.ClientApp.Pages;
 
@@ -11,6 +13,7 @@ public partial class HomePage : RoutedView
     private readonly HashSet<DeferredContentView> _activatedHomeSections = [];
     private DeferredContentView[] _deferredHomeSections = [];
     private bool _sectionActivationQueued;
+    private bool _homeDataLoaded;
 
     public HomePage() : this(new MainViewModel())
     {
@@ -20,6 +23,8 @@ public partial class HomePage : RoutedView
     {
         InitializeComponent();
         BindingContext = viewModel;
+        ManageInitialLoad();
+        Loaded += async (_, _) => await RunInitialLoadAsync(LoadHomeDataAsync);
         _deferredHomeSections =
         [
             HomeCommonMedications,
@@ -77,6 +82,45 @@ public partial class HomePage : RoutedView
     }
 
     public ICommand ContactCommand { get; }
+
+    private async Task LoadHomeDataAsync()
+    {
+        try
+        {
+            var uri = UtilityApi.CreateUri(PageLayout.ApiBaseUrl, "api/homepage");
+            using var response = await UtilityApi.SendAsync(
+                HttpMethod.Get, uri, (object?)null, useLocalData: false);
+            var data = await UtilityApi.ReadJsonAsync<HomePageData>(response.Content);
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                HomeHero.ApplyHomeSearchFilters(
+                    data.Categories,
+                    data.Brands.Select(brand => new DiscoveryBrand { Id = brand.Id, Name = brand.Name }));
+                await HomeCommonMedications.ApplyHomeDataAsync(
+                    data.Products,
+                    data.FeaturedProducts.Select(item => new CommerceFeaturedProduct
+                    {
+                        Id = item.Id,
+                        ProductId = item.ProductId
+                    }));
+                HomeDiscounted.ApplyHomeData(data.DiscountedProducts);
+                HomePartnerBrands.ApplyHomeData(data.Brands);
+                HomeCategories.ApplyHomeData(data.Categories);
+                HomeIngredients.ApplyHomeData(data.Ingredients);
+                HomeProducts.ApplyHomeData(data.FeaturedProducts);
+            });
+            _homeDataLoaded = true;
+            QueueNearbySectionActivation();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            PageLayout.ShowNotification(
+                "Home content unavailable",
+                "Homepage content could not be loaded. Please try again.");
+            throw;
+        }
+    }
+
     private void OnHomeLoaded(object? sender, EventArgs args)
     {
         CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
@@ -112,6 +156,9 @@ public partial class HomePage : RoutedView
 
     private void ActivateNearbySections()
     {
+        if (!_homeDataLoaded)
+            return;
+
         var viewportHeight = HomeScroll.Height;
         if (viewportHeight <= 0)
             return;
@@ -185,5 +232,15 @@ public partial class HomePage : RoutedView
     {
         if (!string.IsNullOrWhiteSpace(productId))
             await PageLayout.NavigateToAsync($"/products/{Uri.EscapeDataString(productId)}");
+    }
+
+    private sealed class HomePageData
+    {
+        public List<CommerceProduct> Products { get; set; } = [];
+        public List<DiscoveryFeaturedProduct> FeaturedProducts { get; set; } = [];
+        public List<HeavilyDiscountedProduct> DiscountedProducts { get; set; } = [];
+        public List<PartnerBrand> Brands { get; set; } = [];
+        public List<DiscoveryCategory> Categories { get; set; } = [];
+        public List<DiscoveryIngredientGroup> Ingredients { get; set; } = [];
     }
 }

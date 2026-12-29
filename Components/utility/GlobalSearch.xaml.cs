@@ -3,10 +3,11 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Windows.Input;
+using EEE.ClientApp;
 
 namespace EEE.Components.Utility;
 
-public partial class GlobalSearch : ContentView
+public partial class GlobalSearch : ContentView, IRouteActivationAware
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly Shadow NoShadow = new()
@@ -17,6 +18,8 @@ public partial class GlobalSearch : ContentView
         Offset = Point.Zero
     };
     private CancellationTokenSource? _searchCancellation;
+    private bool _routeActive = true;
+    private bool _filtersLoaded;
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(GlobalSearch), string.Empty, propertyChanged: OnApiBaseUrlChanged);
     public static readonly BindableProperty UseOnlineDataProperty = BindableProperty.Create(nameof(UseOnlineData), typeof(bool), typeof(GlobalSearch), false, propertyChanged: OnDataSourceChanged);
     public static readonly BindableProperty PlaceholderProperty = BindableProperty.Create(nameof(Placeholder), typeof(string), typeof(GlobalSearch), "Search products...");
@@ -73,6 +76,38 @@ public partial class GlobalSearch : ContentView
 
     public void FocusSearchInput() => SearchEntry.Focus();
 
+    public void ApplyHomeFilters(IEnumerable<DiscoveryCategory> categories, IEnumerable<DiscoveryBrand> brands)
+    {
+        SetFilterOptions(categories.Select(item => item.Name), brands.Select(item => item.Name));
+    }
+
+    void IRouteActivationAware.SetRouteActive(bool isActive)
+    {
+        _routeActive = isActive;
+        if (_routeActive && IsLoaded && ShowFilters && !_filtersLoaded)
+            _ = LoadFiltersAsync();
+    }
+
+    private void SetFilterOptions(IEnumerable<string> categories, IEnumerable<string> brands)
+    {
+        Categories.Clear();
+        Categories.Add("All");
+        foreach (var category in categories
+                     .Where(name => !string.IsNullOrWhiteSpace(name))
+                     .Distinct(StringComparer.OrdinalIgnoreCase)
+                     .OrderBy(name => name))
+            Categories.Add(category);
+
+        Brands.Clear();
+        Brands.Add("All");
+        foreach (var brand in brands
+                     .Where(name => !string.IsNullOrWhiteSpace(name))
+                     .Distinct(StringComparer.OrdinalIgnoreCase)
+                     .OrderBy(name => name))
+            Brands.Add(brand);
+        _filtersLoaded = true;
+    }
+
     private static void OnShowFiltersChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var control = (GlobalSearch)bindable;
@@ -128,7 +163,7 @@ public partial class GlobalSearch : ContentView
 
     private async Task LoadFiltersAsync()
     {
-        if (!ShowFilters || string.IsNullOrWhiteSpace(ApiBaseUrl) || IsLoading)
+        if (!ShowFilters || !_routeActive || _filtersLoaded || string.IsNullOrWhiteSpace(ApiBaseUrl) || IsLoading)
             return;
         IsLoading = true;
         try
@@ -143,14 +178,7 @@ public partial class GlobalSearch : ContentView
             using var brandsResponse = await brandsTask;
             var categories = await UtilityApi.ReadJsonAsync<List<DiscoveryCategory>>(categoriesResponse.Content, JsonOptions);
             var brands = await UtilityApi.ReadJsonAsync<List<DiscoveryBrand>>(brandsResponse.Content, JsonOptions);
-            Categories.Clear();
-            Categories.Add("All");
-            foreach (var category in categories.Select(item => item.Name).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name))
-                Categories.Add(category);
-            Brands.Clear();
-            Brands.Add("All");
-            foreach (var brand in brands.Select(item => item.Name).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name))
-                Brands.Add(brand);
+            SetFilterOptions(categories.Select(item => item.Name), brands.Select(item => item.Name));
             if (!string.IsNullOrWhiteSpace(SearchText))
                 await SearchAsync();
         }

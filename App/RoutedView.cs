@@ -14,6 +14,7 @@ public class RoutedView : ContentView
     private bool _rootStyleApplied;
     private bool _isRouteActive;
     private bool _routeActivationNotified;
+    private bool _routeActivationInitialized;
     private bool _initialLoadStale;
     private long _dataInvalidationVersion;
     private Func<Task>? _initialLoad;
@@ -56,12 +57,11 @@ public class RoutedView : ContentView
 
     internal void SetRouteActive(bool isActive)
     {
-        if (_isRouteActive == isActive)
-            return;
-
         _isRouteActive = isActive;
         UpdateRouteActivation();
     }
+
+    internal bool IsRouteActive => _routeActivationNotified;
 
     protected virtual void OnRouteActivated()
     {
@@ -76,9 +76,10 @@ public class RoutedView : ContentView
         var shouldBeActive = _isRouteActive && IsLoaded;
         lock (_routeActivationSync)
         {
-            if (_routeActivationNotified == shouldBeActive)
+            if (_routeActivationInitialized && _routeActivationNotified == shouldBeActive)
                 return;
 
+            _routeActivationInitialized = true;
             _routeActivationNotified = shouldBeActive;
             if (shouldBeActive)
                 _routeActiveSignal.TrySetResult(true);
@@ -89,11 +90,40 @@ public class RoutedView : ContentView
         if (shouldBeActive)
         {
             OnRouteActivated();
+            NotifyRouteActivation(true);
             if (_initialLoadStale && _initialLoad is not null)
                 _ = RefreshInitialLoadAsync();
         }
         else
+        {
             OnRouteDeactivated();
+            NotifyRouteActivation(false);
+        }
+    }
+
+    private void NotifyRouteActivation(bool isActive)
+    {
+        foreach (var awareView in FindRouteAwareViews(this))
+            awareView.SetRouteActive(isActive);
+    }
+
+    private static IEnumerable<IRouteActivationAware> FindRouteAwareViews(View root)
+    {
+        if (root is IRouteActivationAware aware)
+            yield return aware;
+
+        IEnumerable<View> children = root switch
+        {
+            ContentView { Content: View content } => [content],
+            Border { Content: View content } => [content],
+            Layout layout => layout.Children.OfType<View>(),
+            _ => []
+        };
+        foreach (var child in children)
+        {
+            foreach (var descendant in FindRouteAwareViews(child))
+                yield return descendant;
+        }
     }
 
     protected async Task RunInitialLoadAsync(Func<Task> load, bool force = false)
@@ -203,4 +233,9 @@ public class RoutedView : ContentView
 
     protected Task<string?> DisplayPromptAsync(string title, string message) =>
         Host.DisplayPromptAsync(title, message);
+}
+
+internal interface IRouteActivationAware
+{
+    void SetRouteActive(bool isActive);
 }

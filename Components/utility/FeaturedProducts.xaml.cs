@@ -62,6 +62,22 @@ public partial class FeaturedProducts : DeferredContentView
     public event Action<object?, EventArgs>? ManageSectionsRequested;
     public event Action<object?, Exception>? RequestFailed;
 
+    public void ApplyHomeData(IEnumerable<DiscoveryFeaturedProduct> featured)
+    {
+        Products.Clear();
+        foreach (var item in featured
+                     .Select(item => item.Product)
+                     .OfType<DiscoveryProduct>()
+                     .Where(product => product.Price > 0
+                         && !string.IsNullOrWhiteSpace(product.Id)
+                         && !string.IsNullOrWhiteSpace(product.ImageUrl)))
+            Products.Add(item);
+        HasStatus = false;
+        HasProducts = Products.Count > 0;
+        ShowSkeleton = false;
+        _hasLoaded = true;
+    }
+
     private static void OnApiBaseUrlChanged(BindableObject bindable, object oldValue, object newValue) =>
         _ = ((FeaturedProducts)bindable).LoadAsync(force: true);
 

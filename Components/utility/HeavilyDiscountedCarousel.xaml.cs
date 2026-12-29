@@ -131,6 +131,18 @@ public partial class HeavilyDiscountedCarousel : DeferredContentView
     public event Action<object?, DiscoveryProduct>? ProductSelected;
     public event Action<object?, Exception>? RequestFailed;
 
+    public void ApplyHomeData(IEnumerable<HeavilyDiscountedProduct> items)
+    {
+        Items.Clear();
+        foreach (var item in items)
+            Items.Add(item);
+        HasStatus = false;
+        IsLoading = false;
+        _hasLoaded = true;
+        UpdateRoleFlags();
+        RefreshRows();
+    }
+
     private static void OnApiBaseUrlChanged(BindableObject bindable, object oldValue, object newValue) =>
         _ = ((HeavilyDiscountedCarousel)bindable).LoadAsync(force: true);
 

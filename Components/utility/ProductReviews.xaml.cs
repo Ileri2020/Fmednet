@@ -3,13 +3,16 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Windows.Input;
+using EEE.ClientApp;
 using EEE.Components.UI;
 
 namespace EEE.Components.Utility;
 
-public partial class ProductReviews : ContentView
+public partial class ProductReviews : ContentView, IRouteActivationAware
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private bool _routeActive = true;
+    private bool _hasLoaded;
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(ProductReviews), string.Empty, propertyChanged: OnProductChanged);
     public static readonly BindableProperty ProductIdProperty = BindableProperty.Create(nameof(ProductId), typeof(string), typeof(ProductReviews), string.Empty, propertyChanged: OnProductChanged);
     public static readonly BindableProperty UserIdProperty = BindableProperty.Create(nameof(UserId), typeof(string), typeof(ProductReviews), string.Empty);
@@ -54,12 +57,19 @@ public partial class ProductReviews : ContentView
     public ICommand RefreshCommand { get; }
     public event Action<object?, Exception>? RequestFailed;
 
+    void IRouteActivationAware.SetRouteActive(bool isActive)
+    {
+        _routeActive = isActive;
+        if (_routeActive && IsLoaded && !_hasLoaded)
+            _ = LoadAsync();
+    }
+
     private static void OnProductChanged(BindableObject bindable, object oldValue, object newValue) =>
         _ = ((ProductReviews)bindable).LoadAsync();
 
     private async Task LoadAsync()
     {
-        if (IsLoading || string.IsNullOrWhiteSpace(ApiBaseUrl) || string.IsNullOrWhiteSpace(ProductId))
+        if (!_routeActive || IsLoading || string.IsNullOrWhiteSpace(ApiBaseUrl) || string.IsNullOrWhiteSpace(ProductId))
             return;
         IsLoading = true;
         HasStatus = false;
@@ -73,6 +83,7 @@ public partial class ProductReviews : ContentView
             Reviews.Clear();
             foreach (var review in product.Reviews.OrderByDescending(item => item.CreatedAt))
                 Reviews.Add(review);
+            _hasLoaded = true;
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {

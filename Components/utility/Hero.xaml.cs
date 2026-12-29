@@ -101,6 +101,9 @@ public partial class Hero : ContentView
     public event EventHandler? SpecialOrderRequested;
     public event Action<object?, Exception>? ActionFailed;
 
+    public void ApplyHomeSearchFilters(IEnumerable<DiscoveryCategory> categories, IEnumerable<DiscoveryBrand> brands) =>
+        HeroSearch.ApplyHomeFilters(categories, brands);
+
     private bool _responsiveUpdateQueued;
     private double _pendingLayoutWidth;
     private double _lastLayoutWidth = double.NaN;

@@ -1,7 +1,8 @@
 namespace EEE.Components.Utility;
 
-public class DeferredContentView : ContentView
+public class DeferredContentView : ContentView, EEE.ClientApp.IRouteActivationAware
 {
+    private bool _routeActive = true;
     public static readonly BindableProperty IsLoadEnabledProperty =
         BindableProperty.Create(
             nameof(IsLoadEnabled),
@@ -25,15 +26,22 @@ public class DeferredContentView : ContentView
     {
     }
 
+    void EEE.ClientApp.IRouteActivationAware.SetRouteActive(bool isActive)
+    {
+        _routeActive = isActive;
+        if (_routeActive && IsLoaded && IsLoadEnabled)
+            OnLoadEnabled();
+    }
+
     private void OnLoaded(object? sender, EventArgs args)
     {
-        if (IsLoadEnabled)
+        if (IsLoadEnabled && _routeActive)
             OnLoadEnabled();
     }
 
     private static void OnIsLoadEnabledChanged(BindableObject bindable, object oldValue, object newValue)
     {
-        if (newValue is true && bindable is DeferredContentView view && view.IsLoaded)
+        if (newValue is true && bindable is DeferredContentView view && view.IsLoaded && view._routeActive)
             view.OnLoadEnabled();
     }
 }

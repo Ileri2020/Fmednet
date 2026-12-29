@@ -3,15 +3,18 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Windows.Input;
+using EEE.ClientApp;
 using EEE.Components.UI;
 
 namespace EEE.Components.Utility;
 
-public partial class Posts : ContentView
+public partial class Posts : ContentView, IRouteActivationAware
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HashSet<string> _enabledTypes = new(StringComparer.OrdinalIgnoreCase) { "video", "audio", "image" };
     private string _sortOrder = "desc";
+    private bool _routeActive = true;
+    private bool _hasLoaded;
 
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(Posts), string.Empty, propertyChanged: OnApiChanged);
     public static readonly BindableProperty CategoryProperty = BindableProperty.Create(nameof(Category), typeof(string), typeof(Posts), "All", propertyChanged: OnFilterChanged);
@@ -54,6 +57,13 @@ public partial class Posts : ContentView
     public event Action<object?, CommunityPost?>? CommentRequested;
     public event Action<object?, Exception>? RequestFailed;
 
+    void IRouteActivationAware.SetRouteActive(bool isActive)
+    {
+        _routeActive = isActive;
+        if (_routeActive && IsLoaded && !_hasLoaded)
+            _ = LoadAsync();
+    }
+
     private static void OnApiChanged(BindableObject bindable, object oldValue, object newValue) =>
         _ = ((Posts)bindable).LoadAsync();
 
@@ -62,7 +72,7 @@ public partial class Posts : ContentView
 
     private async Task LoadAsync()
     {
-        if (IsLoading || string.IsNullOrWhiteSpace(ApiBaseUrl))
+        if (!_routeActive || IsLoading || string.IsNullOrWhiteSpace(ApiBaseUrl))
             return;
         IsLoading = true;
         HasStatus = false;
@@ -76,6 +86,7 @@ public partial class Posts : ContentView
             foreach (var post in posts)
                 AllPosts.Add(post);
             ApplyFilter();
+            _hasLoaded = true;
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {

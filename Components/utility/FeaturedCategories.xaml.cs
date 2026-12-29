@@ -82,6 +82,19 @@ public partial class FeaturedCategories : DeferredContentView
     public event Action<object?, DiscoveryCategory>? CategorySelected;
     public event Action<object?, Exception>? RequestFailed;
 
+    public void ApplyHomeData(IEnumerable<DiscoveryCategory> categories)
+    {
+        Categories.Clear();
+        foreach (var category in categories)
+            Categories.Add(new CategoryCardView(category));
+        HasCategories = Categories.Count > 0;
+        HasStatus = false;
+        IsLoading = false;
+        _hasLoaded = true;
+        RefreshVisibleCategories();
+        UpdateCommands();
+    }
+
     protected override void OnSizeAllocated(double width, double height)
     {
         base.OnSizeAllocated(width, height);

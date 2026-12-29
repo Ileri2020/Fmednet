@@ -3,16 +3,18 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Windows.Input;
+using EEE.ClientApp;
 using TailwindScale = EEE.Components.UI.TailwindScale;
 
 namespace EEE.Components.Utility;
 
-public partial class ChatInterface : ContentView
+public partial class ChatInterface : ContentView, IRouteActivationAware
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private IDispatcherTimer? _pollTimer;
     private bool _isCompactLayout;
     private string? _loadedIdentity;
+    private bool _routeActive = true;
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(ChatInterface), string.Empty);
     public static readonly BindableProperty CurrentUserIdProperty = BindableProperty.Create(nameof(CurrentUserId), typeof(string), typeof(ChatInterface), string.Empty, propertyChanged: OnIdentityChanged);
     public static readonly BindableProperty CurrentUserNameProperty = BindableProperty.Create(nameof(CurrentUserName), typeof(string), typeof(ChatInterface), string.Empty);
@@ -91,6 +93,15 @@ public partial class ChatInterface : ContentView
     public ICommand SendCommand { get; }
     public event Action<object?, Exception>? RequestFailed;
 
+    void IRouteActivationAware.SetRouteActive(bool isActive)
+    {
+        _routeActive = isActive;
+        if (_routeActive && IsLoaded)
+            EnsureIdentityLoaded();
+        else
+            _pollTimer?.Stop();
+    }
+
     private static void OnIdentityChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var control = (ChatInterface)bindable;
@@ -141,7 +152,7 @@ public partial class ChatInterface : ContentView
 
     private async Task LoadUsersAsync()
     {
-        if (string.IsNullOrWhiteSpace(ApiBaseUrl) || string.IsNullOrWhiteSpace(CurrentUserId) || CurrentUserId == "nil")
+        if (!_routeActive || string.IsNullOrWhiteSpace(ApiBaseUrl) || string.IsNullOrWhiteSpace(CurrentUserId) || CurrentUserId == "nil")
             return;
         try
         {
@@ -170,7 +181,7 @@ public partial class ChatInterface : ContentView
 
     private void EnsureIdentityLoaded()
     {
-        if (!IsLoaded)
+        if (!IsLoaded || !_routeActive)
             return;
 
         if (string.IsNullOrWhiteSpace(CurrentUserId) || CurrentUserId == "nil")
@@ -201,7 +212,7 @@ public partial class ChatInterface : ContentView
 
     private async Task LoadMessagesAsync()
     {
-        if (SelectedUser is null || string.IsNullOrWhiteSpace(ApiBaseUrl) || string.IsNullOrWhiteSpace(CurrentUserId) || CurrentUserId == "nil")
+        if (!_routeActive || SelectedUser is null || string.IsNullOrWhiteSpace(ApiBaseUrl) || string.IsNullOrWhiteSpace(CurrentUserId) || CurrentUserId == "nil")
             return;
         try
         {

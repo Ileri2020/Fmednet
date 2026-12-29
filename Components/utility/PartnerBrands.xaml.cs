@@ -69,6 +69,20 @@ public partial class PartnerBrands : DeferredContentView
     public event Action<object?, Exception>? RequestFailed;
     public event Action<object?, PartnerBrand>? BrandSelected;
 
+    public void ApplyHomeData(IEnumerable<PartnerBrand> brands)
+    {
+        Brands.Clear();
+        foreach (var brand in brands)
+            Brands.Add(brand);
+        HasStatus = false;
+        IsLoading = false;
+        _hasLoaded = true;
+        RefreshRows();
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(HasBrands));
+        UpdateCommands();
+    }
+
     private static void OnApiChanged(BindableObject bindable, object oldValue, object newValue) =>
         _ = ((PartnerBrands)bindable).LoadAsync(force: true);
 

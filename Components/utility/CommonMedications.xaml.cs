@@ -59,6 +59,19 @@ public partial class CommonMedications : DeferredContentView
     public event Action<object?, EventArgs>? FeaturedProductsChanged;
     public event Action<object?, Exception>? RequestFailed;
 
+    public async Task ApplyHomeDataAsync(
+        IEnumerable<CommerceProduct> products,
+        IEnumerable<CommerceFeaturedProduct> featured)
+    {
+        await ApplyCatalogAsync(products, featured);
+        HasStatus = false;
+        ShowSkeleton = false;
+        _hasLoaded = true;
+#if WINDOWS
+        await SaveLocalCacheAsync(CreateCacheSnapshot(), ApiBaseUrl);
+#endif
+    }
+
     private static void OnLoadingChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var control = (CommonMedications)bindable;
