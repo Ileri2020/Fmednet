@@ -106,11 +106,11 @@ public partial class ContactPage : RoutedView
             JustifyContent = FlexJustify.SpaceBetween,
             AlignItems = FlexAlignItems.Stretch
         };
-        options.Children.Add(CreateAssistanceOption("contact_whatsapp.png",
+        options.Children.Add(CreateAssistanceOption("contact_whatsapp_user.webp", AppEnvironment.SupportPhoneDisplay,
             $"WhatsApp {AppEnvironment.SupportPhoneDisplay}", OpenWhatsAppAsync));
-        options.Children.Add(CreateAssistanceOption("contact_phone.png",
+        options.Children.Add(CreateAssistanceOption("contact_phone_user.webp", AppEnvironment.SupportPhoneDisplay,
             $"Call {AppEnvironment.SupportPhoneDisplay}", OpenPhoneAsync));
-        options.Children.Add(CreateAssistanceOption("contact_gmail.png",
+        options.Children.Add(CreateAssistanceOption("contact_gmail_user.png", AppEnvironment.SupportEmail,
             $"Email {AppEnvironment.SupportEmail}", OpenEmailAsync));
 
         var prescription = new Grid
@@ -179,27 +179,26 @@ public partial class ContactPage : RoutedView
         }
     }
 
-    private Border CreateAssistanceOption(string image, string description, Func<Task> onTap)
+    private Button CreateAssistanceOption(string image, string value, string description, Func<Task> onTap)
     {
-        var button = new ImageButton
+        var button = new Button
         {
-            Source = ImageSource.FromFile(image),
-            WidthRequest = 56,
-            HeightRequest = 56,
-            Padding = 4,
-            Aspect = Aspect.AspectFit,
-            BackgroundColor = Colors.Transparent
+            Text = value,
+            ImageSource = ImageSource.FromFile(image),
+            FontSize = 12,
+            FontAttributes = FontAttributes.Bold,
+            WidthRequest = value.Contains('@') ? 280 : 190,
+            HeightRequest = 58,
+            Margin = new Thickness(4),
+            Padding = new Thickness(10, 6),
+            CornerRadius = 12,
+            Style = (Style)Application.Current!.Resources["ThemeButtonOutline"]
         };
         SemanticProperties.SetDescription(button, description);
         button.Clicked += async (_, _) => await onTap();
-        var card = CreateSurfaceBorder(button, "ThemeAccentLight", "ThemeAccentDark");
-        card.WidthRequest = 76;
-        card.HeightRequest = 76;
-        card.Margin = new Thickness(4);
-        card.Padding = 6;
-        TailwindStyle.SetClasses(card,
+        TailwindStyle.SetClasses(button,
             "rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-2 shadow-md shadow-accent/35");
-        return card;
+        return button;
     }
 
     private static Border CreatePill(string text)

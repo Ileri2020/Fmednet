@@ -18,13 +18,17 @@ public partial class StockPage
     private readonly List<InventoryProductAvailability> _individualStockAvailability = [];
     private readonly List<InventoryShelf> _individualStockShelves = [];
     private string _activeStockMode = "individual";
-    private string _individualStockQuantityMode = "Pieces";
     private IndividualStockDraft? _individualStockEntry;
     private IndividualStockDraft? _editingIndividualStockLine;
     private AutocompleteEntry? _individualStockSearch;
     private Entry? _individualStockCompany;
     private Entry? _individualStockRepresentative;
     private Entry? _individualStockAmountPaid;
+    private Entry? _individualStockCostEntry;
+    private Entry? _individualStockUnitCostEntry;
+    private Entry? _individualStockPiecesPriceEntry;
+    private Entry? _individualStockPackPriceEntry;
+    private Entry? _individualStockCartonPriceEntry;
     private VerticalStackLayout? _individualStockSelectedHost;
     private VerticalStackLayout? _individualStockLinesHost;
     private Border? _individualStockOrderCard;
@@ -33,6 +37,7 @@ public partial class StockPage
     private Label? _individualStockBalanceLabel;
     private Label? _individualStockIncomingLabel;
     private bool _isUpdatingIndividualStockSearch;
+    private bool _isSyncingIndividualStockEntries;
     private bool _isSavingIndividualStock;
 
     private Microsoft.Maui.Controls.Button CreateStockModeButton(string text, string mode)
@@ -335,7 +340,6 @@ public partial class StockPage
         _editingIndividualStockLine = _individualStockDrafts.FirstOrDefault(line =>
             string.Equals(line.ProductName, catalogName, StringComparison.OrdinalIgnoreCase));
         _individualStockEntry = _editingIndividualStockLine?.Copy() ?? CreateIndividualStockDraft(catalogName);
-        _individualStockQuantityMode = _individualStockEntry.QuantityMode;
         if (_individualStockSearch is not null)
         {
             _isUpdatingIndividualStockSearch = true;
@@ -355,6 +359,8 @@ public partial class StockPage
             ProductName = productName,
             PacksPerCarton = NumberText(pricing?.PacksPerCarton ?? availability?.PacksPerCarton),
             PiecesPerPack = NumberText(pricing?.PcsCount ?? availability?.PiecesPerPack),
+            UnitCostPrice = NumberText(pricing?.PcsCostPrice),
+            IsUnitCostManual = pricing?.PcsCostPrice is > 0,
             RetailPiecesPrice = NumberText(pricing?.PcsSalesPrice),
             RetailPackPrice = NumberText(pricing?.PackSalesPrice),
             RetailCartonPrice = NumberText(pricing?.CartonSalesPrice),
@@ -371,9 +377,15 @@ public partial class StockPage
         _individualStockSelectedHost.Children.Clear();
         var draft = _individualStockEntry;
         if (draft is null)
+        {
+            _individualStockCostEntry = null;
+            _individualStockUnitCostEntry = null;
+            _individualStockPiecesPriceEntry = null;
+            _individualStockPackPriceEntry = null;
+            _individualStockCartonPriceEntry = null;
             return;
+        }
 
-        _individualStockQuantityMode = draft.QuantityMode;
         var availability = FindIndividualStockAvailability(draft.ProductName);
         var onHand = availability?.AvailablePieces ?? availability?.AvailablePcs ?? 0;
         var priceModeToggle = CreateIndividualStockButton(draft.Wholesale ? "Wholesale" : "Retail", async () =>
@@ -387,95 +399,105 @@ public partial class StockPage
             priceModeToggle,
             $"Sales price mode: {(draft.Wholesale ? "wholesale" : "retail")}. Tap to switch.");
 
-        var quantityMode = new Picker
+        var cartonToggle = CreateIndividualPackagingToggle(draft, isCarton: true);
+        var packToggle = CreateIndividualPackagingToggle(draft, isCarton: false);
+        var packagingOptions = new HorizontalStackLayout
         {
-            Title = "Quantity entry",
-            ItemsSource = new[] { "Pieces", "Packages (carton / pack / pcs)" },
-            SelectedItem = _individualStockQuantityMode
-        };
-        quantityMode.SelectedIndexChanged += (_, _) =>
-        {
-            _individualStockQuantityMode = quantityMode.SelectedItem?.ToString() ?? "Pieces";
-            draft.QuantityMode = _individualStockQuantityMode;
-            RenderIndividualStockSelectedCard();
+            Spacing = TailwindScale.Space(4),
+            Children = { cartonToggle, packToggle }
         };
 
-        var stockFields = CreateResponsiveStockInputGrid();
-        stockFields.Children.Add(quantityMode);
-        if (_individualStockQuantityMode == "Pieces")
-        {
-            stockFields.Children.Add(CreateIndividualStockEntry(
-                "Pieces to add", draft.PiecesQty, Keyboard.Numeric, value =>
-                {
-                    draft.PiecesQty = value;
-                    UpdateIndividualStockPreview(draft);
-                }));
-            stockFields.Children.Add(CreateIndividualStockEntry("Total purchase cost (₦)", draft.CostPrice, Keyboard.Numeric, value =>
+        var costEntry = CreateIndividualStockEntry(
+            "Total purchase cost (₦)", draft.CostPrice, Keyboard.Numeric, value =>
             {
+                if (_isSyncingIndividualStockEntries)
+                    return;
                 draft.CostPrice = value;
-                UpdateIndividualStockTotals();
-            }));
-        }
-        else
-        {
-            stockFields.Children.Add(CreateIndividualStockEntry("Cartons", draft.CartonQty, Keyboard.Numeric, value =>
+                UpdateIndividualStockDerivedValues(draft, purchaseCostChanged: true);
+            });
+        var unitCostEntry = CreateIndividualStockEntry(
+            "Unit cost (₦)", draft.UnitCostPrice, Keyboard.Numeric, value =>
             {
-                draft.CartonQty = value;
-                UpdateIndividualStockPreview(draft);
-            }));
-            stockFields.Children.Add(CreateIndividualStockEntry("Packs", draft.PackQty, Keyboard.Numeric, value =>
-            {
-                draft.PackQty = value;
-                UpdateIndividualStockPreview(draft);
-            }));
-            stockFields.Children.Add(CreateIndividualStockEntry("Loose pieces", draft.PiecesQty, Keyboard.Numeric, value =>
+                if (_isSyncingIndividualStockEntries)
+                    return;
+                draft.UnitCostPrice = value;
+                UpdateIndividualStockDerivedValues(draft, unitCostChanged: true);
+            });
+        _individualStockCostEntry = costEntry;
+        _individualStockUnitCostEntry = unitCostEntry;
+
+        var stockFields = CreateResponsiveStockInputGrid();
+        stockFields.Children.Add(CreateIndividualStockEntry(
+            "Loose pieces", draft.PiecesQty, Keyboard.Numeric, value =>
             {
                 draft.PiecesQty = value;
                 UpdateIndividualStockPreview(draft);
             }));
-            stockFields.Children.Add(CreateIndividualStockEntry("Packs / carton", draft.PacksPerCarton, Keyboard.Numeric, value =>
-            {
-                draft.PacksPerCarton = value;
-                UpdateIndividualStockPreview(draft);
-            }));
-            stockFields.Children.Add(CreateIndividualStockEntry("Pieces / pack", draft.PiecesPerPack, Keyboard.Numeric, value =>
-            {
-                draft.PiecesPerPack = value;
-                UpdateIndividualStockPreview(draft);
-            }));
-            stockFields.Children.Add(CreateIndividualStockEntry("Total purchase cost (₦)", draft.CostPrice, Keyboard.Numeric, value =>
-            {
-                draft.CostPrice = value;
-                UpdateIndividualStockTotals();
-            }));
-        }
+        stockFields.Children.Add(costEntry);
+        stockFields.Children.Add(unitCostEntry);
 
         var salesPrices = CreateResponsiveStockInputGrid();
         salesPrices.Children.Add(priceModeToggle);
-        salesPrices.Children.Add(CreateIndividualStockEntry(
+        var piecesPriceEntry = CreateIndividualStockEntry(
             draft.Wholesale ? "Wholesale piece price (₦)" : "Retail piece price (₦)",
             draft.Wholesale ? draft.WholesalePiecesPrice : draft.RetailPiecesPrice,
             Keyboard.Numeric, value =>
         {
-            if (draft.Wholesale) draft.WholesalePiecesPrice = value;
-            else draft.RetailPiecesPrice = value;
-        }));
-        salesPrices.Children.Add(CreateIndividualStockEntry(
+            if (_isSyncingIndividualStockEntries)
+                return;
+            if (draft.Wholesale)
+            {
+                draft.WholesalePiecesPrice = value;
+                draft.ManualWholesalePiecesPrice = true;
+            }
+            else
+            {
+                draft.RetailPiecesPrice = value;
+                draft.ManualRetailPiecesPrice = true;
+            }
+        });
+        _individualStockPiecesPriceEntry = piecesPriceEntry;
+        salesPrices.Children.Add(piecesPriceEntry);
+        var packPriceEntry = CreateIndividualStockEntry(
             draft.Wholesale ? "Wholesale pack price (₦)" : "Retail pack price (₦)",
             draft.Wholesale ? draft.WholesalePackPrice : draft.RetailPackPrice,
             Keyboard.Numeric, value =>
         {
-            if (draft.Wholesale) draft.WholesalePackPrice = value;
-            else draft.RetailPackPrice = value;
-        }));
-        salesPrices.Children.Add(CreateIndividualStockEntry(
+            if (_isSyncingIndividualStockEntries)
+                return;
+            if (draft.Wholesale)
+            {
+                draft.WholesalePackPrice = value;
+                draft.ManualWholesalePackPrice = true;
+            }
+            else
+            {
+                draft.RetailPackPrice = value;
+                draft.ManualRetailPackPrice = true;
+            }
+        });
+        _individualStockPackPriceEntry = packPriceEntry;
+        salesPrices.Children.Add(packPriceEntry);
+        var cartonPriceEntry = CreateIndividualStockEntry(
             draft.Wholesale ? "Wholesale carton price (₦)" : "Retail carton price (₦)",
             draft.Wholesale ? draft.WholesaleCartonPrice : draft.RetailCartonPrice,
             Keyboard.Numeric, value =>
         {
-            if (draft.Wholesale) draft.WholesaleCartonPrice = value;
-            else draft.RetailCartonPrice = value;
-        }));
+            if (_isSyncingIndividualStockEntries)
+                return;
+            if (draft.Wholesale)
+            {
+                draft.WholesaleCartonPrice = value;
+                draft.ManualWholesaleCartonPrice = true;
+            }
+            else
+            {
+                draft.RetailCartonPrice = value;
+                draft.ManualRetailCartonPrice = true;
+            }
+        });
+        _individualStockCartonPriceEntry = cartonPriceEntry;
+        salesPrices.Children.Add(cartonPriceEntry);
 
         var expiryEnabled = new CheckBox { IsChecked = draft.HasExpiry };
         var expiryDate = new DatePicker
@@ -543,6 +565,7 @@ public partial class StockPage
             {
                 productHeader,
                 CreateLabel($"Current stock: {onHand:N0} pcs · Nearest expiry: {InventoryApi.DateText(nearestExpiry)}", 12),
+                packagingOptions,
                 CreateStockInputSection("Stock", stockFields),
                 _individualStockIncomingLabel,
                 CreateStockInputSection("Set sale", salesPrices),
@@ -552,6 +575,71 @@ public partial class StockPage
             }
         };
         _individualStockSelectedHost.Children.Add(CreateCard(cardContent));
+        UpdateIndividualStockDerivedValues(draft);
+    }
+
+    private View CreateIndividualPackagingToggle(IndividualStockDraft draft, bool isCarton)
+    {
+        var toggle = new CheckBox
+        {
+            IsChecked = isCarton ? draft.CartonEnabled : draft.PackEnabled,
+            VerticalOptions = LayoutOptions.Center
+        };
+        var label = CreateLabel(isCarton ? "Carton" : "Pack", 14, true);
+        var edit = CreateIndividualStockButton("Edit", () =>
+        {
+            OpenIndividualPackagingDialog(draft, isCarton);
+            return Task.CompletedTask;
+        }, outline: true);
+        edit.IsVisible = toggle.IsChecked;
+        var toggleRow = new HorizontalStackLayout
+        {
+            Spacing = TailwindScale.Space(1),
+            VerticalOptions = LayoutOptions.Center,
+            Children = { toggle, label, edit }
+        };
+
+        toggle.CheckedChanged += (_, args) =>
+        {
+            if (isCarton)
+                draft.CartonEnabled = args.Value;
+            else
+                draft.PackEnabled = args.Value;
+            draft.QuantityMode = draft.CartonEnabled || draft.PackEnabled
+                ? "Packages (carton / pack / pcs)"
+                : "Pieces";
+            edit.IsVisible = args.Value;
+            UpdateIndividualStockPreview(draft);
+            if (args.Value)
+                OpenIndividualPackagingDialog(draft, isCarton);
+        };
+        SemanticProperties.SetDescription(toggle, isCarton ? "Add cartons" : "Add packs");
+        return toggleRow;
+    }
+
+    private void OpenIndividualPackagingDialog(IndividualStockDraft draft, bool isCarton)
+    {
+        ShowStockPackagingDialog(
+            isCarton ? "Set carton quantities" : "Set pack quantities",
+            isCarton,
+            isCarton ? draft.CartonQty : draft.PackQty,
+            draft.PacksPerCarton,
+            draft.PiecesPerPack,
+            (quantity, packsPerCarton, piecesPerPack) =>
+            {
+                if (isCarton)
+                {
+                    draft.CartonQty = quantity;
+                    draft.PacksPerCarton = packsPerCarton;
+                }
+                else
+                    draft.PackQty = quantity;
+                draft.PiecesPerPack = piecesPerPack;
+                draft.QuantityMode = draft.CartonEnabled || draft.PackEnabled
+                    ? "Packages (carton / pack / pcs)"
+                    : "Pieces";
+                UpdateIndividualStockPreview(draft);
+            });
     }
 
     private static EEE.Components.UI.TailwindGrid CreateResponsiveStockInputGrid() => new()
@@ -632,8 +720,8 @@ public partial class StockPage
             return;
         }
 
-        var cartons = draft.QuantityMode == "Pieces" ? 0 : ParseNumber(draft.CartonQty);
-        var packs = draft.QuantityMode == "Pieces" ? 0 : ParseNumber(draft.PackQty);
+        var cartons = draft.CartonEnabled ? ParseNumber(draft.CartonQty) : 0;
+        var packs = draft.PackEnabled ? ParseNumber(draft.PackQty) : 0;
         var pieces = ParseNumber(draft.PiecesQty);
         var packsPerCarton = ParseNumber(draft.PacksPerCarton);
         var piecesPerPack = ParseNumber(draft.PiecesPerPack);
@@ -703,7 +791,6 @@ public partial class StockPage
 
         _individualStockEntry = null;
         _editingIndividualStockLine = null;
-        _individualStockQuantityMode = "Pieces";
         if (_individualStockSearch is not null)
             _individualStockSearch.Input.Text = string.Empty;
         RenderIndividualStockSelectedCard();
@@ -733,7 +820,6 @@ public partial class StockPage
                 {
                     _editingIndividualStockLine = line;
                     _individualStockEntry = line.Copy();
-                    _individualStockQuantityMode = line.QuantityMode;
                     RenderIndividualStockSelectedCard();
                 })
             });
@@ -747,7 +833,6 @@ public partial class StockPage
                     {
                         _editingIndividualStockLine = line;
                         _individualStockEntry = line.Copy();
-                        _individualStockQuantityMode = line.QuantityMode;
                         RenderIndividualStockSelectedCard();
                         await Task.CompletedTask;
                     }, outline: true),
@@ -799,8 +884,8 @@ public partial class StockPage
 
         var rows = _individualStockDrafts.Select((line, index) =>
         {
-            var cartons = line.QuantityMode == "Pieces" ? 0 : ParseNumber(line.CartonQty);
-            var packs = line.QuantityMode == "Pieces" ? 0 : ParseNumber(line.PackQty);
+            var cartons = line.CartonEnabled ? ParseNumber(line.CartonQty) : 0;
+            var packs = line.PackEnabled ? ParseNumber(line.PackQty) : 0;
             var pieces = ParseNumber(line.PiecesQty);
             var packsPerCarton = ParseNumber(line.PacksPerCarton);
             var piecesPerPack = ParseNumber(line.PiecesPerPack);
@@ -808,28 +893,31 @@ public partial class StockPage
             var cost = ParseNumber(line.CostPrice);
             var costPerPiece = totalPieces > 0 ? cost / totalPieces : 0;
             var savedPricing = _stockPricing.TryGetValue(line.ProductName, out var previous) ? previous : null;
-            double? Price(string value, double? previousPrice, double factor, double markup) =>
+            double? Price(string value, double? previousPrice, double factor) =>
                 ParseNullableNumber(value) ?? previousPrice
-                    ?? (costPerPiece > 0 ? costPerPiece * factor * markup : null);
+                    ?? (costPerPiece > 0 ? costPerPiece * factor * 1.5 : null);
             return new
             {
                 sn = index + 1,
                 productName = line.ProductName,
-                carton = cartons > 0 || (packsPerCarton > 0 && piecesPerPack > 0),
+                carton = line.CartonEnabled && cartons > 0,
                 cartonQty = cartons,
                 packsPerCarton,
-                pack = packs > 0 || piecesPerPack > 0,
+                pack = line.PackEnabled && packs > 0,
                 packQty = packs,
                 pcsCount = piecesPerPack,
                 pcsQty = pieces,
                 totalPcs = totalPieces,
                 costPrice = cost,
-                retailPcsSalesPrice = Price(line.RetailPiecesPrice, savedPricing?.PcsSalesPrice, 1, 1.3),
-                wholesalePcsSalesPrice = Price(line.WholesalePiecesPrice, savedPricing?.WholesalePcsSalesPrice, 1, 1.1),
-                retailPackSalesPrice = Price(line.RetailPackPrice, savedPricing?.PackSalesPrice, Math.Max(1, piecesPerPack), 1.3),
-                wholesalePackSalesPrice = Price(line.WholesalePackPrice, savedPricing?.WholesalePackSalesPrice, Math.Max(1, piecesPerPack), 1.1),
-                retailCartonSalesPrice = Price(line.RetailCartonPrice, savedPricing?.CartonSalesPrice, Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack), 1.3),
-                wholesaleCartonSalesPrice = Price(line.WholesaleCartonPrice, savedPricing?.WholesaleCartonSalesPrice, Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack), 1.1),
+                pcsCostPrice = costPerPiece,
+                packCostPrice = costPerPiece * piecesPerPack,
+                cartonCostPrice = costPerPiece * packsPerCarton * piecesPerPack,
+                retailPcsSalesPrice = Price(line.RetailPiecesPrice, savedPricing?.PcsSalesPrice, 1),
+                wholesalePcsSalesPrice = Price(line.WholesalePiecesPrice, savedPricing?.WholesalePcsSalesPrice, 1),
+                retailPackSalesPrice = Price(line.RetailPackPrice, savedPricing?.PackSalesPrice, Math.Max(1, piecesPerPack)),
+                wholesalePackSalesPrice = Price(line.WholesalePackPrice, savedPricing?.WholesalePackSalesPrice, Math.Max(1, piecesPerPack)),
+                retailCartonSalesPrice = Price(line.RetailCartonPrice, savedPricing?.CartonSalesPrice, Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack)),
+                wholesaleCartonSalesPrice = Price(line.WholesaleCartonPrice, savedPricing?.WholesaleCartonSalesPrice, Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack)),
                 wholesale = line.Wholesale,
                 expiry = line.HasExpiry ? line.Expiry : string.Empty
             };
@@ -971,11 +1059,9 @@ public partial class StockPage
 
     private static double GetIndividualStockTotalPieces(IndividualStockDraft line)
     {
-        var cartons = ParseNumber(line.CartonQty);
-        var packs = ParseNumber(line.PackQty);
+        var cartons = line.CartonEnabled ? ParseNumber(line.CartonQty) : 0;
+        var packs = line.PackEnabled ? ParseNumber(line.PackQty) : 0;
         var pieces = ParseNumber(line.PiecesQty);
-        if (line.QuantityMode == "Pieces")
-            return pieces;
         return cartons * ParseNumber(line.PacksPerCarton) * ParseNumber(line.PiecesPerPack)
             + packs * ParseNumber(line.PiecesPerPack)
             + pieces;
@@ -983,9 +1069,98 @@ public partial class StockPage
 
     private void UpdateIndividualStockPreview(IndividualStockDraft draft)
     {
+        UpdateIndividualStockDerivedValues(draft);
+    }
+
+    private void UpdateIndividualStockDerivedValues(
+        IndividualStockDraft draft,
+        bool purchaseCostChanged = false,
+        bool unitCostChanged = false)
+    {
+        var totalPieces = GetIndividualStockTotalPieces(draft);
+        var enteredCost = ParseNumber(draft.CostPrice);
+        var enteredUnitCost = ParseNumber(draft.UnitCostPrice);
+
+        if (purchaseCostChanged)
+        {
+            draft.IsUnitCostManual = false;
+            draft.UnitCostPrice = totalPieces > 0 && enteredCost > 0
+                ? NumberText(enteredCost / totalPieces)
+                : string.Empty;
+        }
+        else if (unitCostChanged)
+        {
+            draft.IsUnitCostManual = true;
+            draft.CostPrice = totalPieces > 0 && enteredUnitCost > 0
+                ? NumberText(enteredUnitCost * totalPieces)
+                : string.Empty;
+        }
+        else if (draft.IsUnitCostManual)
+        {
+            draft.CostPrice = totalPieces > 0 && enteredUnitCost > 0
+                ? NumberText(enteredUnitCost * totalPieces)
+                : string.Empty;
+        }
+        else
+        {
+            draft.UnitCostPrice = totalPieces > 0 && enteredCost > 0
+                ? NumberText(enteredCost / totalPieces)
+                : string.Empty;
+        }
+
+        var unitCost = ParseNumber(draft.UnitCostPrice);
+        var piecesPerPack = ParseNumber(draft.PiecesPerPack);
+        var packsPerCarton = ParseNumber(draft.PacksPerCarton);
+        if (unitCost > 0)
+        {
+            if (!draft.ManualRetailPiecesPrice)
+                draft.RetailPiecesPrice = NumberText(unitCost * 1.5);
+            if (!draft.ManualWholesalePiecesPrice)
+                draft.WholesalePiecesPrice = NumberText(unitCost * 1.5);
+            if (!draft.ManualRetailPackPrice)
+                draft.RetailPackPrice = NumberText(unitCost * piecesPerPack * 1.5);
+            if (!draft.ManualWholesalePackPrice)
+                draft.WholesalePackPrice = NumberText(unitCost * piecesPerPack * 1.5);
+            if (!draft.ManualRetailCartonPrice)
+                draft.RetailCartonPrice = NumberText(unitCost * piecesPerPack * packsPerCarton * 1.5);
+            if (!draft.ManualWholesaleCartonPrice)
+                draft.WholesaleCartonPrice = NumberText(unitCost * piecesPerPack * packsPerCarton * 1.5);
+        }
+
+        SyncIndividualStockEntries(draft);
         if (_individualStockIncomingLabel is not null)
             _individualStockIncomingLabel.Text =
-                $"Incoming quantity: {GetIndividualStockTotalPieces(draft):N0} pcs";
+                $"Incoming quantity: {totalPieces:N0} pcs";
+        UpdateIndividualStockTotals();
+    }
+
+    private void SyncIndividualStockEntries(IndividualStockDraft draft)
+    {
+        _isSyncingIndividualStockEntries = true;
+        try
+        {
+            SetEntryText(_individualStockCostEntry, draft.CostPrice);
+            SetEntryText(_individualStockUnitCostEntry, draft.UnitCostPrice);
+            SetEntryText(
+                _individualStockPiecesPriceEntry,
+                draft.Wholesale ? draft.WholesalePiecesPrice : draft.RetailPiecesPrice);
+            SetEntryText(
+                _individualStockPackPriceEntry,
+                draft.Wholesale ? draft.WholesalePackPrice : draft.RetailPackPrice);
+            SetEntryText(
+                _individualStockCartonPriceEntry,
+                draft.Wholesale ? draft.WholesaleCartonPrice : draft.RetailCartonPrice);
+        }
+        finally
+        {
+            _isSyncingIndividualStockEntries = false;
+        }
+    }
+
+    private static void SetEntryText(Entry? entry, string value)
+    {
+        if (entry is not null && !string.Equals(entry.Text, value, StringComparison.Ordinal))
+            entry.Text = value;
     }
 
     private static AppButton CreateIndividualStockButton(string text, Func<Task> onClick, bool outline = false)
@@ -1013,18 +1188,28 @@ public partial class StockPage
     {
         public string ProductName { get; set; } = string.Empty;
         public string QuantityMode { get; set; } = "Pieces";
+        public bool CartonEnabled { get; set; }
+        public bool PackEnabled { get; set; }
         public string CartonQty { get; set; } = string.Empty;
         public string PackQty { get; set; } = string.Empty;
         public string PiecesQty { get; set; } = string.Empty;
         public string PacksPerCarton { get; set; } = string.Empty;
         public string PiecesPerPack { get; set; } = string.Empty;
         public string CostPrice { get; set; } = string.Empty;
+        public string UnitCostPrice { get; set; } = string.Empty;
+        public bool IsUnitCostManual { get; set; }
         public string RetailPiecesPrice { get; set; } = string.Empty;
         public string RetailPackPrice { get; set; } = string.Empty;
         public string RetailCartonPrice { get; set; } = string.Empty;
         public string WholesalePiecesPrice { get; set; } = string.Empty;
         public string WholesalePackPrice { get; set; } = string.Empty;
         public string WholesaleCartonPrice { get; set; } = string.Empty;
+        public bool ManualRetailPiecesPrice { get; set; }
+        public bool ManualRetailPackPrice { get; set; }
+        public bool ManualRetailCartonPrice { get; set; }
+        public bool ManualWholesalePiecesPrice { get; set; }
+        public bool ManualWholesalePackPrice { get; set; }
+        public bool ManualWholesaleCartonPrice { get; set; }
         public bool Wholesale { get; set; }
         public bool HasExpiry { get; set; }
         public string Expiry { get; set; } = string.Empty;

@@ -49,6 +49,8 @@
                 </ui:Dialog.FooterContent>
             </ui:Dialog>
 
+            <ui:Dialog x:Name="StockPackagingDialog" />
+
         </Grid>
     </app:RouteLayout>
 </app:RoutedView>

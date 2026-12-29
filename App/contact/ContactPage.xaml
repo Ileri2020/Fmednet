@@ -82,9 +82,12 @@
                             <VerticalStackLayout Spacing="{StaticResource TWSpacing1}">
                                 <Label Text="Find us in Awoyaya" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                                <Label Text="{x:Static utility:AppEnvironment.PharmacyAddress}"
+                                       FontSize="{StaticResource TWTextSm}" LineBreakMode="WordWrap"
+                                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                             </VerticalStackLayout>
                             <ImageButton Grid.Column="1"
-                                         Source="contact_address.svg"
+                                         Source="contact_address_user.svg"
                                          WidthRequest="40"
                                          HeightRequest="44"
                                          Padding="2"
@@ -110,9 +113,10 @@
                 StrokeShape="RoundRectangle 26"
                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                 SemanticProperties.Description="Chat with FutureMed Pharmacy on WhatsApp">
-            <utility:SocialIcon PathData="{x:Static utility:SocialIconPaths.WhatsApp}"
-                                WidthRequest="24" HeightRequest="24"
-                                HorizontalOptions="Center" VerticalOptions="Center" />
+            <Image Source="contact_whatsapp_user.webp"
+                   WidthRequest="24" HeightRequest="24"
+                   HorizontalOptions="Center" VerticalOptions="Center"
+                   Aspect="AspectFit" />
             <Border.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnFloatingWhatsApp" />
             </Border.GestureRecognizers>

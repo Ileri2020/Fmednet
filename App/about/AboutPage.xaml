@@ -205,36 +205,52 @@
                                            LargeColumns="2" ExtraLargeColumns="2"
                                            UseWindowWidthForBreakpoints="True">
                             <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" JustifyContent="Start">
-                                <ImageButton Source="contact_address.svg"
-                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
-                                             BackgroundColor="Transparent"
-                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.PharmacyAddress}, StringFormat='Open map to {0}'}"
-                                             Clicked="OnMapClicked" />
-                                <ImageButton Source="contact_gmail.png"
-                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
-                                             BackgroundColor="Transparent"
-                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportEmail}, StringFormat='Email {0}'}"
-                                             Clicked="OnEmailClicked" />
-                                <ImageButton Source="contact_phone.png"
-                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
-                                             BackgroundColor="Transparent"
-                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='Call {0}'}"
-                                             Clicked="OnPrimaryPhoneClicked" />
-                                <ImageButton Source="contact_whatsapp.png"
-                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
-                                             BackgroundColor="Transparent"
-                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
-                                             Clicked="OnPrimaryWhatsAppClicked" />
-                                <ImageButton Source="contact_phone.png"
-                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
-                                             BackgroundColor="Transparent"
-                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='Call {0}'}"
-                                             Clicked="OnSecondaryPhoneClicked" />
-                                <ImageButton Source="contact_whatsapp.png"
-                                             WidthRequest="48" HeightRequest="48" Margin="4" Padding="4"
-                                             BackgroundColor="Transparent"
-                                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
-                                             Clicked="OnSecondaryWhatsAppClicked" />
+                                <HorizontalStackLayout Spacing="4" Margin="4" WidthRequest="290" VerticalOptions="Center">
+                                    <ImageButton Source="contact_address_user.svg"
+                                                 WidthRequest="28" HeightRequest="30" Padding="2"
+                                                 BackgroundColor="Transparent"
+                                                 SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.PharmacyAddress}, StringFormat='Open map to {0}'}"
+                                                 Clicked="OnMapClicked" />
+                                    <Label Text="{x:Static utility:AppEnvironment.PharmacyAddress}"
+                                           FontSize="12" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                                </HorizontalStackLayout>
+                                <HorizontalStackLayout Spacing="4" Margin="4" WidthRequest="245" VerticalOptions="Center">
+                                    <ImageButton Source="contact_gmail_user.png"
+                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 BackgroundColor="Transparent"
+                                                 SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportEmail}, StringFormat='Email {0}'}"
+                                                 Clicked="OnEmailClicked" />
+                                    <Label Text="{x:Static utility:AppEnvironment.SupportEmail}"
+                                           FontSize="12" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                                <HorizontalStackLayout Spacing="2" Margin="4" WidthRequest="200" VerticalOptions="Center">
+                                    <ImageButton Source="contact_phone_user.webp"
+                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 BackgroundColor="Transparent"
+                                                 SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='Call {0}'}"
+                                                 Clicked="OnPrimaryPhoneClicked" />
+                                    <ImageButton Source="contact_whatsapp_user.webp"
+                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 BackgroundColor="Transparent"
+                                                 SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
+                                                 Clicked="OnPrimaryWhatsAppClicked" />
+                                    <Label Text="{x:Static utility:AppEnvironment.SupportPhoneDisplay}"
+                                           FontSize="12" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                                <HorizontalStackLayout Spacing="2" Margin="4" WidthRequest="200" VerticalOptions="Center">
+                                    <ImageButton Source="contact_phone_user.webp"
+                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 BackgroundColor="Transparent"
+                                                 SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='Call {0}'}"
+                                                 Clicked="OnSecondaryPhoneClicked" />
+                                    <ImageButton Source="contact_whatsapp_user.webp"
+                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 BackgroundColor="Transparent"
+                                                 SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
+                                                 Clicked="OnSecondaryWhatsAppClicked" />
+                                    <Label Text="{x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}"
+                                           FontSize="12" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
                             </FlexLayout>
                             <Border StrokeShape="RoundRectangle 12"
                                     ui:TailwindStyle.Classes="rounded-xl bg-muted p-4">

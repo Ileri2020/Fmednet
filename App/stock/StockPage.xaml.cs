@@ -376,8 +376,13 @@ public partial class StockPage : RoutedView, IQueryAttributable
                 editor.PackQty.Text = row.PackQty?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
                 editor.PiecesPerPack.Text = row.PcsCount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
                 editor.Pieces.Text = row.PcsQty?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                editor.SuppressPackagingDialog = true;
+                editor.Carton.IsChecked = row.Carton;
+                editor.Pack.IsChecked = row.Pack;
+                editor.SuppressPackagingDialog = false;
                 editor.Wholesale.IsChecked = row.Wholesale;
                 editor.Cost.Text = row.CostPrice?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                editor.PiecesRate.Text = row.PcsCostPrice?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
                 editor.PiecesPrice.Text = (row.Wholesale ? row.WholesalePcsSalesPrice ?? row.PcsSalesPrice : row.PcsSalesPrice)?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
                 editor.PackPrice.Text = (row.Wholesale ? row.WholesalePackSalesPrice ?? row.PackSalesPrice : row.PackSalesPrice)?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
                 editor.CartonPrice.Text = (row.Wholesale ? row.WholesaleCartonSalesPrice ?? row.CartonSalesPrice : row.CartonSalesPrice)?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -398,6 +403,8 @@ public partial class StockPage : RoutedView, IQueryAttributable
             Product = productAutocomplete.Input,
             ProductAutocomplete = productAutocomplete,
             SerialNumber = CreateLabel((_stockEditors.Count + 1).ToString(CultureInfo.InvariantCulture), 13),
+            Carton = new CheckBox { VerticalOptions = LayoutOptions.Center },
+            Pack = new CheckBox { VerticalOptions = LayoutOptions.Center },
             CartonQty = NumberEntry("Cartons"),
             PacksPerCarton = NumberEntry("Packs / carton"),
             PackQty = NumberEntry("Packs"),
@@ -405,7 +412,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
             Pieces = NumberEntry("Loose pieces"),
             TotalPieces = CreateLabel("0", 13),
             Cost = NumberEntry("Purchase cost"),
-            PiecesRate = CreateLabel("—", 13),
+            PiecesRate = NumberEntry("Unit cost"),
             PreviousRate = CreateLabel("Prev: —", 11),
             UsePreviousRate = new CheckBox { VerticalOptions = LayoutOptions.Center, IsEnabled = false },
             PreviousPiecesPrice = CreateLabel("Prev: —", 11),
@@ -423,30 +430,28 @@ public partial class StockPage : RoutedView, IQueryAttributable
         editor.Row = CreateStockTableRow();
         AddStockTableCell(editor.Row, editor.SerialNumber, 0);
         AddStockTableCell(editor.Row, editor.ProductAutocomplete, 1);
-        AddStockTableCell(editor.Row, editor.CartonQty, 2);
-        AddStockTableCell(editor.Row, editor.PacksPerCarton, 3);
-        AddStockTableCell(editor.Row, editor.PackQty, 4);
-        AddStockTableCell(editor.Row, editor.PiecesPerPack, 5);
-        AddStockTableCell(editor.Row, editor.Pieces, 6);
-        AddStockTableCell(editor.Row, editor.TotalPieces, 7);
-        AddStockTableCell(editor.Row, editor.Cost, 8);
-        AddStockTableCell(editor.Row, editor.PiecesRate, 9);
+        AddStockTableCell(editor.Row, CreatePackagingToggleCell(editor, isCarton: true), 2);
+        AddStockTableCell(editor.Row, CreatePackagingToggleCell(editor, isCarton: false), 3);
+        AddStockTableCell(editor.Row, editor.Pieces, 4);
+        AddStockTableCell(editor.Row, editor.TotalPieces, 5);
+        AddStockTableCell(editor.Row, editor.Cost, 6);
+        AddStockTableCell(editor.Row, editor.PiecesRate, 7);
         AddStockTableCell(editor.Row, new HorizontalStackLayout
         {
             Spacing = TailwindScale.Space(0.5),
             Children = { editor.UsePreviousRate, editor.PreviousRate }
-        }, 10);
-        AddStockTableCell(editor.Row, editor.Wholesale, 11);
-        AddStockTableCell(editor.Row, CreatePreviousPriceCell(editor.UsePreviousPiecesPrice, editor.PreviousPiecesPrice, editor.PiecesPrice), 12);
-        AddStockTableCell(editor.Row, CreatePreviousPriceCell(editor.UsePreviousPackPrice, editor.PreviousPackPrice, editor.PackPrice), 13);
-        AddStockTableCell(editor.Row, CreatePreviousPriceCell(editor.UsePreviousCartonPrice, editor.PreviousCartonPrice, editor.CartonPrice), 14);
-        AddStockTableCell(editor.Row, editor.Expiry, 15);
+        }, 8);
+        AddStockTableCell(editor.Row, editor.Wholesale, 9);
+        AddStockTableCell(editor.Row, CreatePreviousPriceCell(editor.UsePreviousPiecesPrice, editor.PreviousPiecesPrice, editor.PiecesPrice), 10);
+        AddStockTableCell(editor.Row, CreatePreviousPriceCell(editor.UsePreviousPackPrice, editor.PreviousPackPrice, editor.PackPrice), 11);
+        AddStockTableCell(editor.Row, CreatePreviousPriceCell(editor.UsePreviousCartonPrice, editor.PreviousCartonPrice, editor.CartonPrice), 12);
+        AddStockTableCell(editor.Row, editor.Expiry, 13);
         AddStockTableCell(editor.Row, CreateActionButton("Remove", () =>
         {
             container.Children.Remove(editor.Row);
             _stockEditors.Remove(editor);
             UpdateStockRowNumbers();
-        }), 16);
+        }), 14);
         editor.Product.TextChanged += (_, _) =>
         {
             var productName = editor.Product.Text?.Trim() ?? string.Empty;
@@ -465,6 +470,15 @@ public partial class StockPage : RoutedView, IQueryAttributable
                 editor.UsePreviousPackPrice.IsChecked = false;
                 editor.UsePreviousCartonPrice.IsChecked = false;
                 editor.UsePreviousRate.IsChecked = false;
+                editor.SuppressPackagingDialog = true;
+                editor.Carton.IsChecked = false;
+                editor.Pack.IsChecked = false;
+                editor.SuppressPackagingDialog = false;
+                editor.CartonQty.Text = string.Empty;
+                editor.PacksPerCarton.Text = string.Empty;
+                editor.PackQty.Text = string.Empty;
+                editor.PiecesPerPack.Text = string.Empty;
+                editor.Cost.Text = string.Empty;
             }
             RefreshStockLine(editor);
         };
@@ -483,6 +497,33 @@ public partial class StockPage : RoutedView, IQueryAttributable
             }
             RefreshStockLine(editor);
         };
+        editor.PiecesRate.Focused += (_, _) => editor.IsEditingRate = true;
+        void ApplyEditedUnitCost()
+        {
+            if (!editor.IsEditingRate)
+                return;
+            editor.IsEditingRate = false;
+            if (!editor.IsUpdatingRate
+                && double.TryParse(editor.PiecesRate.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var unitCost)
+                && unitCost >= 0)
+            {
+                var totalPieces = ParseNumber(editor.TotalPieces.Text);
+                if (totalPieces > 0)
+                {
+                    editor.CostBeforePreviousRate = null;
+                    editor.UsePreviousRate.IsChecked = false;
+                    editor.IsUpdatingCost = true;
+                    editor.Cost.Text = (unitCost * totalPieces).ToString("0.##", CultureInfo.InvariantCulture);
+                    editor.IsUpdatingCost = false;
+                }
+                editor.ManualPiecesPrice = false;
+                editor.ManualPackPrice = false;
+                editor.ManualCartonPrice = false;
+            }
+            RefreshStockLine(editor);
+        }
+        editor.PiecesRate.Completed += (_, _) => ApplyEditedUnitCost();
+        editor.PiecesRate.Unfocused += (_, _) => ApplyEditedUnitCost();
         foreach (var entry in new[]
         {
             editor.CartonQty,
@@ -593,9 +634,9 @@ public partial class StockPage : RoutedView, IQueryAttributable
         var header = CreateStockTableRow();
         var labels = new[]
         {
-            "S/N", "Product name", "Cartons", "Packs / carton", "Packs", "Pieces / pack",
-            "Loose pieces", "Total pieces", "Purchase cost", "Pcs rate", "Previous rate",
-            "Wholesale", "Sales / pc", "Sales / pack", "Sales / carton", "Expiry", "Action"
+            "S/N", "Product name", "Carton", "Pack", "Loose pieces", "Total pieces",
+            "Purchase cost", "Unit cost", "Previous rate", "Wholesale",
+            "Sales / pc", "Sales / pack", "Sales / carton", "Expiry", "Action"
         };
         for (var index = 0; index < labels.Length; index++)
         {
@@ -608,7 +649,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
 
     private static Grid CreateStockTableRow()
     {
-        var widths = new double[] { 55, 240, 95, 110, 95, 110, 105, 105, 105, 80, 130, 70, 115, 115, 115, 150, 80 };
+        var widths = new double[] { 55, 240, 82, 82, 105, 100, 110, 95, 130, 70, 115, 115, 115, 150, 80 };
         var row = new Grid
         {
             WidthRequest = StockTableWidth,
@@ -646,6 +687,125 @@ public partial class StockPage : RoutedView, IQueryAttributable
         row.Add(border, column);
     }
 
+    private View CreatePackagingToggleCell(StockLineEditor editor, bool isCarton)
+    {
+        var toggle = isCarton ? editor.Carton : editor.Pack;
+        var edit = new Button
+        {
+            Text = "✎",
+            Padding = new Thickness(4, 0),
+            MinimumWidthRequest = 28,
+            HeightRequest = 30,
+            IsVisible = toggle.IsChecked
+        };
+        SemanticProperties.SetDescription(edit, isCarton ? "Edit carton quantities" : "Edit pack quantities");
+        edit.Clicked += (_, _) => OpenStockPackagingDialog(editor, isCarton);
+        toggle.CheckedChanged += (_, args) =>
+        {
+            edit.IsVisible = args.Value;
+            RefreshStockLine(editor);
+            if (args.Value && !editor.SuppressPackagingDialog)
+                OpenStockPackagingDialog(editor, isCarton);
+        };
+        return new HorizontalStackLayout
+        {
+            Spacing = TailwindScale.Space(0.5),
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
+            Children = { toggle, edit }
+        };
+    }
+
+    private void OpenStockPackagingDialog(StockLineEditor editor, bool isCarton)
+    {
+        ShowStockPackagingDialog(
+            isCarton ? "Set carton quantities" : "Set pack quantities",
+            isCarton,
+            isCarton ? editor.CartonQty.Text ?? string.Empty : editor.PackQty.Text ?? string.Empty,
+            editor.PacksPerCarton.Text ?? string.Empty,
+            editor.PiecesPerPack.Text ?? string.Empty,
+            (quantity, packsPerCarton, piecesPerPack) =>
+            {
+                if (isCarton)
+                {
+                    editor.CartonQty.Text = quantity;
+                    editor.PacksPerCarton.Text = packsPerCarton;
+                }
+                else
+                    editor.PackQty.Text = quantity;
+                editor.PiecesPerPack.Text = piecesPerPack;
+                RefreshStockLine(editor);
+            });
+    }
+
+    private void ShowStockPackagingDialog(
+        string title,
+        bool isCarton,
+        string quantity,
+        string packsPerCarton,
+        string piecesPerPack,
+        Action<string, string, string> save)
+    {
+        var quantityEntry = NumberEntry(isCarton ? "Carton quantity" : "Pack quantity");
+        quantityEntry.Text = quantity;
+        var piecesPerPackEntry = NumberEntry("Pieces per pack");
+        piecesPerPackEntry.Text = piecesPerPack;
+        SetThemeColor(quantityEntry, Entry.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
+        SetThemeColor(piecesPerPackEntry, Entry.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
+
+        var fields = new VerticalStackLayout { Spacing = TailwindScale.Space(2) };
+        fields.Children.Add(CreateLabel(isCarton ? "Carton quantity" : "Pack quantity", 13, true));
+        fields.Children.Add(quantityEntry);
+        Entry? packsPerCartonEntry = null;
+        if (isCarton)
+        {
+            packsPerCartonEntry = NumberEntry("Packs per carton");
+            packsPerCartonEntry.Text = packsPerCarton;
+            SetThemeColor(packsPerCartonEntry, Entry.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
+            fields.Children.Add(CreateLabel("Packs per carton", 13, true));
+            fields.Children.Add(packsPerCartonEntry);
+        }
+        fields.Children.Add(CreateLabel("Pieces per pack", 13, true));
+        fields.Children.Add(piecesPerPackEntry);
+
+        StockPackagingDialog.Title = title;
+        StockPackagingDialog.BodyContent = fields;
+        StockPackagingDialog.FooterContent = CreatePackagingDialogFooter(() =>
+            save(
+                quantityEntry.Text ?? string.Empty,
+                packsPerCartonEntry?.Text ?? packsPerCarton,
+                piecesPerPackEntry.Text ?? string.Empty));
+        StockPackagingDialog.IsOpen = true;
+    }
+
+    private View CreatePackagingDialogFooter(Action save)
+    {
+        var actions = new HorizontalStackLayout
+        {
+            HorizontalOptions = LayoutOptions.End,
+            Spacing = TailwindScale.Space(2)
+        };
+        var cancel = new Button
+        {
+            Text = "Cancel",
+            Style = (Style)Application.Current!.Resources["ThemeButtonOutline"]
+        };
+        cancel.Clicked += (_, _) => StockPackagingDialog.IsOpen = false;
+        var apply = new Button
+        {
+            Text = "Apply",
+            Style = (Style)Application.Current!.Resources["ThemeButtonPrimary"]
+        };
+        apply.Clicked += (_, _) =>
+        {
+            save();
+            StockPackagingDialog.IsOpen = false;
+        };
+        actions.Children.Add(cancel);
+        actions.Children.Add(apply);
+        return actions;
+    }
+
     private static View CreatePreviousPriceCell(CheckBox usePrevious, Label previousPrice, Entry price)
     {
         var previousRow = new HorizontalStackLayout
@@ -662,9 +822,9 @@ public partial class StockPage : RoutedView, IQueryAttributable
 
     private void RefreshStockLine(StockLineEditor editor)
     {
-        var cartonQty = ParseNumber(editor.CartonQty.Text);
+        var cartonQty = editor.Carton.IsChecked ? ParseNumber(editor.CartonQty.Text) : 0;
         var packsPerCarton = Math.Max(1, ParseNumber(editor.PacksPerCarton.Text));
-        var packQty = ParseNumber(editor.PackQty.Text);
+        var packQty = editor.Pack.IsChecked ? ParseNumber(editor.PackQty.Text) : 0;
         var piecesPerPack = Math.Max(1, ParseNumber(editor.PiecesPerPack.Text));
         var loosePieces = ParseNumber(editor.Pieces.Text);
         var total = cartonQty * packsPerCarton * piecesPerPack + packQty * piecesPerPack + loosePieces;
@@ -701,8 +861,14 @@ public partial class StockPage : RoutedView, IQueryAttributable
 
         var cost = ParseNumber(editor.Cost.Text);
         var perPieceCost = total > 0 && cost > 0 ? cost / total : 0;
-        editor.PiecesRate.Text = perPieceCost > 0 ? perPieceCost.ToString("N2", CultureInfo.InvariantCulture) : "—";
-        var markup = editor.Wholesale.IsChecked ? 1.1 : 1.3;
+        var rateText = perPieceCost > 0 ? perPieceCost.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        if (!editor.IsEditingRate && !string.Equals(editor.PiecesRate.Text, rateText, StringComparison.Ordinal))
+        {
+            editor.IsUpdatingRate = true;
+            editor.PiecesRate.Text = rateText;
+            editor.IsUpdatingRate = false;
+        }
+        const double markup = 1.5;
         var piecesMarkup = perPieceCost > 0 ? perPieceCost * markup : 0;
         var packMarkup = perPieceCost > 0 ? perPieceCost * piecesPerPack * markup : 0;
         var cartonMarkup = perPieceCost > 0 ? perPieceCost * piecesPerPack * packsPerCarton * markup : 0;
@@ -820,9 +986,9 @@ public partial class StockPage : RoutedView, IQueryAttributable
         var rows = _stockEditors
             .Select((editor, index) =>
             {
-                var cartons = ParseNumber(editor.CartonQty.Text);
+                var cartons = editor.Carton.IsChecked ? ParseNumber(editor.CartonQty.Text) : 0;
                 var packsPerCarton = ParseNumber(editor.PacksPerCarton.Text);
-                var packs = ParseNumber(editor.PackQty.Text);
+                var packs = editor.Pack.IsChecked ? ParseNumber(editor.PackQty.Text) : 0;
                 var piecesPerPack = ParseNumber(editor.PiecesPerPack.Text);
                 var pieces = ParseNumber(editor.Pieces.Text);
                 var totalPieces = cartons * Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack)
@@ -835,37 +1001,40 @@ public partial class StockPage : RoutedView, IQueryAttributable
                 var enteredPackPrice = ParseNullableNumber(editor.PackPrice.Text);
                 var enteredCartonPrice = ParseNullableNumber(editor.CartonPrice.Text);
                 var retailPiecesPrice = editor.Wholesale.IsChecked
-                    ? savedPricing?.PcsSalesPrice ?? SuggestedPrice(1, 1.3)
+                    ? savedPricing?.PcsSalesPrice ?? SuggestedPrice(1, 1.5)
                     : enteredPrice;
                 var wholesalePiecesPrice = editor.Wholesale.IsChecked
                     ? enteredPrice
-                    : savedPricing?.WholesalePcsSalesPrice ?? SuggestedPrice(1, 1.1);
+                    : savedPricing?.WholesalePcsSalesPrice ?? SuggestedPrice(1, 1.5);
                 var retailPackPrice = editor.Wholesale.IsChecked
-                    ? savedPricing?.PackSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack), 1.3)
+                    ? savedPricing?.PackSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack), 1.5)
                     : enteredPackPrice;
                 var wholesalePackPrice = editor.Wholesale.IsChecked
                     ? enteredPackPrice
-                    : savedPricing?.WholesalePackSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack), 1.1);
+                    : savedPricing?.WholesalePackSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack), 1.5);
                 var retailCartonPrice = editor.Wholesale.IsChecked
-                    ? savedPricing?.CartonSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack) * Math.Max(1, packsPerCarton), 1.3)
+                    ? savedPricing?.CartonSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack) * Math.Max(1, packsPerCarton), 1.5)
                     : enteredCartonPrice;
                 var wholesaleCartonPrice = editor.Wholesale.IsChecked
                     ? enteredCartonPrice
-                    : savedPricing?.WholesaleCartonSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack) * Math.Max(1, packsPerCarton), 1.1);
+                    : savedPricing?.WholesaleCartonSalesPrice ?? SuggestedPrice(Math.Max(1, piecesPerPack) * Math.Max(1, packsPerCarton), 1.5);
                 return new
                 {
                     sn = index + 1,
                     productName = editor.Product.Text?.Trim() ?? string.Empty,
-                    carton = cartons > 0,
+                    carton = editor.Carton.IsChecked && cartons > 0,
                     cartonQty = cartons,
                     packsPerCarton,
-                    pack = packs > 0,
+                    pack = editor.Pack.IsChecked && packs > 0,
                     packQty = packs,
                     pcsCount = piecesPerPack,
                     pcsQty = pieces,
                     totalPcs = cartons * Math.Max(1, packsPerCarton) * Math.Max(1, piecesPerPack)
                         + packs * Math.Max(1, piecesPerPack) + pieces,
                     costPrice = ParseNumber(editor.Cost.Text),
+                    pcsCostPrice = costPerPiece,
+                    packCostPrice = costPerPiece * piecesPerPack,
+                    cartonCostPrice = costPerPiece * piecesPerPack * packsPerCarton,
                     pcsSalesPrice = retailPiecesPrice,
                     wholesalePcsSalesPrice = wholesalePiecesPrice,
                     packSalesPrice = retailPackPrice,
@@ -889,8 +1058,8 @@ public partial class StockPage : RoutedView, IQueryAttributable
                 return false;
             if (ParseNumber(editor.Cost.Text) <= 0)
                 return true;
-            var hasCartonPrice = ParseNumber(editor.CartonQty.Text) > 0 && ParseNumber(editor.CartonPrice.Text) > 0;
-            var hasPackPrice = ParseNumber(editor.PackQty.Text) > 0 && ParseNumber(editor.PackPrice.Text) > 0;
+            var hasCartonPrice = editor.Carton.IsChecked && ParseNumber(editor.CartonQty.Text) > 0 && ParseNumber(editor.CartonPrice.Text) > 0;
+            var hasPackPrice = editor.Pack.IsChecked && ParseNumber(editor.PackQty.Text) > 0 && ParseNumber(editor.PackPrice.Text) > 0;
             var hasPiecesPrice = ParseNumber(editor.PiecesPrice.Text) > 0;
             return !hasCartonPrice && !hasPackPrice && !hasPiecesPrice;
         });
@@ -1694,6 +1863,8 @@ public partial class StockPage : RoutedView, IQueryAttributable
         public Entry Product { get; init; } = new();
         public EEE.Components.UI.AutocompleteEntry ProductAutocomplete { get; init; } = new("Product name");
         public Label SerialNumber { get; init; } = new();
+        public CheckBox Carton { get; init; } = new();
+        public CheckBox Pack { get; init; } = new();
         public Entry CartonQty { get; init; } = new();
         public Entry PacksPerCarton { get; init; } = new();
         public Entry PackQty { get; init; } = new();
@@ -1701,7 +1872,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
         public Entry Pieces { get; init; } = new();
         public Label TotalPieces { get; init; } = new();
         public Entry Cost { get; init; } = new();
-        public Label PiecesRate { get; init; } = new();
+        public Entry PiecesRate { get; init; } = new();
         public Label PreviousRate { get; init; } = new();
         public CheckBox UsePreviousRate { get; init; } = new();
         public Label PreviousPiecesPrice { get; init; } = new();
@@ -1718,6 +1889,9 @@ public partial class StockPage : RoutedView, IQueryAttributable
         public Grid Row { get; set; } = new();
         public string? CostBeforePreviousRate { get; set; }
         public bool IsUpdatingCost { get; set; }
+        public bool IsUpdatingRate { get; set; }
+        public bool IsEditingRate { get; set; }
+        public bool SuppressPackagingDialog { get; set; }
         public bool IsUpdatingSuggestions { get; set; }
         public bool IsManualPriceEdit { get; set; }
         public string LastProductName { get; set; } = string.Empty;

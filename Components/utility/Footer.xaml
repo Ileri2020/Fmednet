@@ -80,15 +80,23 @@
             </VerticalStackLayout>
         </Grid>
         <HorizontalStackLayout Spacing="8">
-            <ImageButton Source="contact_instagram.png" WidthRequest="40" HeightRequest="40" Padding="8"
+            <ImageButton Source="contact_facebook_user.webp" WidthRequest="40" HeightRequest="40" Padding="8"
+                         BackgroundColor="Transparent" SemanticProperties.Description="Open Facebook"
+                         Command="{Binding NavigateCommand, Source={x:Reference Root}}"
+                         CommandParameter="{x:Static utility:AppEnvironment.FacebookUrl}" />
+            <ImageButton Source="contact_instagram_user.webp" WidthRequest="40" HeightRequest="40" Padding="8"
                          BackgroundColor="Transparent" SemanticProperties.Description="Open Instagram"
                          Command="{Binding NavigateCommand, Source={x:Reference Root}}"
                          CommandParameter="{x:Static utility:AppEnvironment.InstagramUrl}" />
-            <ImageButton Source="contact_gmail.png" WidthRequest="40" HeightRequest="40" Padding="8"
-                         BackgroundColor="Transparent"
-                         SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportEmail}, StringFormat='Email {0}'}"
-                         Command="{Binding NavigateCommand, Source={x:Reference Root}}"
-                         CommandParameter="{x:Static utility:AppEnvironment.SupportEmailUri}" />
+            <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                <ImageButton Source="contact_gmail_user.png" WidthRequest="32" HeightRequest="32" Padding="4"
+                             BackgroundColor="Transparent"
+                             SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportEmail}, StringFormat='Email {0}'}"
+                             Command="{Binding NavigateCommand, Source={x:Reference Root}}"
+                             CommandParameter="{x:Static utility:AppEnvironment.SupportEmailUri}" />
+                <Label Text="{x:Static utility:AppEnvironment.SupportEmail}" FontSize="12" VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+            </HorizontalStackLayout>
         </HorizontalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />

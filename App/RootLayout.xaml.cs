@@ -1542,6 +1542,9 @@ public partial class RootLayout : ContentView
 
             AddSideNavigation("/products", "Products", "💊");
             AddSideNavigation("/home", "Home", "⌂");
+#if WINDOWS
+            AddSideNavigation("/store", "Store", "▣");
+#endif
             AddSideNavigation("/cart", "Cart", "🛒");
             AddSideNavigation("/contact", "Contact", "💬");
             AddSideNavigation("/pharmacist", "Ask a Pharmacist", "♡");
@@ -1609,6 +1612,9 @@ public partial class RootLayout : ContentView
     private void AddDesktopGeneralNavigation(bool includeSecondary = false)
     {
         AddDesktopNavigation("/home", "Home", "⌂");
+#if WINDOWS
+        AddDesktopNavigation("/store", "Store", "▣");
+#endif
         AddDesktopNavigation("/about", "About", "ⓘ");
         AddDesktopNavigation("/contact", "Contact", "✆");
         AddDesktopNavigation("/pharmacist", "Ask a Pharmacist", "♡");
