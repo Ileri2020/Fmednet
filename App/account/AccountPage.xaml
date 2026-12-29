@@ -8,6 +8,7 @@
              x:Name="AccountRoot"
              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
     <app:RouteLayout x:Name="PageLayout" CurrentPath="/account" IsFullBleedContent="True">
+        <Grid>
         <app:RouteScrollView VerticalScrollBarVisibility="Always">
             <VerticalStackLayout Padding="0" Spacing="{StaticResource TWSpacing4}"
                                  HorizontalOptions="Center"
@@ -298,5 +299,44 @@
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </app:RouteScrollView>
+            <Grid IsVisible="{Binding IsAuthFormVisible, Source={x:Reference AccountRoot}}"
+                  ZIndex="10"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+                <ScrollView MaximumHeightRequest="760"
+                            VerticalOptions="Center"
+                            HorizontalOptions="Fill"
+                            Padding="16">
+                    <Border MaximumWidthRequest="620"
+                            HorizontalOptions="Center"
+                            Padding="{StaticResource TWPadding4}"
+                            Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 20"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                        <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{StaticResource TWSpacing2}">
+                                <Button Text="Sign in"
+                                        Style="{StaticResource ThemeButtonOutline}"
+                                        Command="{Binding OpenLoginCommand, Source={x:Reference AccountRoot}}" />
+                                <Button Grid.Column="1" Text="Create account"
+                                        Style="{StaticResource ThemeButtonOutline}"
+                                        Command="{Binding OpenSignupCommand, Source={x:Reference AccountRoot}}" />
+                                <ui:Button Grid.Column="2" Text="×" Variant="Ghost"
+                                           Command="{Binding CloseAuthFormCommand, Source={x:Reference AccountRoot}}" />
+                            </Grid>
+                            <Label IsVisible="{Binding HasStatus, Source={x:Reference AccountRoot}}"
+                                   Text="{Binding StatusMessage, Source={x:Reference AccountRoot}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource ThemeSuccessLight}, Dark={StaticResource ThemeSuccessDark}}" />
+                            <utility:Login x:Name="AccountLogin"
+                                           IsVisible="{Binding IsLoginFormVisible, Source={x:Reference AccountRoot}}"
+                                           ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+                            <utility:Signup x:Name="AccountSignup"
+                                            IsVisible="{Binding IsSignupFormVisible, Source={x:Reference AccountRoot}}"
+                                            ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </ScrollView>
+            </Grid>
+        </Grid>
     </app:RouteLayout>
 </app:RoutedView>

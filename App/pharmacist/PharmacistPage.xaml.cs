@@ -93,10 +93,7 @@ public partial class PharmacistPage : RoutedView
 
     private void OnOpenLogin(object? sender, EventArgs args)
     {
-        if (AppShell.Current?.SharedLayout is { } sharedLayout)
-            sharedLayout.LoginCommand.Execute(null);
-        else
-            _ = PageLayout.NavigateToAsync("/login");
+        _ = PageLayout.NavigateToAsync(CreateAccountSignInRoute("/pharmacist"));
     }
 
     private async Task OpenWhatsAppAsync()

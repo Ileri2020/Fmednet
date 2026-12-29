@@ -61,8 +61,6 @@ public partial class RootLayout : ContentView
                 if (bindable is RootLayout layout && newValue is bool isOpen)
                     layout.UpdateDrawerState(isOpen);
             });
-    public static readonly BindableProperty IsSignupOpenProperty =
-        BindableProperty.Create(nameof(IsSignupOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay);
     public static readonly BindableProperty IsCompactLayoutProperty =
         BindableProperty.Create(nameof(IsCompactLayout), typeof(bool), typeof(RootLayout), false,
             propertyChanged: (bindable, oldValue, newValue) =>
@@ -189,14 +187,12 @@ public partial class RootLayout : ContentView
         LoginCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            SignupDrawer.IsOpen = false;
-            LoginDrawer.IsOpen = true;
+            _ = NavigateToAsync("/account?auth=login");
         });
         SignupCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            LoginDrawer.IsOpen = false;
-            IsSignupOpen = true;
+            _ = NavigateToAsync("/account?auth=signup");
         });
         AccountCommand = new Command(async () =>
         {
@@ -228,23 +224,6 @@ public partial class RootLayout : ContentView
 
         InitializeComponent();
         BuildBottomTabs();
-        LoginDrawer.LoginSucceeded += (_, user) => CommerceSessionState.CurrentUser = user;
-        LoginDrawer.SignUpRequested += (_, _) =>
-        {
-            LoginDrawer.IsOpen = false;
-            IsSignupOpen = true;
-        };
-        SignupDrawer.LoginRequested += (_, _) =>
-        {
-            IsSignupOpen = false;
-            LoginDrawer.IsOpen = true;
-        };
-        SignupDrawer.SignupSucceeded += (_, _) =>
-        {
-            IsSignupOpen = false;
-            ShowNotification("Account created", "Your account is ready. Sign in to continue.");
-            LoginDrawer.IsOpen = true;
-        };
         UpdatePageContentWidth();
         UpdateDrawerState(false);
         _headerCartClient = new CartClient
@@ -318,8 +297,8 @@ public partial class RootLayout : ContentView
         {
             if (!ReferenceEquals(presenter, _activePagePresenter))
             {
-                presenter.IsVisible = true;
-                presenter.Opacity = 1;
+                presenter.IsVisible = false;
+                presenter.Opacity = 0;
                 presenter.InputTransparent = true;
                 presenter.TranslationX = GetRestingRouteOffset(order);
                 presenter.ZIndex = 0;
@@ -401,8 +380,8 @@ public partial class RootLayout : ContentView
             }
             else if (_preparedRoutePresenters.Contains(child))
             {
-                child.IsVisible = true;
-                child.Opacity = 1;
+                child.IsVisible = false;
+                child.Opacity = 0;
                 child.InputTransparent = true;
                 child.TranslationX = GetRestingRouteOffset(child);
                 child.ZIndex = 0;
@@ -469,7 +448,9 @@ public partial class RootLayout : ContentView
     private double GetRestingRouteOffset(int order)
     {
         var activeOrder = _activePageOrder ?? -1;
-        return (order - activeOrder) * _routeViewportWidth;
+        if (_routeViewportWidth <= 0)
+            return 0;
+        return order >= activeOrder ? _routeViewportWidth : -_routeViewportWidth;
     }
 
     private double GetRouteEntryOffset(int? targetOrder, int? previousOrder, double viewportWidth)
@@ -499,8 +480,8 @@ public partial class RootLayout : ContentView
             }
             else if (_preparedRoutePresenters.Contains(presenter))
             {
-                presenter.IsVisible = true;
-                presenter.Opacity = 1;
+                presenter.IsVisible = false;
+                presenter.Opacity = 0;
                 presenter.InputTransparent = true;
                 presenter.TranslationX = GetRestingRouteOffset(presenter);
                 presenter.ZIndex = 0;
@@ -775,7 +756,6 @@ public partial class RootLayout : ContentView
     public bool ShowDrawerQuickFind => !IsInventoryPage(CurrentPath);
     public bool IsCartOpen { get => (bool)GetValue(IsCartOpenProperty); set => SetValue(IsCartOpenProperty, value); }
     public bool IsDrawerOpen { get => (bool)GetValue(IsDrawerOpenProperty); set => SetValue(IsDrawerOpenProperty, value); }
-    public bool IsSignupOpen { get => (bool)GetValue(IsSignupOpenProperty); set => SetValue(IsSignupOpenProperty, value); }
     public bool IsCompactLayout { get => (bool)GetValue(IsCompactLayoutProperty); set => SetValue(IsCompactLayoutProperty, value); }
     public bool IsProductEditOpen { get => (bool)GetValue(IsProductEditOpenProperty); set => SetValue(IsProductEditOpenProperty, value); }
     public string EditProductName { get => (string)GetValue(EditProductNameProperty); set => SetValue(EditProductNameProperty, value); }
@@ -1484,6 +1464,7 @@ public partial class RootLayout : ContentView
         {
 #if ANDROID_NORMAL_APP
             AddDesktopGeneralNavigation(includeSecondary: true);
+            AddSideNavigation("/home", "Home", "⌂");
             AddSideNavigation("/products", "Products", "💊");
             AddSideNavigation("/cart", "Cart", "🛒");
             AddSideNavigation("/contact", "Contact", "💬");
@@ -1560,6 +1541,7 @@ public partial class RootLayout : ContentView
             }
 
             AddSideNavigation("/products", "Products", "💊");
+            AddSideNavigation("/home", "Home", "⌂");
             AddSideNavigation("/cart", "Cart", "🛒");
             AddSideNavigation("/contact", "Contact", "💬");
             AddSideNavigation("/pharmacist", "Ask a Pharmacist", "♡");
@@ -1626,6 +1608,7 @@ public partial class RootLayout : ContentView
 
     private void AddDesktopGeneralNavigation(bool includeSecondary = false)
     {
+        AddDesktopNavigation("/home", "Home", "⌂");
         AddDesktopNavigation("/about", "About", "ⓘ");
         AddDesktopNavigation("/contact", "Contact", "✆");
         AddDesktopNavigation("/pharmacist", "Ask a Pharmacist", "♡");

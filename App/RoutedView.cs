@@ -219,6 +219,18 @@ public class RoutedView : ContentView
         _initialLoadStale = false;
     }
 
+    protected static string CreateAccountSignInRoute(string returnToRoute) =>
+        $"/account?auth=login&returnTo={Uri.EscapeDataString(returnToRoute)}";
+
+    protected static string CreateRouteWithQuery(string route, params (string Name, string? Value)[] values)
+    {
+        var query = values
+            .Where(item => !string.IsNullOrWhiteSpace(item.Value))
+            .Select(item => $"{Uri.EscapeDataString(item.Name)}={Uri.EscapeDataString(item.Value!)}")
+            .ToArray();
+        return query.Length == 0 ? route : $"{route}?{string.Join("&", query)}";
+    }
+
     private static Page Host => AppShell.Current
         ?? throw new InvalidOperationException("The app host is not available.");
 

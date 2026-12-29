@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Windows.Input;
 using EEE.ClientApp;
 using EEE.Components.UI;
+using Microsoft.Maui.ApplicationModel;
 
 namespace EEE.Components.Utility;
 
@@ -16,6 +17,7 @@ public partial class Stocks : ContentView, IRouteActivationAware
     private string? _queuedRequest;
     private string? _lastSuccessfulRequest;
     private bool _routeActive = true;
+    private bool _refreshAfterCurrentLoad;
 
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(Stocks), string.Empty, propertyChanged: OnApiChanged);
     public static readonly BindableProperty UserRoleProperty = BindableProperty.Create(nameof(UserRole), typeof(string), typeof(Stocks), "customer");
@@ -105,6 +107,11 @@ public partial class Stocks : ContentView, IRouteActivationAware
     public bool HasLoaded { get => (bool)GetValue(HasLoadedProperty); private set => SetValue(HasLoadedProperty, value); }
     public bool CanGoPrevious => CurrentPage > 1;
     public bool CanGoNext => CurrentPage < TotalPages;
+    public bool ShowNoProducts => HasLoaded && !IsLoading && Products.Count == 0;
+    public bool IsVerticalCardLayout => string.Equals(CardOrientation, "Vertical", StringComparison.Ordinal);
+    public bool IsHorizontalCardLayout => string.Equals(CardOrientation, "Horizontal", StringComparison.Ordinal);
+    public double SkeletonCardHeight => IsHorizontalCardLayout ? Math.Max(190, CardWidth * 0.72) : CardWidth + 190;
+    public IReadOnlyList<int> SkeletonCardSlots { get; } = [1, 2, 3, 4, 5, 6];
     public int TotalPages => Math.Max(1, (int)Math.Ceiling((double)TotalProducts / PageSize));
     public string PageText => $"{CurrentPage} / {TotalPages}";
     public ObservableCollection<StockProductView> Products { get; }
@@ -132,11 +139,32 @@ public partial class Stocks : ContentView, IRouteActivationAware
     private async void OnLoaded(object? sender, EventArgs args)
     {
         AppSettings.Changed += OnAppSettingsChanged;
+        UtilityApi.ApiResponseCacheRefreshed += OnApiResponseCacheRefreshed;
         await LoadAsync();
     }
 
-    private void OnUnloaded(object? sender, EventArgs args) =>
+    private void OnUnloaded(object? sender, EventArgs args)
+    {
         AppSettings.Changed -= OnAppSettingsChanged;
+        UtilityApi.ApiResponseCacheRefreshed -= OnApiResponseCacheRefreshed;
+    }
+
+    private void OnApiResponseCacheRefreshed(string requestUri)
+    {
+        if (string.IsNullOrWhiteSpace(ApiBaseUrl))
+            return;
+        var currentRequest = UtilityApi.CreateUri(ApiBaseUrl, BuildProductPath()).AbsoluteUri;
+        if (!_routeActive || !IsLoaded || !HasLoaded
+            || !string.Equals(requestUri, currentRequest, StringComparison.Ordinal))
+            return;
+
+        if (IsLoading)
+        {
+            _refreshAfterCurrentLoad = true;
+            return;
+        }
+        MainThread.BeginInvokeOnMainThread(() => _ = LoadAsync(force: true));
+    }
 
     private void OnAppSettingsChanged(object? sender, EventArgs args) =>
         UpdateResponsiveLayout(Width);
@@ -167,6 +195,9 @@ public partial class Stocks : ContentView, IRouteActivationAware
         if (Math.Abs(CardWidth - cardWidth) > 1)
             CardWidth = cardWidth;
         OnPropertyChanged(nameof(CardOrientation));
+        OnPropertyChanged(nameof(IsVerticalCardLayout));
+        OnPropertyChanged(nameof(IsHorizontalCardLayout));
+        OnPropertyChanged(nameof(SkeletonCardHeight));
     }
 
     public async Task ApplyFiltersAsync()
@@ -202,6 +233,7 @@ public partial class Stocks : ContentView, IRouteActivationAware
             return;
 
         IsLoading = true;
+        OnPropertyChanged(nameof(ShowNoProducts));
         _inFlightRequest = requestKey;
         HasStatus = false;
         UpdateCommands();
@@ -210,6 +242,7 @@ public partial class Stocks : ContentView, IRouteActivationAware
             await LoadPageAsync(requestUri, bypassProductCache);
             _lastSuccessfulRequest = requestKey;
             HasLoaded = true;
+            OnPropertyChanged(nameof(ShowNoProducts));
             OnPropertyChanged(nameof(PageText));
             OnPropertyChanged(nameof(CanGoPrevious));
             OnPropertyChanged(nameof(CanGoNext));
@@ -221,12 +254,18 @@ public partial class Stocks : ContentView, IRouteActivationAware
         finally
         {
             IsLoading = false;
+            OnPropertyChanged(nameof(ShowNoProducts));
             _inFlightRequest = null;
             UpdateCommands();
             if (_queuedRequest is not null)
             {
                 _queuedRequest = null;
                 await LoadAsync();
+            }
+            else if (_refreshAfterCurrentLoad)
+            {
+                _refreshAfterCurrentLoad = false;
+                await LoadAsync(force: true);
             }
         }
     }
@@ -282,6 +321,7 @@ public partial class Stocks : ContentView, IRouteActivationAware
         Products.Clear();
         foreach (var product in products)
             Products.Add(new StockProductView(product, UserRole));
+        OnPropertyChanged(nameof(ShowNoProducts));
     }
 
     private void UpdateCommands()

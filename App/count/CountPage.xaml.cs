@@ -86,9 +86,20 @@ public partial class CountPage : RoutedView, IQueryAttributable
         try
         {
             _user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
-            if (_user is null
-                || (!string.Equals(_user.Role, "admin", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(_user.Role, "staff", StringComparison.OrdinalIgnoreCase)))
+            if (_user is null)
+            {
+                var returnTo = CreateRouteWithQuery("/count",
+                    ("path", _path),
+                    ("from", _from),
+                    ("to", _to),
+                    ("id", _countId),
+                    ("date", _date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(returnTo));
+                return;
+            }
+            if (!string.Equals(_user.Role, "admin", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(_user.Role, "staff", StringComparison.OrdinalIgnoreCase))
             {
                 Workspace.Children.Clear();
                 AddLabel("Stock counts are available to signed-in staff and administrators.");
@@ -109,6 +120,18 @@ public partial class CountPage : RoutedView, IQueryAttributable
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            if (exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized })
+            {
+                var returnTo = CreateRouteWithQuery("/count",
+                    ("path", _path),
+                    ("from", _from),
+                    ("to", _to),
+                    ("id", _countId),
+                    ("date", _date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(returnTo));
+                return;
+            }
             if (!IsHistory)
             {
                 Workspace.Children.Clear();

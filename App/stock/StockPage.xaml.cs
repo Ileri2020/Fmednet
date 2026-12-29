@@ -74,9 +74,18 @@ public partial class StockPage : RoutedView, IQueryAttributable
             if (version != _renderVersion) return;
             Workspace.Children.Clear();
             Workspace.IsVisible = true;
-            if (user is null
-                || (!string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(user.Role, "staff", StringComparison.OrdinalIgnoreCase)))
+            if (user is null)
+            {
+                var returnTo = CreateRouteWithQuery("/stock",
+                    ("path", _path),
+                    ("edit", _editId),
+                    ("date", _selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(returnTo));
+                return;
+            }
+            if (!string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(user.Role, "staff", StringComparison.OrdinalIgnoreCase))
             {
                 AddHeading("Stock", "Stock management is available to signed-in staff and administrators.");
                 WorkspaceNavigation.IsVisible = false;
@@ -112,6 +121,16 @@ public partial class StockPage : RoutedView, IQueryAttributable
             if (version != _renderVersion) return;
             Workspace.Children.Clear();
             Workspace.IsVisible = true;
+            if (exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized })
+            {
+                var returnTo = CreateRouteWithQuery("/stock",
+                    ("path", _path),
+                    ("edit", _editId),
+                    ("date", _selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(returnTo));
+                return;
+            }
             WorkspaceNavigation.IsVisible = true;
             AddHeading(GetPageTitle(), "The inventory service could not complete this request.");
             AddMessage(exception.Message, true);

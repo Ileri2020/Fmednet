@@ -33,8 +33,6 @@ public partial class AppShell : ContentPage
         ["cart"] = services => services.GetRequiredService<CartPage>(),
         ["contact"] = services => services.GetRequiredService<ContactPage>(),
         ["pharmacist"] = services => services.GetRequiredService<PharmacistPage>(),
-        ["login"] = services => services.GetRequiredService<LoginPage>(),
-        ["signup"] = services => services.GetRequiredService<SignupPage>(),
         ["about"] = services => services.GetRequiredService<AboutPage>(),
         ["help"] = services => services.GetRequiredService<HelpPage>(),
         ["privacy"] = services => services.GetRequiredService<PrivacyPage>(),
@@ -50,8 +48,6 @@ public partial class AppShell : ContentPage
         ["admin"] = services => services.GetRequiredService<AdminPage>(),
         ["admin/database-migration"] = services => services.GetRequiredService<DatabaseMigrationPage>(),
         ["analytics"] = services => services.GetRequiredService<AnalyticsPage>(),
-        ["login"] = services => services.GetRequiredService<LoginPage>(),
-        ["signup"] = services => services.GetRequiredService<SignupPage>(),
         ["staff"] = services => services.GetRequiredService<StaffPage>(),
         ["vitals"] = services => services.GetRequiredService<VitalsPage>(),
         ["sheet"] = services => services.GetRequiredService<SheetPage>(),
@@ -74,8 +70,6 @@ public partial class AppShell : ContentPage
         ["admin"] = services => services.GetRequiredService<AdminPage>(),
         ["admin/database-migration"] = services => services.GetRequiredService<DatabaseMigrationPage>(),
         ["analytics"] = services => services.GetRequiredService<AnalyticsPage>(),
-        ["login"] = services => services.GetRequiredService<LoginPage>(),
-        ["signup"] = services => services.GetRequiredService<SignupPage>(),
         ["staff"] = services => services.GetRequiredService<StaffPage>(),
         ["vitals"] = services => services.GetRequiredService<VitalsPage>(),
         ["sheet"] = services => services.GetRequiredService<SheetPage>(),
@@ -93,7 +87,7 @@ public partial class AppShell : ContentPage
     internal static readonly string[] StartupPreMountRoutes =
     {
         "home", "store", "account", "settings", "sales", "stock", "count", "expenses",
-        "login", "signup", "about", "help", "privacy", "terms", "contact"
+        "about", "help", "privacy", "terms", "contact"
     };
 
     private static IReadOnlyList<string> GetPreMountRoutes() =>
@@ -106,7 +100,7 @@ public partial class AppShell : ContentPage
             .ToArray();
 
     internal static bool IsNativeRoute(string route) =>
-        Routes.ContainsKey(route.Trim('/'));
+        Routes.ContainsKey(route.Split('?', 2)[0].Trim('/'));
 
     public AppShell(IServiceProvider services)
     {
@@ -246,7 +240,15 @@ public partial class AppShell : ContentPage
     private static string NormalizeRoute(string route)
     {
         var target = route.Trim().TrimStart('/');
-        return target.Length == 0 ? "home" : target;
+        if (target.Length == 0)
+            return "home";
+
+        var routeName = target.Split('?', 2)[0];
+        if (string.Equals(routeName, "login", StringComparison.OrdinalIgnoreCase))
+            return "account?auth=login";
+        if (string.Equals(routeName, "signup", StringComparison.OrdinalIgnoreCase))
+            return "account?auth=signup";
+        return target;
     }
 
     private void OnRouteDataChanged() =>

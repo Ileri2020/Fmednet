@@ -86,9 +86,8 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
             Workspace.IsVisible = true;
             if (user is null)
             {
-                AddHeading("Sign in required", "You are not signed in. Sign in with a staff or administrator account to use Multisales.");
-                WorkspaceNavigation.IsVisible = false;
-                Workspace.Children.Add(CreateButton("Sign in", async () => await PageLayout.NavigateToAsync("/login")));
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(GetReturnRoute()));
                 return;
             }
             if (!HasSalesAccess(user.Role))
@@ -134,7 +133,10 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
                 isForbidden ? "Access denied" : "Unable to load sales",
                 GetSignInFailureMessage(exception));
             if (isUnauthorized)
-                Workspace.Children.Add(CreateButton("Sign in", async () => await PageLayout.NavigateToAsync("/login")));
+            {
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(GetReturnRoute()));
+            }
             else if (isForbidden)
                 Workspace.Children.Add(CreateButton("Open my account", async () => await PageLayout.NavigateToAsync("/account")));
             else
@@ -195,6 +197,25 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         : _path.StartsWith("view/", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(_saleId) ? "Sale details"
         : IsRangePath(_path) ? "Sales history"
         : string.IsNullOrWhiteSpace(_editId) ? "Multisales" : "Edit multisale";
+
+    private string GetReturnRoute()
+    {
+        var route = _embeddedNavigation is null ? "/multisales" : "/sales";
+        var query = new List<string>();
+        void Add(string name, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                query.Add($"{name}={Uri.EscapeDataString(value)}");
+        }
+
+        Add("path", _path);
+        Add("edit", _editId);
+        Add("id", _saleId);
+        Add("from", _queryFrom);
+        Add("to", _queryTo);
+        Add("date", _selectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        return query.Count == 0 ? route : $"{route}?{string.Join("&", query)}";
+    }
 
     private void AddNavigation()
     {

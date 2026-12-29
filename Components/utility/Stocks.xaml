@@ -25,8 +25,6 @@
                     <ui:Button Text="Add product" HorizontalOptions="End"
                                IsVisible="{Binding IsAdmin, Source={x:Reference Root}}"
                                Command="{Binding AddProductCommand, Source={x:Reference Root}}" />
-                    <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
-                                       IsVisible="{Binding IsLoading, Source={x:Reference Root}}" />
                     <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
                            IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
@@ -44,12 +42,60 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
             <CollectionView.EmptyView>
-                <Label Text="No products found."
-                       IsVisible="{Binding HasLoaded, Source={x:Reference Root}}"
-                       HorizontalTextAlignment="Center"
-                       Padding="24"
-                       FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
-                       TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                <Grid Padding="0,14">
+                    <FlexLayout BindableLayout.ItemsSource="{Binding SkeletonCardSlots, Source={x:Reference Root}}"
+                                Wrap="Wrap"
+                                AlignItems="Start"
+                                JustifyContent="Start"
+                                IsVisible="{Binding IsLoading, Source={x:Reference Root}}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border WidthRequest="{Binding Source={x:Reference Root}, Path=CardWidth}"
+                                        HeightRequest="{Binding Source={x:Reference Root}, Path=SkeletonCardHeight}"
+                                        Margin="0,0,12,16"
+                                        Padding="0"
+                                        Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                        StrokeShape="RoundRectangle 8"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                    <Grid>
+                                        <VerticalStackLayout IsVisible="{Binding Source={x:Reference Root}, Path=IsVerticalCardLayout}"
+                                                             Spacing="0">
+                                            <ui:SkeletonPlaceholder HeightRequest="{Binding Source={x:Reference Root}, Path=CardWidth}"
+                                                                    HorizontalOptions="Fill" CornerRadius="8" />
+                                            <VerticalStackLayout Padding="12" Spacing="9">
+                                                <ui:SkeletonPlaceholder HeightRequest="18" HorizontalOptions="Fill" />
+                                                <HorizontalStackLayout Spacing="6">
+                                                    <ui:SkeletonPlaceholder HeightRequest="15" WidthRequest="92" />
+                                                    <ui:SkeletonPlaceholder HeightRequest="13" WidthRequest="34" />
+                                                </HorizontalStackLayout>
+                                                <ui:SkeletonPlaceholder HeightRequest="18" WidthRequest="100" HorizontalOptions="Start" />
+                                                <ui:SkeletonPlaceholder HeightRequest="38" HorizontalOptions="Fill" />
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                        <Grid ColumnDefinitions="2*,3*"
+                                              IsVisible="{Binding Source={x:Reference Root}, Path=IsHorizontalCardLayout}">
+                                            <ui:SkeletonPlaceholder HeightRequest="{Binding Source={x:Reference Root}, Path=SkeletonCardHeight}"
+                                                                    HorizontalOptions="Fill" CornerRadius="8" />
+                                            <VerticalStackLayout Grid.Column="1" Padding="12" Spacing="12"
+                                                                 VerticalOptions="Center">
+                                                <ui:SkeletonPlaceholder HeightRequest="18" HorizontalOptions="Fill" />
+                                                <ui:SkeletonPlaceholder HeightRequest="15" WidthRequest="92" HorizontalOptions="Start" />
+                                                <ui:SkeletonPlaceholder HeightRequest="18" WidthRequest="100" HorizontalOptions="Start" />
+                                                <ui:SkeletonPlaceholder HeightRequest="38" HorizontalOptions="Fill" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                    <Label Text="No products found."
+                           IsVisible="{Binding ShowNoProducts, Source={x:Reference Root}}"
+                           HorizontalTextAlignment="Center"
+                           Padding="24"
+                           FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                           TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
+                </Grid>
             </CollectionView.EmptyView>
             <CollectionView.Footer>
                 <VerticalStackLayout Padding="0,14" Spacing="14">

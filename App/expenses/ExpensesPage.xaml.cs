@@ -52,6 +52,19 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
 
         try
         {
+            var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
+            if (user is null)
+            {
+                var returnTo = CreateRouteWithQuery("/expenses",
+                    ("path", _path),
+                    ("mode", _activeExpenseMode),
+                    ("from", _from),
+                    ("to", _to));
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(returnTo));
+                return;
+            }
+
             if (IsHistory)
             {
                 Workspace.Children.Add(CreateButton("Back to expenses", async () =>
@@ -68,6 +81,17 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            if (exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized })
+            {
+                var returnTo = CreateRouteWithQuery("/expenses",
+                    ("path", _path),
+                    ("mode", _activeExpenseMode),
+                    ("from", _from),
+                    ("to", _to));
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute(returnTo));
+                return;
+            }
             AddLabel($"Expense service unavailable: {exception.Message}", 14, false, true);
         }
     }

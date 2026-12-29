@@ -116,7 +116,8 @@ public partial class SalesPage : RoutedView
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
             if (user is null)
             {
-                ShowSignInPrompt();
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute("/sales"));
                 return;
             }
 
@@ -141,7 +142,10 @@ public partial class SalesPage : RoutedView
                 isForbidden ? "Access denied" : "Quick sales unavailable",
                 GetSignInFailureMessage(exception));
             if (isUnauthorized)
-                ShowSignInPrompt();
+            {
+                MarkInitialLoadStale();
+                await PageLayout.NavigateToAsync(CreateAccountSignInRoute("/sales"));
+            }
             else if (isForbidden)
                 Workspace.Children.Add(CreateActionButton("Open my account", async () =>
                     await PageLayout.NavigateToAsync("/account"), outline: true));
@@ -170,10 +174,7 @@ public partial class SalesPage : RoutedView
 
     private void OnSignInRequiredClicked(object? sender, EventArgs args)
     {
-        if (AppShell.Current?.SharedLayout is { } sharedLayout)
-            sharedLayout.LoginCommand.Execute(null);
-        else
-            _ = PageLayout.NavigateToAsync("/login");
+        _ = PageLayout.NavigateToAsync(CreateAccountSignInRoute("/sales"));
     }
 
     private void OnCurrentUserChanged()

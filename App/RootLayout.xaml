@@ -581,21 +581,6 @@
                                       IsVisible="{Binding IsOpen, Source={x:Reference GlobalSnapPrescription}}"
                                       ZIndex="150" />
         </Grid>
-        <utility:LoginPopup x:Name="LoginDrawer"
-                            AbsoluteLayout.LayoutBounds="0,0,1,1"
-                            AbsoluteLayout.LayoutFlags="All"
-                            ZIndex="300"
-                            ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
-                            IsDesktop="{Binding IsDesktopLayout, Source={x:Reference Root}}"
-                            IsMobile="{Binding IsCompactLayout, Source={x:Reference Root}}" />
-        <utility:SignupPopup x:Name="SignupDrawer"
-                             AbsoluteLayout.LayoutBounds="0,0,1,1"
-                             AbsoluteLayout.LayoutFlags="All"
-                             ZIndex="301"
-                             ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
-                             IsOpen="{Binding IsSignupOpen, Source={x:Reference Root}, Mode=TwoWay}"
-                             IsDesktop="{Binding IsDesktopLayout, Source={x:Reference Root}}"
-                             IsMobile="{Binding IsCompactLayout, Source={x:Reference Root}}" />
         <BoxView Color="{StaticResource ThemeTransparent}"
                  IsVisible="{Binding IsOverflowOpen, Source={x:Reference PageNav}}"
                  AbsoluteLayout.LayoutBounds="0,0,1,1"
