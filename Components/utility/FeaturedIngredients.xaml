@@ -31,7 +31,7 @@
                              HeightRequest="200"
                              ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
                              SmallColumns="3" MediumColumns="4" LargeColumns="6" ExtraLargeColumns="6" TwoXlColumns="6"
-                             AutoPlayIntervalSeconds="3.5"
+                             AutoPlay="False" AutoPlayIntervalSeconds="3.5"
                              HorizontalScrollBarVisibility="Never">
             <ui:AutoPlayCarousel.ItemsLayout>
                 <LinearItemsLayout Orientation="Horizontal" ItemSpacing="10" />

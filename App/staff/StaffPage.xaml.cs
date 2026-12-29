@@ -23,12 +23,33 @@ public partial class StaffPage : RoutedView
     private async Task RenderAsync()
     {
         Workspace.Children.Clear();
+        Workspace.Children.Add(CreateHeader());
+        var loadingShell = new Border
+        {
+            Padding = TailwindScale.Space(6),
+            Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
+            BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(6) },
+            Content = new VerticalStackLayout
+            {
+                Spacing = TailwindScale.Space(3),
+                Children =
+                {
+                    new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 200 },
+                    new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+                    new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+                    new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46, WidthRequest = 180 }
+                }
+            }
+        };
+        Workspace.Children.Add(loadingShell);
         try
         {
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
             if (!string.Equals(user?.Role, "admin", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(user?.Role, "staff", StringComparison.OrdinalIgnoreCase))
             {
+                Workspace.Children.Remove(loadingShell);
                 Workspace.Children.Add(new Border
                 {
                     Padding = TailwindScale.Space(8),
@@ -50,6 +71,7 @@ public partial class StaffPage : RoutedView
                 return;
             }
 
+            Workspace.Children.Remove(loadingShell);
             _name = new Entry { Placeholder = "Customer full name" };
             _email = new Entry { Placeholder = "Email address (optional)", Keyboard = Keyboard.Email };
             _contact = new Entry { Placeholder = "Phone number (optional)", Keyboard = Keyboard.Telephone };
@@ -172,11 +194,11 @@ public partial class StaffPage : RoutedView
             EEE.Components.UI.TailwindStyle.SetClasses(contentGrid, "grid-cols-1 lg:grid-cols-2 gap-6");
             contentGrid.Children.Add(formPanel);
             contentGrid.Children.Add(infoPanel);
-            Workspace.Children.Add(CreateHeader());
             Workspace.Children.Add(contentGrid);
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            Workspace.Children.Remove(loadingShell);
             AddLabel($"Staff service unavailable: {exception.Message}", error: true);
         }
     }

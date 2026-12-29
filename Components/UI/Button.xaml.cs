@@ -89,6 +89,7 @@ public partial class Button : ContentView
     /// <summary>Optional native Button style. Define it with BasedOn to extend a ThemeButton* style.</summary>
     public Style? NativeStyle { get => (Style?)GetValue(NativeStyleProperty); set => SetValue(NativeStyleProperty, value); }
     public bool IsLoading { get => (bool)GetValue(IsLoadingProperty); set => SetValue(IsLoadingProperty, value); }
+    public string DisplayText => IsLoading ? "Please wait..." : Text;
     public bool CanClick => IsEnabled && !IsLoading;
     public event EventHandler? Clicked;
 
@@ -127,6 +128,8 @@ public partial class Button : ContentView
     protected override void OnPropertyChanged(string? propertyName = null)
     {
         base.OnPropertyChanged(propertyName);
+        if (propertyName is nameof(Text) or nameof(IsLoading))
+            OnPropertyChanged(nameof(DisplayText));
         if (propertyName == nameof(IsEnabled))
         {
             OnPropertyChanged(nameof(CanClick));
@@ -167,9 +170,7 @@ public partial class Button : ContentView
         NativeButton.WidthRequest = width;
         NativeButton.MinimumWidthRequest = 44;
         OnPropertyChanged(nameof(CanClick));
-        LoadingIndicator.IsVisible = IsLoading;
-        LoadingIndicator.IsRunning = IsLoading;
-        LoadingIndicator.Color = NativeButton.TextColor;
+        OnPropertyChanged(nameof(DisplayText));
     }
 
     private void OnNativeButtonClicked(object? sender, EventArgs args) =>

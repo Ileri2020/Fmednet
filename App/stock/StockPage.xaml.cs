@@ -2,12 +2,15 @@ using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using EEE.Components.Utility;
+using Microsoft.Maui.ApplicationModel;
 using TailwindScale = EEE.Components.UI.TailwindScale;
 
 namespace EEE.ClientApp.Pages;
 
 public partial class StockPage : RoutedView, IQueryAttributable
 {
+    private readonly Dictionary<string, List<Microsoft.Maui.IView>> _stockModeViews = new(StringComparer.Ordinal);
+    private bool _stockModeContentReady;
     private const double StockTableWidth = 1875;
     private const double StockHistoryTableWidth = 1280;
     private const double StockCountTableWidth = 1420;
@@ -49,6 +52,12 @@ public partial class StockPage : RoutedView, IQueryAttributable
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
         ManageInitialLoad();
+        Loaded += (_, _) =>
+        {
+            UtilityApi.RouteDataChanged -= OnStockRouteDataChanged;
+            UtilityApi.RouteDataChanged += OnStockRouteDataChanged;
+        };
+        Unloaded += (_, _) => UtilityApi.RouteDataChanged -= OnStockRouteDataChanged;
         Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
@@ -63,11 +72,17 @@ public partial class StockPage : RoutedView, IQueryAttributable
 
     private async Task RenderAsync()
     {
+        _stockModeViews.Clear();
+        _stockModeContentReady = false;
         var version = ++_renderVersion;
-        Workspace.IsVisible = false;
-        AccessLoading.IsVisible = AccessLoading.IsRunning = true;
+        Workspace.Children.Clear();
+        Workspace.IsVisible = true;
+        AccessLoading.IsVisible = !string.IsNullOrWhiteSpace(_path) || _editId is not null;
         AddHeading(GetPageTitle(), $"Connected to the {AppEnvironment.Name} inventory service.");
         AddNavigation();
+        SetStockNavigationEnabled(false);
+        if (string.IsNullOrWhiteSpace(_path))
+            AddStockFormLoadingShell();
         try
         {
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
@@ -87,6 +102,7 @@ public partial class StockPage : RoutedView, IQueryAttributable
             if (!string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(user.Role, "staff", StringComparison.OrdinalIgnoreCase))
             {
+                AccessLoading.IsVisible = false;
                 AddHeading("Stock", "Stock management is available to signed-in staff and administrators.");
                 WorkspaceNavigation.IsVisible = false;
                 Workspace.Children.Add(CreateButton("Open my account", async () => await PageLayout.NavigateToAsync("/account")));
@@ -94,13 +110,18 @@ public partial class StockPage : RoutedView, IQueryAttributable
             }
             if (!string.IsNullOrWhiteSpace(_editId) && !string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase))
             {
+                if (string.IsNullOrWhiteSpace(_path) && _editId is null)
+                    AccessLoading.IsVisible = false;
                 AddHeading("Stock", "Only administrators can edit saved stock purchases.");
                 WorkspaceNavigation.IsVisible = true;
                 AddNavigation();
+                SetStockNavigationEnabled(true);
                 return;
             }
 
+            AccessLoading.IsVisible = false;
             WorkspaceNavigation.IsVisible = true;
+            SetStockNavigationEnabled(true);
             AddHeading(GetPageTitle(), $"Connected to the {AppEnvironment.Name} inventory service.");
             AddNavigation();
             if (_path.Equals("products", StringComparison.OrdinalIgnoreCase))
@@ -114,7 +135,14 @@ public partial class StockPage : RoutedView, IQueryAttributable
             else if (IsRangePath(_path))
                 await RenderHistoryAsync();
             else
+            {
                 await RenderStockFormAsync(_editId, version);
+                if (version == _renderVersion && string.IsNullOrWhiteSpace(_path) && _editId is null)
+                {
+                    _stockModeViews[_activeStockMode] = Workspace.Children.ToList();
+                    _stockModeContentReady = true;
+                }
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
@@ -132,13 +160,14 @@ public partial class StockPage : RoutedView, IQueryAttributable
                 return;
             }
             WorkspaceNavigation.IsVisible = true;
+            SetStockNavigationEnabled(true);
             AddHeading(GetPageTitle(), "The inventory service could not complete this request.");
             AddMessage(exception.Message, true);
             AddNavigation();
         }
         finally
         {
-            if (version == _renderVersion) AccessLoading.IsVisible = AccessLoading.IsRunning = false;
+            if (version == _renderVersion) AccessLoading.IsVisible = false;
         }
     }
 
@@ -149,6 +178,85 @@ public partial class StockPage : RoutedView, IQueryAttributable
         : _path.StartsWith("purchase/", StringComparison.OrdinalIgnoreCase) ? "Stock purchase"
         : IsRangePath(_path) ? "Stock history"
         : string.IsNullOrWhiteSpace(_editId) ? "Record stock purchase" : "Edit stock purchase";
+
+    private void AddStockFormLoadingShell()
+    {
+        var productRows = new VerticalStackLayout { Spacing = TailwindScale.Space(2) };
+        for (var index = 0; index < 4; index++)
+        {
+            var row = new Grid
+            {
+                ColumnDefinitions =
+                [
+                    new ColumnDefinition(new GridLength(2, GridUnitType.Star)),
+                    new ColumnDefinition(GridLength.Star),
+                    new ColumnDefinition(GridLength.Star),
+                    new ColumnDefinition(GridLength.Star)
+                ],
+                ColumnSpacing = TailwindScale.Space(2)
+            };
+            for (var column = 0; column < 4; column++)
+            {
+                var placeholder = new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 34 };
+                Grid.SetColumn(placeholder, column);
+                row.Children.Add(placeholder);
+            }
+            productRows.Children.Add(row);
+        }
+
+        var supplierFields = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+            ColumnSpacing = TailwindScale.Space(3)
+        };
+        for (var column = 0; column < 2; column++)
+        {
+            var placeholder = new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 42 };
+            Grid.SetColumn(placeholder, column);
+            supplierFields.Children.Add(placeholder);
+        }
+
+        var shell = new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(3),
+            Children =
+            {
+                new HorizontalStackLayout
+                {
+                    Spacing = TailwindScale.Space(2),
+                    Children =
+                    {
+                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = 22, HeightRequest = 22 },
+                        CreateLabel("Preparing stock purchase form…", 14)
+                    }
+                },
+                supplierFields,
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 38, WidthRequest = 170 },
+                CreateLabel("Products", 19, true),
+                productRows,
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 44, WidthRequest = 150 }
+            }
+        };
+        Workspace.Children.Add(CreateCard(shell));
+    }
+
+    private void SetStockNavigationEnabled(bool enabled)
+    {
+        if (WorkspaceNavigation.Content is not ScrollView { Content: HorizontalStackLayout links })
+            return;
+
+        foreach (var button in links.Children.OfType<Microsoft.Maui.Controls.Button>())
+            button.IsEnabled = enabled;
+    }
+
+    private void OnStockRouteDataChanged()
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            _stockModeViews.Clear();
+            _stockModeContentReady = false;
+        });
+    }
 
     private void AddNavigation()
     {
@@ -169,14 +277,21 @@ public partial class StockPage : RoutedView, IQueryAttributable
 
     private async Task RenderSelectedStockModeAsync(int renderVersion)
     {
+        _stockModeContentReady = false;
         try
         {
             await RenderStockFormAsync(null, renderVersion);
+            if (renderVersion == _renderVersion)
+            {
+                _stockModeViews[_activeStockMode] = Workspace.Children.ToList();
+                _stockModeContentReady = true;
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
             if (renderVersion != _renderVersion)
                 return;
+            _stockModeContentReady = false;
             Workspace.Children.Clear();
             AddHeading(GetPageTitle(), "The inventory service could not complete this request.");
             AddMessage(exception.Message, true);

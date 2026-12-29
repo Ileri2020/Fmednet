@@ -16,9 +16,18 @@
                 <utility:GlobalSearch ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
                                       UseOnlineData="True"
                                       Placeholder="Search medicines and healthcare products" />
-                <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference ProductRoot}}"
-                                   IsVisible="{Binding IsLoading, Source={x:Reference ProductRoot}}"
-                                   Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                <ui:TailwindGrid IsVisible="{Binding IsLoading, Source={x:Reference ProductRoot}}"
+                                 Gap="{StaticResource TWSpacing3}"
+                                 ui:TailwindStyle.Classes="grid-cols-1 lg:grid-cols-2 gap-3">
+                    <ui:SkeletonPlaceholder HeightRequest="300" />
+                    <VerticalStackLayout Spacing="{StaticResource TWSpacing3}">
+                        <ui:SkeletonPlaceholder HeightRequest="22" WidthRequest="140" />
+                        <ui:SkeletonPlaceholder HeightRequest="34" />
+                        <ui:SkeletonPlaceholder HeightRequest="24" WidthRequest="170" />
+                        <ui:SkeletonPlaceholder HeightRequest="82" />
+                        <ui:SkeletonPlaceholder HeightRequest="46" />
+                    </VerticalStackLayout>
+                </ui:TailwindGrid>
                 <Label Text="{Binding StatusMessage, Source={x:Reference ProductRoot}}"
                        IsVisible="{Binding HasStatus, Source={x:Reference ProductRoot}}"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />

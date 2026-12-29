@@ -5,6 +5,7 @@
              x:Class="EEE.Components.Utility.ConcernGrid"
              x:Name="Root">
     <VerticalStackLayout Spacing="{StaticResource TWSpacing2_5}" Padding="{StaticResource TWSpacing4}"
+                         VerticalOptions="Start"
                          ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto px-4 py-12 md:py-16">
         <Label Text="Shop by Health Concern" FontSize="{StaticResource TWText2Xl}" FontAttributes="Bold" HorizontalTextAlignment="Center"
                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
@@ -13,6 +14,8 @@
         <ui:TailwindFlexLayout Direction="Row"
                     Wrap="Wrap"
                     Justify="Center"
+                    AlignContent="Start"
+                    VerticalOptions="Start"
                     Gap="{StaticResource TWSpacing4}"
                     ui:TailwindStyle.Classes="flex-row flex-wrap justify-center gap-4"
                     BindableLayout.ItemsSource="{Binding Concerns, Source={x:Reference Root}}">

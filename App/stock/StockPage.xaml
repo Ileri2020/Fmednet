@@ -21,7 +21,11 @@
                     <Label x:Name="WorkspaceSubtitle"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                     <ContentView x:Name="WorkspaceNavigation" />
-                    <ActivityIndicator x:Name="AccessLoading" IsVisible="False" IsRunning="False" HorizontalOptions="Start" />
+                    <VerticalStackLayout x:Name="AccessLoading" IsVisible="False" Spacing="{StaticResource TWSpacing2}">
+                        <ui:SkeletonPlaceholder HeightRequest="20" WidthRequest="220" />
+                        <ui:SkeletonPlaceholder HeightRequest="44" />
+                        <ui:SkeletonPlaceholder HeightRequest="44" />
+                    </VerticalStackLayout>
                     <VerticalStackLayout x:Name="Workspace" Spacing="{StaticResource TWSpacing3}" />
                 </VerticalStackLayout>
             </app:RouteScrollView>

@@ -44,8 +44,6 @@
         <ui:Button Text="Continue with Facebook" Variant="Outline" IsEnabled="False" />
         <ui:Button Text="Already have an account? Login" Variant="Ghost"
                    Command="{Binding LoginCommand, Source={x:Reference Root}}" />
-        <ActivityIndicator IsRunning="{Binding IsSubmitting, Source={x:Reference Root}}"
-                           IsVisible="{Binding IsSubmitting, Source={x:Reference Root}}" />
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasError, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasSuccess, Source={x:Reference Root}}"

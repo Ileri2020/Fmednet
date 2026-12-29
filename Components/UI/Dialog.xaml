@@ -12,10 +12,10 @@
                 BackgroundColor="{StaticResource ThemeTransparent}"
                 Clicked="OnBackdropClicked" />
         <Border Padding="24"
-                Margin="24"
-                MaximumWidthRequest="560"
+                Margin="8"
+                MaximumWidthRequest="768"
                 VerticalOptions="Center"
-                HorizontalOptions="Center"
+                HorizontalOptions="Fill"
                 Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                 StrokeShape="RoundRectangle 12"
                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">

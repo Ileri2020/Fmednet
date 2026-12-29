@@ -26,7 +26,15 @@
                            IsEnabled="{Binding CanRefresh, Source={x:Reference Root}}" />
             </Grid>
 
-            <ScrollView Orientation="Horizontal">
+            <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                                 Spacing="{StaticResource TWSpacing2}">
+                <ui:SkeletonPlaceholder HeightRequest="48" />
+                <ui:SkeletonPlaceholder HeightRequest="48" />
+                <ui:SkeletonPlaceholder HeightRequest="48" />
+                <ui:SkeletonPlaceholder HeightRequest="48" />
+            </VerticalStackLayout>
+
+            <ScrollView Orientation="Horizontal" IsVisible="{Binding HasLoaded, Source={x:Reference Root}}">
                 <ui:Table WidthRequest="960" HeightRequest="440"
                           ItemsSource="{Binding FilteredUsers, Source={x:Reference Root}}"
                           SelectionMode="Single"
@@ -113,8 +121,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}" IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
-                               Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
             <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                    TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
         </VerticalStackLayout>

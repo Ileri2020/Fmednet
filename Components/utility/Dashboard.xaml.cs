@@ -45,7 +45,6 @@ public partial class Dashboard : ContentView
             return;
         IsLoading = true;
         HasStatus = false;
-        MetricCards.Children.Clear();
         try
         {
             var from = DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
@@ -53,6 +52,7 @@ public partial class Dashboard : ContentView
             var data = await InventoryApi.GetAsync<System.Text.Json.JsonElement>(
                 ApiBaseUrl,
                 $"api/analytics?from={Uri.EscapeDataString(from)}&to={Uri.EscapeDataString(to)}");
+            MetricCards.Children.Clear();
             if (data.ValueKind == System.Text.Json.JsonValueKind.Object)
             {
                 if (data.TryGetProperty("kpis", out var kpis) && kpis.ValueKind == System.Text.Json.JsonValueKind.Object)

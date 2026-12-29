@@ -26,6 +26,55 @@
                                   UserRole="visitor"
                                   IsAuthenticated="False" />
 
+                    <VerticalStackLayout x:Name="HomeLoadingShell" Spacing="{StaticResource TWSpacing3}"
+                                         Padding="16" IsVisible="True">
+                        <ui:SkeletonPlaceholder HeightRequest="24" WidthRequest="190"
+                                                HorizontalOptions="Start" />
+                        <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="SpaceBetween"
+                                    AlignItems="Start">
+                            <Border WidthRequest="160" HeightRequest="205" Padding="10"
+                                    Margin="0,0,8,8" StrokeThickness="1"
+                                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                    StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                <VerticalStackLayout Spacing="8">
+                                    <ui:SkeletonPlaceholder HeightRequest="125" />
+                                    <ui:SkeletonPlaceholder HeightRequest="16" />
+                                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="90" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border WidthRequest="160" HeightRequest="205" Padding="10"
+                                    Margin="0,0,8,8" StrokeThickness="1"
+                                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                    StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                <VerticalStackLayout Spacing="8">
+                                    <ui:SkeletonPlaceholder HeightRequest="125" />
+                                    <ui:SkeletonPlaceholder HeightRequest="16" />
+                                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="90" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border WidthRequest="160" HeightRequest="205" Padding="10"
+                                    Margin="0,0,8,8" StrokeThickness="1"
+                                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                                    StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
+                                <VerticalStackLayout Spacing="8">
+                                    <ui:SkeletonPlaceholder HeightRequest="125" />
+                                    <ui:SkeletonPlaceholder HeightRequest="16" />
+                                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="90" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="HomeLoadError" IsVisible="False"
+                                         Spacing="{StaticResource TWSpacing2}" Padding="16">
+                        <Label Text="Homepage content could not be loaded."
+                               TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
+                        <ui:Button Text="Try again" HorizontalOptions="Start"
+                                   Clicked="OnRetryHomeLoadClicked" />
+                    </VerticalStackLayout>
+
                     <utility:CommonMedications x:Name="HomeCommonMedications"
                                                IsLoadEnabled="False"
                                                ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}" />

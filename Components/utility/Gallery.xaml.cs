@@ -12,6 +12,7 @@ public partial class Gallery : ContentView
     public static readonly BindableProperty ApiBaseUrlProperty = BindableProperty.Create(nameof(ApiBaseUrl), typeof(string), typeof(Gallery), string.Empty);
     public static readonly BindableProperty UserRoleProperty = BindableProperty.Create(nameof(UserRole), typeof(string), typeof(Gallery), "customer");
     public static readonly BindableProperty IsLoadingProperty = BindableProperty.Create(nameof(IsLoading), typeof(bool), typeof(Gallery), false);
+    public static readonly BindableProperty HasLoadedProperty = BindableProperty.Create(nameof(HasLoaded), typeof(bool), typeof(Gallery), false);
     public static readonly BindableProperty HasStatusProperty = BindableProperty.Create(nameof(HasStatus), typeof(bool), typeof(Gallery), false);
     public static readonly BindableProperty StatusMessageProperty = BindableProperty.Create(nameof(StatusMessage), typeof(string), typeof(Gallery), string.Empty);
 
@@ -31,6 +32,7 @@ public partial class Gallery : ContentView
     public string ApiBaseUrl { get => (string)GetValue(ApiBaseUrlProperty); set => SetValue(ApiBaseUrlProperty, value); }
     public string UserRole { get => (string)GetValue(UserRoleProperty); set => SetValue(UserRoleProperty, value); }
     public bool IsLoading { get => (bool)GetValue(IsLoadingProperty); private set => SetValue(IsLoadingProperty, value); }
+    public bool HasLoaded { get => (bool)GetValue(HasLoadedProperty); private set => SetValue(HasLoadedProperty, value); }
     public bool HasStatus { get => (bool)GetValue(HasStatusProperty); private set => SetValue(HasStatusProperty, value); }
     public string StatusMessage { get => (string)GetValue(StatusMessageProperty); private set => SetValue(StatusMessageProperty, value); }
     public ObservableCollection<GalleryProductView> Products { get; }
@@ -63,6 +65,7 @@ public partial class Gallery : ContentView
         }
         finally
         {
+            HasLoaded = true;
             IsLoading = false;
         }
     }

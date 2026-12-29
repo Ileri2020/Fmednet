@@ -11,8 +11,12 @@
                       ReturnType="Search" />
             <ui:Button Grid.Column="1" Text="Search" Command="{Binding SearchCommand, Source={x:Reference Root}}" />
         </Grid>
-        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
-                           IsVisible="{Binding IsLoading, Source={x:Reference Root}}" />
+        <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                             Spacing="{StaticResource TWSpacing1}">
+            <ui:SkeletonPlaceholder HeightRequest="42" />
+            <ui:SkeletonPlaceholder HeightRequest="42" />
+            <ui:SkeletonPlaceholder HeightRequest="42" />
+        </VerticalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
         <CollectionView ItemsSource="{Binding Results, Source={x:Reference Root}}"

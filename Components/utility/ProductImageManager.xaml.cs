@@ -76,7 +76,7 @@ public partial class ProductImageManager : ContentView
         _searchCancellation?.Dispose();
         _searchCancellation = new CancellationTokenSource();
         var cancellationToken = _searchCancellation.Token;
-        LegacySearchLoading.IsVisible = LegacySearchLoading.IsRunning = false;
+        LegacySearchLoading.IsVisible = false;
         Products.Clear();
         LegacySearchStatus.IsVisible = false;
 
@@ -86,7 +86,7 @@ public partial class ProductImageManager : ContentView
             return;
         }
 
-        LegacySearchLoading.IsVisible = LegacySearchLoading.IsRunning = true;
+        LegacySearchLoading.IsVisible = true;
         try
         {
             await Task.Delay(250, cancellationToken);
@@ -119,7 +119,7 @@ public partial class ProductImageManager : ContentView
         finally
         {
             if (!cancellationToken.IsCancellationRequested)
-                LegacySearchLoading.IsVisible = LegacySearchLoading.IsRunning = false;
+                LegacySearchLoading.IsVisible = false;
         }
     }
 
@@ -128,7 +128,7 @@ public partial class ProductImageManager : ContentView
         if (sender is not Button { CommandParameter: LegacyProductImage source })
             return;
 
-        LegacySearchLoading.IsVisible = LegacySearchLoading.IsRunning = true;
+        LegacySearchLoading.IsVisible = true;
         try
         {
             if (string.IsNullOrWhiteSpace(_productId))
@@ -166,7 +166,7 @@ public partial class ProductImageManager : ContentView
         }
         finally
         {
-            LegacySearchLoading.IsVisible = LegacySearchLoading.IsRunning = false;
+            LegacySearchLoading.IsVisible = false;
         }
     }
 

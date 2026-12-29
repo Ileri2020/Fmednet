@@ -93,19 +93,43 @@ public partial class CountPage
             Size = AppButtonSize.Small,
             CornerRadius = 4,
             ButtonPadding = new Thickness(12, 6),
-            HorizontalOptions = LayoutOptions.Start
+            HorizontalOptions = LayoutOptions.Start,
+            AutomationId = mode
         };
+        _countModeButtons.Add(button);
         button.Command = new Command(() =>
         {
             if (_activeCountMode == mode)
                 return;
+
+            if (_countModeContentReady)
+                _countModeViews[_activeCountMode] = Workspace.Children.ToList();
             _activeCountMode = mode;
             _multiCountRenderVersion++;
             _individualCountLoadingTable = null;
             Workspace.Children.Clear();
-            _ = RenderCountTabInBackgroundAsync();
+            UpdateCountModeButtonStyles();
+            if (_countModeViews.TryGetValue(mode, out var cachedViews))
+            {
+                foreach (var view in cachedViews)
+                    Workspace.Children.Add(view);
+                _countModeContentReady = true;
+            }
+            else
+            {
+                _countModeContentReady = false;
+                _ = RenderCountTabInBackgroundAsync();
+            }
         });
         return button;
+    }
+
+    private void UpdateCountModeButtonStyles()
+    {
+        foreach (var button in _countModeButtons)
+            button.Variant = button.AutomationId == _activeCountMode
+                ? AppButtonVariant.Outline
+                : AppButtonVariant.Primary;
     }
 
     private AppButton CreateCountLinkButton(string text, string route)
@@ -126,8 +150,41 @@ public partial class CountPage
     private async Task RenderIndividualCountFormAsync(int renderVersion)
     {
         var loadingTable = CreateCountTableSkeleton();
-        _individualCountLoadingTable = loadingTable;
-        Workspace.Children.Add(loadingTable);
+        var loadingShell = new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(3),
+            Children =
+            {
+                new HorizontalStackLayout
+                {
+                    Spacing = TailwindScale.Space(2),
+                    Children =
+                    {
+                        CreateLabel("Preparing product count…", 14),
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 32, WidthRequest = 100 }
+                    }
+                },
+                new Border
+                {
+                    Padding = TailwindScale.Space(3),
+                    StrokeThickness = 1,
+                    Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                    Content = new VerticalStackLayout
+                    {
+                        Spacing = TailwindScale.Space(2),
+                        Children =
+                        {
+                            CreateLabel("Select product", 16, true),
+                            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 42 }
+                        }
+                    }
+                },
+                loadingTable
+            }
+        };
+        _individualCountLoadingTable = loadingShell;
+        Workspace.Children.Add(loadingShell);
 
         var productsTask = InventoryApi.GetAsync<StockCountProductsResponse>(
             PageLayout.ApiBaseUrl, $"api/inventory/count?date={_date:yyyy-MM-dd}");
@@ -141,7 +198,7 @@ public partial class CountPage
         _individualProducts = response.Products;
         RebindIndividualDraftProducts();
         var savedCounts = await savedCountsTask;
-        Workspace.Children.Remove(loadingTable);
+        Workspace.Children.Remove(loadingShell);
         if (ReferenceEquals(_individualCountLoadingTable, loadingTable))
             _individualCountLoadingTable = null;
 

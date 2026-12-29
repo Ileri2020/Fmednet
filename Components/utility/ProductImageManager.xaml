@@ -46,13 +46,16 @@
                     <Entry x:Name="LegacySearchEntry"
                            Placeholder="Type at least two letters of the product name"
                            TextChanged="OnLegacySearchTextChanged" />
-                    <ActivityIndicator x:Name="LegacySearchLoading" IsRunning="False" IsVisible="False" />
+                    <VerticalStackLayout x:Name="LegacySearchLoading" IsVisible="False" Spacing="6">
+                        <ui:SkeletonPlaceholder HeightRequest="58" />
+                        <ui:SkeletonPlaceholder HeightRequest="58" />
+                    </VerticalStackLayout>
                     <Label x:Name="LegacySearchStatus" IsVisible="False" FontSize="12" />
                     <CollectionView x:Name="LegacyResults" HeightRequest="300" SelectionMode="None">
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Grid ColumnDefinitions="58,*,Auto" ColumnSpacing="10" Padding="4">
-                                    <Image Source="{Binding ImageUrl}" WidthRequest="54" HeightRequest="54" Aspect="AspectFill" />
+                                    <ui:CachedImage Source="{Binding ImageUrl}" WidthRequest="54" HeightRequest="54" Aspect="AspectFill" />
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                         <Label Text="{Binding Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
                                         <Label Text="{Binding Description}" FontSize="12" LineBreakMode="TailTruncation" />

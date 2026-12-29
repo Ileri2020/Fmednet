@@ -91,17 +91,31 @@ public partial class DesktopSyncPage : RoutedView
         Workspace.Children.Clear();
         AddLabel("Local database sync", 26, true);
         AddLabel($"Compare this device's local records with the {AppEnvironment.Name} server. Sync is limited to signed-in staff and administrators.");
+        var loadingShell = CreateSyncLoadingShell();
+        Workspace.Children.Add(loadingShell);
 
 #if !INVENTORY_LOCAL_DB
+        Workspace.Children.Remove(loadingShell);
         AddLabel("Database synchronization is available in the inventory app only.");
         return;
 #else
-        var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
+        CommerceChatUser? user;
+        try
+        {
+            user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            Workspace.Children.Remove(loadingShell);
+            AddLabel($"Could not check sync access: {exception.Message}", 14, false, true);
+            return;
+        }
         var role = user?.Role?.ToLowerInvariant();
         var isAdmin = role == "admin";
         var isStaff = role == "staff";
         if (!isAdmin && !isStaff)
         {
+            Workspace.Children.Remove(loadingShell);
             AddLabel("Database synchronization is available to signed-in staff and administrators.");
             var openAccount = new Button { Text = "Open account" };
             openAccount.Clicked += async (_, _) => await PageLayout.NavigateToAsync("/account");
@@ -112,6 +126,7 @@ public partial class DesktopSyncPage : RoutedView
         refresh.Clicked += async (_, _) => await LoadAsync();
         Workspace.Children.Add(refresh);
 
+        List<View> modelLoadingShells = [];
         try
         {
             var catalog = await FetchAsync<SyncCatalogResponse>("api/desktop-sync");
@@ -132,15 +147,24 @@ public partial class DesktopSyncPage : RoutedView
             }
         }
 
+        Workspace.Children.Remove(loadingShell);
         if (_models.Count == 0)
         {
             AddLabel("Connect to the server once to load the database object catalog.");
             return;
         }
 
-        var syncStates = new Dictionary<string, DesktopSyncModelState?>(StringComparer.Ordinal);
         foreach (var model in _models)
         {
+            var shell = CreateModelLoadingShell(model.Label);
+            modelLoadingShells.Add(shell);
+            Workspace.Children.Add(shell);
+        }
+
+        var syncStates = new Dictionary<string, DesktopSyncModelState?>(StringComparer.Ordinal);
+        for (var index = 0; index < _models.Count; index++)
+        {
+            var model = _models[index];
             model.LocalCount = await DesktopSyncDatabase.GetModelCountAsync(model.Name);
             var state = await DesktopSyncDatabase.GetModelStateAsync(model.Name);
             syncStates[model.Name] = state;
@@ -150,7 +174,10 @@ public partial class DesktopSyncPage : RoutedView
                 model.ConflictCount = state.ConflictCount;
                 model.StatusText = $"Last compared {state.SyncedAtUtc.ToLocalTime():g} · Local: {model.LocalCount} · Online: {state.RemoteCount} · Conflicts: {state.ConflictCount}";
             }
-            Workspace.Children.Add(CreateModelCard(model));
+            var shell = modelLoadingShells[index];
+            var position = Workspace.Children.IndexOf(shell);
+            Workspace.Children.Remove(shell);
+            Workspace.Children.Insert(position, CreateModelCard(model));
         }
 
         var syncAll = new Button
@@ -164,6 +191,41 @@ public partial class DesktopSyncPage : RoutedView
         await RenderConflictsAsync();
 #endif
     }
+
+    private static View CreateSyncLoadingShell() => new Border
+    {
+        Padding = 16,
+        Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+        Content = new VerticalStackLayout
+        {
+            Spacing = 12,
+            Children =
+            {
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 220 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 16 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 44 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 44 }
+            }
+        }
+    };
+
+    private static View CreateModelLoadingShell(string label) => new Border
+    {
+        Padding = 14,
+        Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+        Content = new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                new Label { Text = label, FontAttributes = FontAttributes.Bold },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 16 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 40, WidthRequest = 160 }
+            }
+        }
+    };
 
     private async Task SyncPreviouslySyncedModelsAsync(Button button)
     {

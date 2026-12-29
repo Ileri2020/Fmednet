@@ -62,8 +62,14 @@
                 <ui:Button Grid.Column="1" Text="Send" Command="{Binding SendCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanSend, Source={x:Reference Root}}" />
             </Grid>
         </Grid>
-        <ActivityIndicator Grid.ColumnSpan="{Binding GridColumnSpan, Source={x:Reference Root}}" IsRunning="{Binding IsLoading, Source={x:Reference Root}}" IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
-                           VerticalOptions="Start" Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <VerticalStackLayout Grid.Row="1" Grid.ColumnSpan="{Binding GridColumnSpan, Source={x:Reference Root}}"
+                             IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                             VerticalOptions="Start" Spacing="{StaticResource TWSpacing2}"
+                             Padding="{StaticResource TWPadding2}" InputTransparent="True">
+            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="Start" WidthRequest="240" />
+            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="End" WidthRequest="240" />
+            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="Start" WidthRequest="240" />
+        </VerticalStackLayout>
         <Label Grid.Row="2" Grid.ColumnSpan="{Binding GridColumnSpan, Source={x:Reference Root}}" Text="{Binding StatusMessage, Source={x:Reference Root}}"
                IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                VerticalOptions="End"

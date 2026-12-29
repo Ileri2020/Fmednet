@@ -69,7 +69,10 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             {
                 Workspace.Children.Add(CreateButton("Back to expenses", async () =>
                     await PageLayout.NavigateToAsync("/expenses"), outline: true));
+                var loadingShell = CreateExpenseHistorySkeleton();
+                Workspace.Children.Add(loadingShell);
                 var expenses = await LoadExpensesAsync();
+                Workspace.Children.Remove(loadingShell);
                 AddExpenseList(expenses);
                 return;
             }
@@ -81,6 +84,8 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            Workspace.Children.Remove(Workspace.Children.OfType<VerticalStackLayout>()
+                .FirstOrDefault(layout => layout.AutomationId == "ExpenseHistoryLoadingShell"));
             if (exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized })
             {
                 var returnTo = CreateRouteWithQuery("/expenses",
@@ -97,6 +102,19 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
     }
 
     private bool IsHistory => !string.IsNullOrWhiteSpace(_path);
+
+    private static View CreateExpenseHistorySkeleton() => new VerticalStackLayout
+    {
+        AutomationId = "ExpenseHistoryLoadingShell",
+        Spacing = TailwindScale.Space(2),
+        Children =
+        {
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 }
+        }
+    };
 
     private void ConfigureViewDialog()
     {

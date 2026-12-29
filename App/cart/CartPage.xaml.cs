@@ -37,28 +37,52 @@ public partial class CartPage : RoutedView, IQueryAttributable
             TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
         });
 
+        if (string.IsNullOrWhiteSpace(_selectedCartId))
+        {
+            var cart = CreateCartClient(CommerceSessionState.CurrentUser);
+            Workspace.Children.Add(cart);
+            Workspace.Children.Add(new Label
+            {
+                Text = "Saved orders",
+                FontSize = TailwindScale.Text("2xl"),
+                FontAttributes = FontAttributes.Bold
+            });
+        }
+        else
+        {
+            Workspace.Children.Add(CreateCartLoadingShell());
+        }
+
         try
         {
             _user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
             if (!string.IsNullOrWhiteSpace(_selectedCartId))
             {
+                Workspace.Children.Clear();
+                Workspace.Children.Add(new Label
+                {
+                    Text = "Your cart",
+                    FontSize = TailwindScale.Text("3xl"),
+                    FontAttributes = FontAttributes.Bold,
+                    TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
+                });
                 await RenderCartDetailsAsync(_selectedCartId);
                 return;
             }
 
-            var cart = new CartClient
+            var cartClient = Workspace.Children.OfType<CartClient>().FirstOrDefault();
+            if (cartClient is not null)
             {
-                ApiBaseUrl = PageLayout.ApiBaseUrl,
-                UserId = _user?.Id ?? string.Empty,
-                UserRole = _user?.Role ?? "customer",
-                Items = CommerceCartState.Shared.Items
-            };
-            cart.RequestFailed += async (_, exception) =>
-                await DisplayAlertAsync("Cart request failed", exception.Message, "OK");
-            Workspace.Children.Add(cart);
+                cartClient.UserId = _user?.Id ?? string.Empty;
+                cartClient.UserRole = _user?.Role ?? "customer";
+            }
 
             if (_user is null)
             {
+                var savedOrdersHeading = Workspace.Children.OfType<Label>()
+                    .FirstOrDefault(label => label.Text == "Saved orders");
+                if (savedOrdersHeading is not null)
+                    Workspace.Children.Remove(savedOrdersHeading);
                 Workspace.Children.Add(new Label { Text = "Sign in to save your order and continue to checkout." });
                 Workspace.Children.Add(CreateButton("Open my account", async () => await PageLayout.NavigateToAsync("/account")));
                 return;
@@ -68,6 +92,8 @@ public partial class CartPage : RoutedView, IQueryAttributable
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            Workspace.Children.Remove(Workspace.Children.OfType<VerticalStackLayout>()
+                .FirstOrDefault(layout => layout.AutomationId == "CartLoadingShell"));
             Workspace.Children.Add(new Label
             {
                 Text = $"Cart service unavailable: {exception.Message}",
@@ -78,23 +104,32 @@ public partial class CartPage : RoutedView, IQueryAttributable
 
     private async Task RenderOrderHistoryAsync()
     {
+        var loadingShell = CreateCartLoadingShell();
+        Workspace.Children.Add(loadingShell);
+        var carts = await InventoryApi.GetAsync<List<CommerceCart>>(PageLayout.ApiBaseUrl,
+            string.Equals(_user?.Role, "admin", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(_user?.Role, "staff", StringComparison.OrdinalIgnoreCase)
+                ? "api/dbhandler?model=cart&status=paid,unconfirmed"
+                : $"api/dbhandler?model=cart&userId={Uri.EscapeDataString(_user!.Id)}");
+        Workspace.Children.Remove(loadingShell);
+        if (carts.Count == 0)
+        {
+            Workspace.Children.Add(new Label
+            {
+                Text = "Saved orders",
+                FontSize = TailwindScale.Text("2xl"),
+                FontAttributes = FontAttributes.Bold
+            });
+            Workspace.Children.Add(new Label { Text = "No saved orders yet." });
+            return;
+        }
+
         Workspace.Children.Add(new Label
         {
             Text = "Saved orders",
             FontSize = TailwindScale.Text("2xl"),
             FontAttributes = FontAttributes.Bold
         });
-        var path = string.Equals(_user?.Role, "admin", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(_user?.Role, "staff", StringComparison.OrdinalIgnoreCase)
-            ? "api/dbhandler?model=cart&status=paid,unconfirmed"
-            : $"api/dbhandler?model=cart&userId={Uri.EscapeDataString(_user!.Id)}";
-        var carts = await InventoryApi.GetAsync<List<CommerceCart>>(PageLayout.ApiBaseUrl, path);
-        if (carts.Count == 0)
-        {
-            Workspace.Children.Add(new Label { Text = "No saved orders yet." });
-            return;
-        }
-
         if (IsAdminOrStaff())
         {
             var search = new SearchBar { Placeholder = "Search orders, status or customer" };
@@ -156,6 +191,36 @@ public partial class CartPage : RoutedView, IQueryAttributable
         details.RequestFailed += async (_, exception) =>
             await DisplayAlertAsync("Order request failed", exception.Message, "OK");
         Workspace.Children.Add(details);
+    }
+
+    private CartClient CreateCartClient(CommerceChatUser? user)
+    {
+        var cart = new CartClient
+        {
+            ApiBaseUrl = PageLayout.ApiBaseUrl,
+            UserId = user?.Id ?? string.Empty,
+            UserRole = user?.Role ?? "customer",
+            Items = CommerceCartState.Shared.Items
+        };
+        cart.RequestFailed += async (_, exception) =>
+            await DisplayAlertAsync("Cart request failed", exception.Message, "OK");
+        return cart;
+    }
+
+    private static View CreateCartLoadingShell()
+    {
+        var shell = new VerticalStackLayout
+        {
+            AutomationId = "CartLoadingShell",
+            Spacing = TailwindScale.Space(3),
+            Children =
+            {
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 180 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 86 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 86 }
+            }
+        };
+        return shell;
     }
 
     private static string? GetQueryValue(IDictionary<string, object> query, string key) =>

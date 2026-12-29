@@ -39,8 +39,8 @@
                 <Label Text="I agree to the Returns Policy. Medicines are generally non-returnable once dispensed."
                        FontSize="12" VerticalOptions="Center" HorizontalOptions="Fill" />
             </HorizontalStackLayout>
-            <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
-                               IsVisible="{Binding IsLoading, Source={x:Reference Root}}" />
+            <ui:SkeletonPlaceholder HeightRequest="42"
+                                    IsVisible="{Binding IsLoading, Source={x:Reference Root}}" />
             <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                    TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
         </VerticalStackLayout>

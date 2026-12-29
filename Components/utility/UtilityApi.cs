@@ -212,20 +212,24 @@ internal static class UtilityApi
 
     private static bool CanPersistPublicCatalogResponse(Uri uri)
     {
-        if (!uri.AbsolutePath.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
-            return false;
+        var isHomepage = uri.AbsolutePath.EndsWith("/api/homepage", StringComparison.OrdinalIgnoreCase);
+        if (!isHomepage)
+        {
+            if (!uri.AbsolutePath.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
+                return false;
 
-        var model = GetQueryValue(uri.Query, "model");
-        var isPublicCatalogModel = new[]
-            { "product", "featuredProduct", "category", "brand", "activeIngredient", "healthConcern" }
-            .Any(catalogModel => string.Equals(model, catalogModel, StringComparison.OrdinalIgnoreCase));
-        if (!isPublicCatalogModel)
-            return false;
-        if (GetQueryValue(uri.Query, "userId") is not null
-            || GetQueryValue(uri.Query, "code") is not null
-            || GetQueryValue(uri.Query, "ownerId") is not null
-            || GetQueryValue(uri.Query, "creatorId") is not null)
-            return false;
+            var model = GetQueryValue(uri.Query, "model");
+            var isPublicCatalogModel = new[]
+                { "product", "featuredProduct", "category", "brand", "activeIngredient", "healthConcern" }
+                .Any(catalogModel => string.Equals(model, catalogModel, StringComparison.OrdinalIgnoreCase));
+            if (!isPublicCatalogModel)
+                return false;
+            if (GetQueryValue(uri.Query, "userId") is not null
+                || GetQueryValue(uri.Query, "code") is not null
+                || GetQueryValue(uri.Query, "ownerId") is not null
+                || GetQueryValue(uri.Query, "creatorId") is not null)
+                return false;
+        }
 
         return CommerceSessionState.HasCheckedSession
             && CommerceSessionState.CurrentUser is null;
@@ -324,8 +328,8 @@ internal static class UtilityApi
     private static string? GetApiResponseCacheKey(Uri uri)
     {
             var path = uri.AbsolutePath;
-            var cacheable = false;
-            if (path.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
+            var cacheable = path.EndsWith("/api/homepage", StringComparison.OrdinalIgnoreCase);
+            if (!cacheable && path.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
             {
                 var model = GetQueryValue(uri.Query, "model");
                 cacheable = string.Equals(model, "product", StringComparison.OrdinalIgnoreCase)
@@ -337,7 +341,7 @@ internal static class UtilityApi
                     || string.Equals(model, "healthConcern", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(model, "post", StringComparison.OrdinalIgnoreCase);
             }
-            else
+            else if (!cacheable)
             {
                 cacheable = path.EndsWith("/api/analytics", StringComparison.OrdinalIgnoreCase)
                     || path.EndsWith("/api/inventory/products", StringComparison.OrdinalIgnoreCase)

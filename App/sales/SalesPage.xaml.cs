@@ -109,7 +109,7 @@ public partial class SalesPage : RoutedView
         MultiSalesHost.IsVisible = false;
         _multiSalesTab?.SetEmbeddedActive(false);
         SignInRequiredPrompt.IsVisible = false;
-        AccessLoading.IsVisible = AccessLoading.IsRunning = true;
+        AccessLoading.IsVisible = true;
         Workspace.Children.Clear();
         try
         {
@@ -123,12 +123,14 @@ public partial class SalesPage : RoutedView
 
             if (!HasSalesAccess(user.Role))
             {
+                AccessLoading.IsVisible = false;
                 SetHeading("Access restricted", $"You are signed in as {user.Role}, but Quick sales is limited to staff and administrators.");
                 Workspace.Children.Add(CreateActionButton("Open my account", async () =>
                     await PageLayout.NavigateToAsync("/account"), outline: true));
                 return;
             }
 
+            AccessLoading.IsVisible = false;
             SetHeading(string.Empty, string.Empty);
             BuildQuickSalesWorkspace();
             await LoadCatalogAsync();
@@ -158,7 +160,7 @@ public partial class SalesPage : RoutedView
         }
         finally
         {
-            AccessLoading.IsVisible = AccessLoading.IsRunning = false;
+            AccessLoading.IsVisible = false;
         }
     }
 
@@ -184,7 +186,7 @@ public partial class SalesPage : RoutedView
 
         Dispatcher.Dispatch(() =>
         {
-            if (SignInRequiredPrompt.IsVisible || AccessLoading.IsRunning)
+            if (SignInRequiredPrompt.IsVisible || AccessLoading.IsVisible)
                 _ = RefreshAfterSignInAsync();
         });
     }

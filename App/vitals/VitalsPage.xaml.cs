@@ -32,18 +32,32 @@ public partial class VitalsPage : RoutedView
         Workspace.Children.Clear();
         AddLabel("Vitals", 30, true);
         AddLabel("Record blood pressure and pulse, and review a customer's saved readings.");
+        var loadingShell = new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(3),
+            Children =
+            {
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 180 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 110 }
+            }
+        };
+        Workspace.Children.Add(loadingShell);
         try
         {
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
             if (!string.Equals(user?.Role, "admin", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(user?.Role, "staff", StringComparison.OrdinalIgnoreCase))
             {
+                Workspace.Children.Remove(loadingShell);
                 AddLabel("Only authorized staff can record or view customer vital readings.", 16, true, true);
                 return;
             }
 
             _customers.Clear();
             _customers.AddRange(await InventoryApi.GetAsync<List<string>>(PageLayout.ApiBaseUrl, "api/inventory/customers"));
+            Workspace.Children.Remove(loadingShell);
             _search = new Entry { Placeholder = "Search customer name" };
             _customerPicker = new Picker { Title = "Select customer", ItemsSource = _customers };
             _search.TextChanged += (_, args) =>
@@ -115,6 +129,7 @@ public partial class VitalsPage : RoutedView
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            Workspace.Children.Remove(loadingShell);
             AddLabel($"Vitals service unavailable: {exception.Message}", error: true);
         }
     }

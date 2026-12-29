@@ -12,12 +12,36 @@
             <ui:Button Grid.Column="1" Text="Refresh" Variant="Outline"
                        Command="{Binding RefreshCommand, Source={x:Reference Root}}" />
         </Grid>
-        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
-                           IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
-                           Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <ui:TailwindGrid IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                         Gap="10" ui:TailwindStyle.Classes="grid-cols-2">
+            <Border StrokeShape="RoundRectangle 12" StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}">
+                <VerticalStackLayout Spacing="8">
+                    <ui:SkeletonPlaceholder HeightRequest="150" CornerRadius="0" />
+                    <VerticalStackLayout Padding="10" Spacing="6">
+                        <ui:SkeletonPlaceholder HeightRequest="16" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" />
+                        <ui:SkeletonPlaceholder HeightRequest="40" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+            <Border StrokeShape="RoundRectangle 12" StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}">
+                <VerticalStackLayout Spacing="8">
+                    <ui:SkeletonPlaceholder HeightRequest="150" CornerRadius="0" />
+                    <VerticalStackLayout Padding="10" Spacing="6">
+                        <ui:SkeletonPlaceholder HeightRequest="16" />
+                        <ui:SkeletonPlaceholder HeightRequest="14" />
+                        <ui:SkeletonPlaceholder HeightRequest="40" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </ui:TailwindGrid>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
-        <CollectionView ItemsSource="{Binding Products, Source={x:Reference Root}}" HeightRequest="640">
+        <CollectionView ItemsSource="{Binding Products, Source={x:Reference Root}}"
+                        IsVisible="{Binding HasLoaded, Source={x:Reference Root}}"
+                        HeightRequest="640">
             <CollectionView.ItemsLayout>
                 <GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="10" VerticalItemSpacing="10" />
             </CollectionView.ItemsLayout>

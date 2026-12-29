@@ -12,7 +12,11 @@
             <ui:Button Text="Export CSV" Command="{Binding ExportCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanExport, Source={x:Reference Root}}" />
             <ui:Button Grid.Column="1" Text="Import CSV" Variant="Outline" Command="{Binding ImportCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanImport, Source={x:Reference Root}}" />
         </ui:ResponsiveGrid>
-        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}" IsVisible="{Binding IsLoading, Source={x:Reference Root}}" Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                             Spacing="{StaticResource TWSpacing2}">
+            <ui:SkeletonPlaceholder HeightRequest="16" WidthRequest="180" />
+            <ui:SkeletonPlaceholder HeightRequest="42" />
+        </VerticalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
         <CollectionView ItemsSource="{Binding Errors, Source={x:Reference Root}}" IsVisible="{Binding HasErrors, Source={x:Reference Root}}" HeightRequest="{StaticResource TWSize40}">

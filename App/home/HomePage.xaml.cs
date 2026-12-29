@@ -85,6 +85,11 @@ public partial class HomePage : RoutedView
 
     private async Task LoadHomeDataAsync()
     {
+        if (!_homeDataLoaded)
+        {
+            HomeLoadError.IsVisible = false;
+            HomeLoadingShell.IsVisible = true;
+        }
         try
         {
             var uri = UtilityApi.CreateUri(PageLayout.ApiBaseUrl, "api/homepage");
@@ -108,12 +113,20 @@ public partial class HomePage : RoutedView
                 HomeCategories.ApplyHomeData(data.Categories);
                 HomeIngredients.ApplyHomeData(data.Ingredients);
                 HomeProducts.ApplyHomeData(data.FeaturedProducts);
+                HomeLoadingShell.IsVisible = false;
+                HomeLoadError.IsVisible = false;
             });
             _homeDataLoaded = true;
             QueueNearbySectionActivation();
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            if (!_homeDataLoaded)
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    HomeLoadingShell.IsVisible = false;
+                    HomeLoadError.IsVisible = true;
+                });
             PageLayout.ShowNotification(
                 "Home content unavailable",
                 "Homepage content could not be loaded. Please try again.");
@@ -121,9 +134,23 @@ public partial class HomePage : RoutedView
         }
     }
 
+    private async void OnRetryHomeLoadClicked(object? sender, EventArgs args)
+    {
+        try
+        {
+            await LoadHomeDataAsync();
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Unable to retry homepage content: {exception.Message}");
+        }
+    }
+
     private void OnHomeLoaded(object? sender, EventArgs args)
     {
         CommerceSessionState.CurrentUserChanged += OnCurrentUserChanged;
+        UtilityApi.ApiResponseCacheRefreshed += OnApiResponseCacheRefreshed;
         HomeScroll.Scrolled += OnHomeScrolled;
         HomeScroll.SizeChanged += OnHomeLayoutChanged;
         UpdateSessionBindings();
@@ -133,8 +160,34 @@ public partial class HomePage : RoutedView
     private void OnHomeUnloaded(object? sender, EventArgs args)
     {
         CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
+        UtilityApi.ApiResponseCacheRefreshed -= OnApiResponseCacheRefreshed;
         HomeScroll.Scrolled -= OnHomeScrolled;
         HomeScroll.SizeChanged -= OnHomeLayoutChanged;
+    }
+
+    private void OnApiResponseCacheRefreshed(string requestUri)
+    {
+        if (string.IsNullOrWhiteSpace(PageLayout.ApiBaseUrl) || !_homeDataLoaded || !IsLoaded
+            || (PageLayout.CurrentPath != "/"
+                && !NavigationUtility.IsActiveRoute(PageLayout.CurrentPath, "/home")))
+            return;
+
+        var homeRequest = UtilityApi.CreateUri(PageLayout.ApiBaseUrl, "api/homepage").AbsoluteUri;
+        if (!string.Equals(requestUri, homeRequest, StringComparison.Ordinal))
+            return;
+
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            try
+            {
+                await LoadHomeDataAsync();
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
+            {
+                System.Diagnostics.Debug.WriteLine($"Unable to refresh cached homepage content: {exception.Message}");
+            }
+        });
     }
 
     private void OnHomeScrolled(object? sender, ScrolledEventArgs args) =>
@@ -164,7 +217,7 @@ public partial class HomePage : RoutedView
             return;
 
         var scrollTop = HomeScroll.ScrollY;
-        var prefetchDistance = Math.Clamp(viewportHeight * 0.2, 120, 240);
+        var prefetchDistance = viewportHeight * 0.3;
         var activationTop = Math.Max(0, scrollTop - prefetchDistance);
         var activationBottom = scrollTop + viewportHeight + prefetchDistance;
 

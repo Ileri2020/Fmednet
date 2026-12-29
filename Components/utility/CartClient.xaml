@@ -99,8 +99,15 @@
                 </Border>
             </VerticalStackLayout>
         </ui:TailwindGrid>
-        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}" IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
-                           Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <Border IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                Padding="12"
+                Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
+                StrokeShape="RoundRectangle 10">
+            <VerticalStackLayout Spacing="8">
+                <ui:SkeletonPlaceholder HeightRequest="16" WidthRequest="140" />
+                <ui:SkeletonPlaceholder HeightRequest="38" />
+            </VerticalStackLayout>
+        </Border>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
     </VerticalStackLayout>

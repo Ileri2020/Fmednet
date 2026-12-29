@@ -23,10 +23,9 @@
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                             <Label Text="Send a private message to our pharmacy team and continue the conversation here."
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-                            <ActivityIndicator IsVisible="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
-                                               IsRunning="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
-                                               HorizontalOptions="Start"
-                                               Color="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
+                            <ui:SkeletonPlaceholder IsVisible="{Binding IsLoadingIdentity, Source={x:Reference Root}}"
+                                                    HeightRequest="18" WidthRequest="220"
+                                                    HorizontalOptions="Start" />
                         </VerticalStackLayout>
 
                         <Border x:Name="SignInPanel" IsVisible="False"

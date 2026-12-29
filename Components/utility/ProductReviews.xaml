@@ -25,8 +25,11 @@
         </ui:Card>
         <Label Text="{Binding ReviewsTitle, Source={x:Reference Root}}" FontSize="19" FontAttributes="Bold"
                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
-                           IsVisible="{Binding IsLoading, Source={x:Reference Root}}" />
+        <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                             Spacing="{StaticResource TWSpacing2}">
+            <ui:SkeletonPlaceholder HeightRequest="78" />
+            <ui:SkeletonPlaceholder HeightRequest="78" />
+        </VerticalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
         <Label Text="No reviews yet. Be the first to share your experience." IsVisible="{Binding IsEmpty, Source={x:Reference Root}}"

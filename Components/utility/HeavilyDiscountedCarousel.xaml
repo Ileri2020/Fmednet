@@ -47,7 +47,7 @@
                              HeightRequest="340"
                              ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
                              MediumColumns="3" LargeColumns="4" ExtraLargeColumns="5" TwoXlColumns="5"
-                             AutoPlayIntervalSeconds="3.5"
+                             AutoPlay="False" AutoPlayIntervalSeconds="3.5"
                              HorizontalScrollBarVisibility="Never">
             <ui:AutoPlayCarousel.ItemsLayout>
                 <LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" />
@@ -92,7 +92,7 @@
                              HeightRequest="340"
                              ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
                              MediumColumns="3" LargeColumns="4" ExtraLargeColumns="5" TwoXlColumns="5"
-                             AutoPlayIntervalSeconds="3.5"
+                             AutoPlay="False" AutoPlayIntervalSeconds="3.5"
                              AutoPlayReverse="True"
                              HorizontalScrollBarVisibility="Never">
             <ui:AutoPlayCarousel.ItemsLayout>

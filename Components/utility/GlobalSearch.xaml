@@ -38,9 +38,12 @@
                 SelectedItem="{Binding SelectedPriceRange, Source={x:Reference Root}, Mode=TwoWay}"
                 TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
                 TitleColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-        <ActivityIndicator IsRunning="{Binding IsIndicatorVisible, Source={x:Reference Root}}"
-                           IsVisible="{Binding IsIndicatorVisible, Source={x:Reference Root}}"
-                           Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <VerticalStackLayout IsVisible="{Binding IsIndicatorVisible, Source={x:Reference Root}}"
+                             Spacing="{StaticResource TWSpacing2}">
+            <ui:SkeletonPlaceholder HeightRequest="58" />
+            <ui:SkeletonPlaceholder HeightRequest="58" />
+            <ui:SkeletonPlaceholder HeightRequest="58" />
+        </VerticalStackLayout>
         <CollectionView ItemsSource="{Binding Results, Source={x:Reference Root}}"
                         IsVisible="{Binding ShowResults, Source={x:Reference Root}}"
                         MaximumHeightRequest="440">

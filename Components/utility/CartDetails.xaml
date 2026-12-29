@@ -6,8 +6,12 @@
              x:Class="EEE.Components.Utility.CartDetails"
              x:Name="Root">
     <VerticalStackLayout Spacing="12" Padding="12">
-        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}" IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
-                           Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+        <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                             Spacing="{StaticResource TWSpacing2}">
+            <ui:SkeletonPlaceholder HeightRequest="48" />
+            <ui:SkeletonPlaceholder HeightRequest="84" />
+            <ui:SkeletonPlaceholder HeightRequest="84" />
+        </VerticalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
         <VerticalStackLayout IsVisible="{Binding HasCart, Source={x:Reference Root}}" Spacing="10">

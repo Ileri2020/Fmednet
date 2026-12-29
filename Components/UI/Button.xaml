@@ -9,7 +9,6 @@
     <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}"
                            HorizontalOptions="Fill"
                            VerticalOptions="Center">
-        <ActivityIndicator x:Name="LoadingIndicator" IsVisible="False" IsRunning="False" WidthRequest="18" HeightRequest="18" />
         <ContentView Content="{Binding LeadingContent, Source={x:Reference Root}}" VerticalOptions="Center" />
         <Grid HorizontalOptions="FillAndExpand">
             <Button x:Name="NativeButton"
@@ -22,7 +21,7 @@
                     Padding="{Binding ButtonPadding, Source={x:Reference Root}}"
                     MinimumHeightRequest="44" />
             <Label x:Name="ButtonTextLabel"
-                   Text="{Binding Text, Source={x:Reference Root}}"
+                   Text="{Binding DisplayText, Source={x:Reference Root}}"
                    FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
                    FontAttributes="{Binding FontAttributes, Source={x:Reference Root}}"
                    HorizontalTextAlignment="Center"

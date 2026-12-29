@@ -26,8 +26,11 @@
                                      MinimumHeightRequest="90" />
                         <ui:Button Text="{Binding IdentifyText, Source={x:Reference Root}}" FontAttributes="Bold"
                                    Command="{Binding ProcessCommand, Source={x:Reference Root}}" />
-                        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
-                                           IsVisible="{Binding IsLoading, Source={x:Reference Root}}" />
+                        <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
+                                             Spacing="{StaticResource TWSpacing2}">
+                            <ui:SkeletonPlaceholder HeightRequest="76" />
+                            <ui:SkeletonPlaceholder HeightRequest="76" />
+                        </VerticalStackLayout>
                         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Groups, Source={x:Reference Root}}" Spacing="12">

@@ -44,7 +44,7 @@
         <ui:AutoPlayCarousel x:Name="CategoryRowOneCarousel" ItemsSource="{Binding CategoryRowOne, Source={x:Reference Root}}"
                              HeightRequest="310" SmallColumns="3" MediumColumns="4" LargeColumns="6" ExtraLargeColumns="6" TwoXlColumns="6"
                              ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
-                             IsVisible="{Binding HasCategories, Source={x:Reference Root}}" AutoPlay="True" AutoPlayIntervalSeconds="8">
+                             IsVisible="{Binding HasCategories, Source={x:Reference Root}}" AutoPlay="False" AutoPlayIntervalSeconds="8">
             <ui:AutoPlayCarousel.ItemsLayout>
                 <LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" />
             </ui:AutoPlayCarousel.ItemsLayout>
@@ -64,7 +64,7 @@
         <ui:AutoPlayCarousel x:Name="CategoryRowTwoCarousel" ItemsSource="{Binding CategoryRowTwo, Source={x:Reference Root}}"
                              HeightRequest="310" SmallColumns="3" MediumColumns="4" LargeColumns="6" ExtraLargeColumns="6" TwoXlColumns="6"
                              ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto"
-                             IsVisible="{Binding HasCategories, Source={x:Reference Root}}" AutoPlay="True" AutoPlayReverse="True" AutoPlayIntervalSeconds="8">
+                             IsVisible="{Binding HasCategories, Source={x:Reference Root}}" AutoPlay="False" AutoPlayReverse="True" AutoPlayIntervalSeconds="8">
             <ui:AutoPlayCarousel.ItemsLayout><LinearItemsLayout Orientation="Horizontal" ItemSpacing="16" /></ui:AutoPlayCarousel.ItemsLayout>
             <ui:AutoPlayCarousel.ItemTemplate>
                 <DataTemplate><Border WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference CategoryRowTwoCarousel}}" HeightRequest="286" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 18" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"

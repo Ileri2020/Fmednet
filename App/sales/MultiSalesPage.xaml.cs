@@ -75,7 +75,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
     {
         var version = ++_renderVersion;
         Workspace.IsVisible = false;
-        AccessLoading.IsVisible = AccessLoading.IsRunning = true;
+        AccessLoading.IsVisible = true;
         AddHeading(GetPageTitle(), "Track daily and range-based sales.");
         AddNavigation();
         try
@@ -149,7 +149,7 @@ public partial class MultiSalesPage : RoutedView, IQueryAttributable
         }
         finally
         {
-            if (version == _renderVersion) AccessLoading.IsVisible = AccessLoading.IsRunning = false;
+            if (version == _renderVersion) AccessLoading.IsVisible = false;
         }
     }
 

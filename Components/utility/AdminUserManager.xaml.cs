@@ -17,6 +17,7 @@ public partial class AdminUserManager : ContentView
     public static readonly BindableProperty EditRoleProperty = BindableProperty.Create(nameof(EditRole), typeof(string), typeof(AdminUserManager), string.Empty, propertyChanged: OnEditRoleChanged);
     public static readonly BindableProperty EditVerificationStatusProperty = BindableProperty.Create(nameof(EditVerificationStatus), typeof(string), typeof(AdminUserManager), string.Empty);
     public static readonly BindableProperty IsLoadingProperty = BindableProperty.Create(nameof(IsLoading), typeof(bool), typeof(AdminUserManager), false, propertyChanged: OnLoadingChanged);
+    public static readonly BindableProperty HasLoadedProperty = BindableProperty.Create(nameof(HasLoaded), typeof(bool), typeof(AdminUserManager), false);
     public static readonly BindableProperty CanRefreshProperty = BindableProperty.Create(nameof(CanRefresh), typeof(bool), typeof(AdminUserManager), true);
     public static readonly BindableProperty CanSaveProperty = BindableProperty.Create(nameof(CanSave), typeof(bool), typeof(AdminUserManager), false);
     public static readonly BindableProperty HasSelectedUserProperty = BindableProperty.Create(nameof(HasSelectedUser), typeof(bool), typeof(AdminUserManager), false);
@@ -51,6 +52,7 @@ public partial class AdminUserManager : ContentView
     public string EditRole { get => (string)GetValue(EditRoleProperty); set => SetValue(EditRoleProperty, value); }
     public string EditVerificationStatus { get => (string)GetValue(EditVerificationStatusProperty); set => SetValue(EditVerificationStatusProperty, value); }
     public bool IsLoading { get => (bool)GetValue(IsLoadingProperty); private set => SetValue(IsLoadingProperty, value); }
+    public bool HasLoaded { get => (bool)GetValue(HasLoadedProperty); private set => SetValue(HasLoadedProperty, value); }
     public bool CanRefresh { get => (bool)GetValue(CanRefreshProperty); private set => SetValue(CanRefreshProperty, value); }
     public bool CanSave { get => (bool)GetValue(CanSaveProperty); private set => SetValue(CanSaveProperty, value); }
     public bool HasSelectedUser { get => (bool)GetValue(HasSelectedUserProperty); private set => SetValue(HasSelectedUserProperty, value); }
@@ -172,6 +174,7 @@ public partial class AdminUserManager : ContentView
         }
         finally
         {
+            HasLoaded = true;
             IsLoading = false;
         }
     }

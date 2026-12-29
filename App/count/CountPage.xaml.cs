@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using EEE.Components.Utility;
+using Microsoft.Maui.ApplicationModel;
 using TailwindScale = EEE.Components.UI.TailwindScale;
 
 namespace EEE.ClientApp.Pages;
@@ -16,6 +17,9 @@ public partial class CountPage : RoutedView, IQueryAttributable
     private string? _countId;
     private DateTime _date = DateTime.Today;
     private CommerceChatUser? _user;
+    private readonly Dictionary<string, List<Microsoft.Maui.IView>> _countModeViews = new(StringComparer.Ordinal);
+    private readonly List<EEE.Components.UI.Button> _countModeButtons = [];
+    private bool _countModeContentReady;
     private bool _isRendering;
     private bool _renderRequested;
     private int _multiCountRenderVersion;
@@ -33,6 +37,12 @@ public partial class CountPage : RoutedView, IQueryAttributable
         PageLayout.NavigationFailed += async (_, exception) =>
             await DisplayAlertAsync("Navigation unavailable", exception.Message, "OK");
         ManageInitialLoad();
+        Loaded += (_, _) =>
+        {
+            UtilityApi.RouteDataChanged -= OnCountRouteDataChanged;
+            UtilityApi.RouteDataChanged += OnCountRouteDataChanged;
+        };
+        Unloaded += (_, _) => UtilityApi.RouteDataChanged -= OnCountRouteDataChanged;
         Loaded += async (_, _) => await RunInitialLoadAsync(RenderAsync);
     }
 
@@ -74,6 +84,9 @@ public partial class CountPage : RoutedView, IQueryAttributable
     private async Task RenderPageAsync()
     {
         _multiCountRenderVersion++;
+        _countModeViews.Clear();
+        _countModeButtons.Clear();
+        _countModeContentReady = false;
         _individualCountLoadingTable = null;
         Workspace.Children.Clear();
         if (IsHistory)
@@ -81,7 +94,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
         else
         {
             AddHeading("Stock count", "Count products in the shared inventory.");
-            Workspace.Children.Add(CreateCountTableSkeleton());
+            AddCountFormLoadingShell();
         }
         try
         {
@@ -115,6 +128,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
             else
             {
                 Workspace.Children.Clear();
+                _countModeButtons.Clear();
                 _ = RenderCountTabInBackgroundAsync();
             }
         }
@@ -143,15 +157,87 @@ public partial class CountPage : RoutedView, IQueryAttributable
 
     private bool IsHistory => !string.IsNullOrWhiteSpace(_path);
 
+    private void AddCountFormLoadingShell()
+    {
+        var tabs = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
+        tabs.Children.Add(CreateLoadingCountModeButton("Individual stock count", EEE.Components.UI.ButtonVariant.Outline));
+        tabs.Children.Add(CreateLoadingCountModeButton("Multi stock count", EEE.Components.UI.ButtonVariant.Primary));
+        tabs.Children.Add(CreateLoadingCountModeButton("Count history", EEE.Components.UI.ButtonVariant.Primary));
+        var dateAndTemplateShell = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+            ColumnSpacing = TailwindScale.Space(2)
+        };
+        for (var column = 0; column < 2; column++)
+        {
+            var placeholder = new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 42 };
+            Grid.SetColumn(placeholder, column);
+            dateAndTemplateShell.Children.Add(placeholder);
+        }
+        Workspace.Children.Add(new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            Content = tabs,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never
+        });
+
+        Workspace.Children.Add(new VerticalStackLayout
+        {
+            Spacing = TailwindScale.Space(3),
+            Children =
+            {
+                new HorizontalStackLayout
+                {
+                    Spacing = TailwindScale.Space(2),
+                    Children =
+                    {
+                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = 22, HeightRequest = 22 },
+                        CreateLabel("Preparing count form…", 14)
+                    }
+                },
+                dateAndTemplateShell,
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 48 },
+                CreateCountTableSkeleton()
+            }
+        });
+    }
+
+    private static EEE.Components.UI.Button CreateLoadingCountModeButton(
+        string text,
+        EEE.Components.UI.ButtonVariant variant) =>
+        new()
+        {
+            Text = text,
+            Variant = variant,
+            Size = EEE.Components.UI.ButtonSize.Small,
+            IsEnabled = false
+        };
+
+    private void OnCountRouteDataChanged()
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            _countModeViews.Clear();
+            _countModeContentReady = false;
+        });
+    }
+
     private async Task RenderCountTabInBackgroundAsync()
     {
         var renderVersion = _multiCountRenderVersion;
+        _countModeContentReady = false;
         try
         {
             await RenderCountFormAsync();
+            if (renderVersion == _multiCountRenderVersion && !IsHistory)
+            {
+                _countModeViews[_activeCountMode] = Workspace.Children.ToList();
+                _countModeContentReady = true;
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            _countModeContentReady = false;
             if (renderVersion == _multiCountRenderVersion && !IsHistory)
             {
                 if (_individualCountLoadingTable is not null)
@@ -512,7 +598,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
                     Spacing = TailwindScale.Space(2),
                     Children =
                     {
-                        new ActivityIndicator { IsRunning = true, IsVisible = true, WidthRequest = 18, HeightRequest = 18 },
+                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = 22, HeightRequest = 22 },
                         CreateLabel("Loading stock count products…", 13)
                     }
                 },

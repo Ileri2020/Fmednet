@@ -71,8 +71,5 @@
             <ui:Button Text="Continue to account registration" Command="{Binding SignUpCommand, Source={x:Reference Root}}" />
             <ui:Button Text="Back to login" Variant="Ghost" Command="{Binding ReturnToLoginCommand, Source={x:Reference Root}}" />
         </VerticalStackLayout>
-        <ActivityIndicator IsRunning="{Binding IsLoading, Source={x:Reference Root}}"
-                           IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
-                           Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
     </VerticalStackLayout>
 </ContentView>

@@ -70,18 +70,31 @@ public partial class StockPage
                 return;
             }
 
+            var previousMode = _activeStockMode;
             _activeStockMode = mode;
             _path = string.Empty;
             _editId = null;
             _rangeTo = null;
             UpdateStockModeButtonStyles();
             var renderVersion = ++_renderVersion;
-            AccessLoading.IsVisible = AccessLoading.IsRunning = false;
+            AccessLoading.IsVisible = false;
             Workspace.IsVisible = true;
+            if (_stockModeContentReady)
+                _stockModeViews[previousMode] = Workspace.Children.ToList();
             Workspace.Children.Clear();
             AddHeading(GetPageTitle(), $"Connected to the {AppEnvironment.Name} inventory service.");
             AddNavigation();
-            _ = RenderSelectedStockModeAsync(renderVersion);
+            if (_stockModeViews.TryGetValue(mode, out var cachedViews))
+            {
+                foreach (var view in cachedViews)
+                    Workspace.Children.Add(view);
+                _stockModeContentReady = true;
+            }
+            else
+            {
+                _stockModeContentReady = false;
+                _ = RenderSelectedStockModeAsync(renderVersion);
+            }
         };
         return button;
     }
