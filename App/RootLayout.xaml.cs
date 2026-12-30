@@ -61,6 +61,8 @@ public partial class RootLayout : ContentView
                 if (bindable is RootLayout layout && newValue is bool isOpen)
                     layout.UpdateDrawerState(isOpen);
             });
+    public static readonly BindableProperty IsSignupOpenProperty =
+        BindableProperty.Create(nameof(IsSignupOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay);
     public static readonly BindableProperty IsCompactLayoutProperty =
         BindableProperty.Create(nameof(IsCompactLayout), typeof(bool), typeof(RootLayout), false,
             propertyChanged: (bindable, oldValue, newValue) =>
@@ -186,12 +188,14 @@ public partial class RootLayout : ContentView
         LoginCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            _ = NavigateToAsync("/account?auth=login");
+            SignupDrawer.IsOpen = false;
+            LoginDrawer.IsOpen = true;
         });
         SignupCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            _ = NavigateToAsync("/account?auth=signup");
+            LoginDrawer.IsOpen = false;
+            IsSignupOpen = true;
         });
         AccountCommand = new Command(async () =>
         {
@@ -225,6 +229,23 @@ public partial class RootLayout : ContentView
         BuildBottomTabs();
         UpdatePageContentWidth();
         UpdateDrawerState(false);
+        LoginDrawer.LoginSucceeded += (_, user) => CommerceSessionState.CurrentUser = user;
+        LoginDrawer.SignUpRequested += (_, _) =>
+        {
+            LoginDrawer.IsOpen = false;
+            IsSignupOpen = true;
+        };
+        SignupDrawer.LoginRequested += (_, _) =>
+        {
+            IsSignupOpen = false;
+            LoginDrawer.IsOpen = true;
+        };
+        SignupDrawer.SignupSucceeded += (_, _) =>
+        {
+            IsSignupOpen = false;
+            ShowNotification("Account created", "Your account is ready. Sign in to continue.");
+            LoginDrawer.IsOpen = true;
+        };
         _headerCartClient = new CartClient
         {
             Items = CommerceCartState.Shared.Items
@@ -452,7 +473,7 @@ public partial class RootLayout : ContentView
 
     private void PreparePresenterForHiddenRender(View presenter)
     {
-        presenter.IsVisible = true;
+        presenter.IsVisible = false;
         presenter.Opacity = 0;
         presenter.InputTransparent = true;
         presenter.TranslationX = GetRestingRouteOffset(presenter);
@@ -747,6 +768,7 @@ public partial class RootLayout : ContentView
     public bool ShowDrawerQuickFind => !IsInventoryPage(CurrentPath);
     public bool IsCartOpen { get => (bool)GetValue(IsCartOpenProperty); set => SetValue(IsCartOpenProperty, value); }
     public bool IsDrawerOpen { get => (bool)GetValue(IsDrawerOpenProperty); set => SetValue(IsDrawerOpenProperty, value); }
+    public bool IsSignupOpen { get => (bool)GetValue(IsSignupOpenProperty); set => SetValue(IsSignupOpenProperty, value); }
     public bool IsCompactLayout { get => (bool)GetValue(IsCompactLayoutProperty); set => SetValue(IsCompactLayoutProperty, value); }
     public bool IsProductEditOpen { get => (bool)GetValue(IsProductEditOpenProperty); set => SetValue(IsProductEditOpenProperty, value); }
     public string EditProductName { get => (string)GetValue(EditProductNameProperty); set => SetValue(EditProductNameProperty, value); }
