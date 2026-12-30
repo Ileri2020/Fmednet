@@ -94,25 +94,26 @@ public partial class App : Application
 				|| (application.UserAppTheme == AppTheme.Unspecified && application.RequestedTheme == AppTheme.Dark);
 			string ThemeKey(string name) => $"Theme{name}{(isDark ? "Dark" : "Light")}";
 			var foreground = ToWindowsColor((Color)application.Resources[ThemeKey("Foreground")]);
-			var background = ToWindowsColor((Color)application.Resources[ThemeKey("Primary")]);
-			var primaryForeground = ToWindowsColor((Color)application.Resources[ThemeKey("PrimaryForeground")]);
+			var background = ToWindowsColor((Color)application.Resources[ThemeKey("Surface")]);
 			var hoverBackground = ToWindowsColor((Color)application.Resources[ThemeKey("AccentSecondary")]);
 			var hoverForeground = foreground;
 			var secondary = ToWindowsColor((Color)application.Resources[ThemeKey("Secondary")]);
 			var secondaryForeground = ToWindowsColor((Color)application.Resources[ThemeKey("SecondaryForeground")]);
+			var titleBar = appWindow.TitleBar;
+			titleBar.PreferredTheme = isDark ? TitleBarTheme.Dark : TitleBarTheme.Light;
 
-			appWindow.TitleBar.BackgroundColor = background;
-			appWindow.TitleBar.ForegroundColor = primaryForeground;
-			appWindow.TitleBar.InactiveBackgroundColor = background;
-			appWindow.TitleBar.InactiveForegroundColor = primaryForeground;
-			appWindow.TitleBar.ButtonBackgroundColor = background;
-			appWindow.TitleBar.ButtonForegroundColor = primaryForeground;
-			appWindow.TitleBar.ButtonHoverBackgroundColor = hoverBackground;
-			appWindow.TitleBar.ButtonHoverForegroundColor = hoverForeground;
-			appWindow.TitleBar.ButtonPressedBackgroundColor = secondary;
-			appWindow.TitleBar.ButtonPressedForegroundColor = secondaryForeground;
-			appWindow.TitleBar.ButtonInactiveBackgroundColor = background;
-			appWindow.TitleBar.ButtonInactiveForegroundColor = primaryForeground;
+			titleBar.BackgroundColor = background;
+			titleBar.ForegroundColor = foreground;
+			titleBar.InactiveBackgroundColor = background;
+			titleBar.InactiveForegroundColor = foreground;
+			titleBar.ButtonBackgroundColor = background;
+			titleBar.ButtonForegroundColor = foreground;
+			titleBar.ButtonHoverBackgroundColor = hoverBackground;
+			titleBar.ButtonHoverForegroundColor = hoverForeground;
+			titleBar.ButtonPressedBackgroundColor = secondary;
+			titleBar.ButtonPressedForegroundColor = secondaryForeground;
+			titleBar.ButtonInactiveBackgroundColor = background;
+			titleBar.ButtonInactiveForegroundColor = foreground;
 		}
 	}
 

@@ -509,21 +509,31 @@
             <ui:ToastHost x:Name="AppToastHost" Grid.Row="1" ZIndex="120"
                           HorizontalOptions="End" VerticalOptions="Start" Margin="12" />
 
-            <utility:LoginPopup x:Name="LoginDrawer"
-                                Grid.Row="0" Grid.RowSpan="3"
-                                ZIndex="300"
-                                ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
-                                IsOpen="{Binding IsLoginOpen, Source={x:Reference Root}, Mode=TwoWay}"
-                                IsDesktop="{Binding IsDesktopLayout, Source={x:Reference Root}}"
-                                IsMobile="{Binding IsCompactLayout, Source={x:Reference Root}}" />
+            <ui:Drawer x:Name="MobileLoginDrawer"
+                       Grid.Row="0" Grid.RowSpan="3"
+                       Position="Bottom"
+                       Title="Log in"
+                       ZIndex="310" />
 
-            <utility:SignupPopup x:Name="SignupDrawer"
-                                 Grid.Row="0" Grid.RowSpan="3"
-                                 ZIndex="301"
-                                 ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
-                                 IsOpen="{Binding IsSignupOpen, Source={x:Reference Root}, Mode=TwoWay}"
-                                 IsDesktop="{Binding IsDesktopLayout, Source={x:Reference Root}}"
-                                 IsMobile="{Binding IsCompactLayout, Source={x:Reference Root}}" />
+            <ui:Sheet x:Name="DesktopLoginSheet"
+                      Grid.Row="0" Grid.RowSpan="3"
+                      Position="Right"
+                      SheetWidth="480"
+                      Title="Log in"
+                      ZIndex="310" />
+
+            <ui:Drawer x:Name="MobileSignupDrawer"
+                       Grid.Row="0" Grid.RowSpan="3"
+                       Position="Bottom"
+                       Title="Create an account"
+                       ZIndex="311" />
+
+            <ui:Sheet x:Name="DesktopSignupSheet"
+                      Grid.Row="0" Grid.RowSpan="3"
+                      Position="Right"
+                      SheetWidth="560"
+                      Title="Create an account"
+                      ZIndex="311" />
 
             <ui:Drawer x:Name="MobileCartDrawer"
                        Grid.Row="0" Grid.RowSpan="2"

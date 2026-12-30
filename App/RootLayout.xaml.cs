@@ -62,9 +62,19 @@ public partial class RootLayout : ContentView
                     layout.UpdateDrawerState(isOpen);
             });
     public static readonly BindableProperty IsSignupOpenProperty =
-        BindableProperty.Create(nameof(IsSignupOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay);
+        BindableProperty.Create(nameof(IsSignupOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay,
+            propertyChanged: (bindable, _, newValue) =>
+            {
+                if (bindable is RootLayout layout && newValue is bool isOpen)
+                    layout.UpdateAuthDrawerState(isLogin: false, isOpen: isOpen);
+            });
     public static readonly BindableProperty IsLoginOpenProperty =
-        BindableProperty.Create(nameof(IsLoginOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay);
+        BindableProperty.Create(nameof(IsLoginOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay,
+            propertyChanged: (bindable, _, newValue) =>
+            {
+                if (bindable is RootLayout layout && newValue is bool isOpen)
+                    layout.UpdateAuthDrawerState(isLogin: true, isOpen: isOpen);
+            });
     public static readonly BindableProperty IsCompactLayoutProperty =
         BindableProperty.Create(nameof(IsCompactLayout), typeof(bool), typeof(RootLayout), false,
             propertyChanged: (bindable, oldValue, newValue) =>
@@ -75,6 +85,10 @@ public partial class RootLayout : ContentView
                     layout.OnPropertyChanged(nameof(CartButtonText));
                     layout.OnPropertyChanged(nameof(ShowBottomTabs));
                     layout.UpdateNavigationItems();
+                    if (layout.IsLoginOpen)
+                        layout.UpdateAuthDrawerState(isLogin: true, isOpen: true);
+                    if (layout.IsSignupOpen)
+                        layout.UpdateAuthDrawerState(isLogin: false, isOpen: true);
                 }
             });
     public static readonly BindableProperty IsProductEditOpenProperty =
@@ -105,6 +119,8 @@ public partial class RootLayout : ContentView
     private DiscoveryProduct? _quickViewProduct;
     private CartClient? _headerCartClient;
     private ScrollView? _headerCartScrollView;
+    private ScrollView? _loginDrawerContent;
+    private ScrollView? _signupDrawerContent;
     private string _editingProductApiBaseUrl = string.Empty;
     private readonly Dictionary<string, (Border Border, Image Icon, bool? IsActive)> _bottomTabItems = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<View> _routeViewLru = [];
@@ -231,27 +247,49 @@ public partial class RootLayout : ContentView
         BuildBottomTabs();
         UpdatePageContentWidth();
         UpdateDrawerState(false);
-        LoginDrawer.LoginSucceeded += (_, user) =>
+        var loginForm = new Login();
+        loginForm.SetBinding(Login.ApiBaseUrlProperty, new Binding(nameof(ApiBaseUrl), source: this));
+        loginForm.LoginSucceeded += (_, user) =>
         {
             CommerceSessionState.CurrentUser = user;
             IsLoginOpen = false;
         };
-        LoginDrawer.SignUpRequested += (_, _) =>
+        loginForm.SignUpRequested += (_, _) =>
         {
             IsLoginOpen = false;
             IsSignupOpen = true;
         };
-        SignupDrawer.LoginRequested += (_, _) =>
+        _loginDrawerContent = new ScrollView
+        {
+            Content = loginForm,
+            MaximumHeightRequest = 640,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Always
+        };
+        var signupForm = new Signup();
+        signupForm.SetBinding(Signup.ApiBaseUrlProperty, new Binding(nameof(ApiBaseUrl), source: this));
+        signupForm.LoginRequested += (_, _) =>
         {
             IsSignupOpen = false;
             IsLoginOpen = true;
         };
-        SignupDrawer.SignupSucceeded += (_, _) =>
+        signupForm.SignupSucceeded += (_, _) =>
         {
             IsSignupOpen = false;
             ShowNotification("Account created", "Your account is ready. Sign in to continue.");
             IsLoginOpen = true;
         };
+        _signupDrawerContent = new ScrollView
+        {
+            Content = signupForm,
+            MaximumHeightRequest = 680,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Always
+        };
+        MobileLoginDrawer.Dismissed += (_, _) => IsLoginOpen = false;
+        DesktopLoginSheet.Dismissed += (_, _) => IsLoginOpen = false;
+        MobileSignupDrawer.Dismissed += (_, _) => IsSignupOpen = false;
+        DesktopSignupSheet.Dismissed += (_, _) => IsSignupOpen = false;
+        UpdateAuthDrawerState(isLogin: true, isOpen: false);
+        UpdateAuthDrawerState(isLogin: false, isOpen: false);
         _headerCartClient = new CartClient
         {
             Items = CommerceCartState.Shared.Items
@@ -595,6 +633,10 @@ public partial class RootLayout : ContentView
                 if (IsCartOpen)
                     UpdateCartDialogState(true);
             }
+            if (IsLoginOpen)
+                UpdateAuthDrawerState(isLogin: true, isOpen: true);
+            if (IsSignupOpen)
+                UpdateAuthDrawerState(isLogin: false, isOpen: true);
         }
         PositionNavigationOverflowMenu();
         PositionAutocompleteDropdown();
@@ -1315,6 +1357,52 @@ public partial class RootLayout : ContentView
 
         MobileCartDrawer.IsOpen = isOpen && isMobile;
         DesktopCartSheet.IsOpen = isOpen && !isMobile;
+    }
+
+    private void UpdateAuthDrawerState(bool isLogin, bool isOpen)
+    {
+        if (MobileLoginDrawer is null || DesktopLoginSheet is null
+            || MobileSignupDrawer is null || DesktopSignupSheet is null)
+            return;
+
+        var isMobile = IsMobileSearchLayout;
+        var content = isLogin ? _loginDrawerContent : _signupDrawerContent;
+        if (content is null)
+            return;
+
+        if (isMobile)
+        {
+            var mobileDrawer = isLogin ? MobileLoginDrawer : MobileSignupDrawer;
+            var desktopSheet = isLogin ? DesktopLoginSheet : DesktopSignupSheet;
+            if (!ReferenceEquals(mobileDrawer.BodyContent, content))
+            {
+                desktopSheet.BodyContent = null;
+                mobileDrawer.BodyContent = content;
+            }
+            if (Height > 0)
+                mobileDrawer.DrawerHeight = Math.Max(320, Math.Min(Height - 8, 760));
+        }
+        else
+        {
+            var mobileDrawer = isLogin ? MobileLoginDrawer : MobileSignupDrawer;
+            var desktopSheet = isLogin ? DesktopLoginSheet : DesktopSignupSheet;
+            if (!ReferenceEquals(desktopSheet.BodyContent, content))
+            {
+                mobileDrawer.BodyContent = null;
+                desktopSheet.BodyContent = content;
+            }
+        }
+
+        if (isLogin)
+        {
+            MobileLoginDrawer.IsOpen = isOpen && isMobile;
+            DesktopLoginSheet.IsOpen = isOpen && !isMobile;
+        }
+        else
+        {
+            MobileSignupDrawer.IsOpen = isOpen && isMobile;
+            DesktopSignupSheet.IsOpen = isOpen && !isMobile;
+        }
     }
 
     private void UpdateChromeContext()
