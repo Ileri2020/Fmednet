@@ -245,6 +245,8 @@ public partial class RootLayout : ContentView
         });
 
         InitializeComponent();
+        SidebarAuthTriggers.LoginCommand = LoginCommand;
+        SidebarAuthTriggers.SignupCommand = SignupCommand;
         BuildBottomTabs();
         UpdatePageContentWidth();
         UpdateDrawerState(false);

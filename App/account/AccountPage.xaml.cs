@@ -42,6 +42,8 @@ public partial class AccountPage : RoutedView, IQueryAttributable
             ?? throw new InvalidOperationException("The shared login drawer is unavailable.");
         OpenSignupCommand = AppShell.Current?.SharedLayout.SignupCommand
             ?? throw new InvalidOperationException("The shared signup drawer is unavailable.");
+        AccountAuthTriggers.LoginCommand = OpenLoginCommand;
+        AccountAuthTriggers.SignupCommand = OpenSignupCommand;
         EditProfile.ProfileSaved += (_, profile) =>
         {
             if (CurrentUser is not null)

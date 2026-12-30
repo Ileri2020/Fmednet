@@ -39,9 +39,7 @@
                                      HorizontalOptions="Center">
                     <Label Text="{Binding AuthPromptText, Source={x:Reference AccountRoot}}"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-                    <utility:AuthDrawerTriggers
-                        LoginCommand="{Binding OpenLoginCommand, Source={x:Reference AccountRoot}}"
-                        SignupCommand="{Binding OpenSignupCommand, Source={x:Reference AccountRoot}}" />
+                    <utility:AuthDrawerTriggers x:Name="AccountAuthTriggers" />
                 </VerticalStackLayout>
 
                 <VerticalStackLayout IsVisible="{Binding IsAuthenticatedAccountVisible, Source={x:Reference AccountRoot}}" Spacing="{StaticResource TWSpacing3_5}">

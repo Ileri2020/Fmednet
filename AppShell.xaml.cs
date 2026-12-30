@@ -138,13 +138,13 @@ public partial class AppShell : ContentPage
 #else
             await ResetAsync("sales");
 #endif
-            await WarmStartupRouteViewsAsync();
         }
         finally
         {
             SharedLayout.IsStartupPreparing = false;
         }
         _started = true;
+        _ = WarmStartupRouteViewsAsync();
     }
 
     private async Task WarmStartupRouteViewsAsync()

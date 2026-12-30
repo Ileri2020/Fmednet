@@ -442,10 +442,9 @@
                                     </Grid>
                                 </Border>
 
-                                <utility:AuthDrawerTriggers Grid.Column="0"
-                                    IsVisible="{Binding IsUserSignedOut, Source={x:Reference Root}}"
-                                    LoginCommand="{Binding LoginCommand, Source={x:Reference Root}}"
-                                    SignupCommand="{Binding SignupCommand, Source={x:Reference Root}}" />
+                                <utility:AuthDrawerTriggers x:Name="SidebarAuthTriggers"
+                                    Grid.Column="0"
+                                    IsVisible="{Binding IsUserSignedOut, Source={x:Reference Root}}" />
 
                                 <!-- Theme Toggle Button in Sidebar Footer -->
                                 <Button Grid.Column="1"
