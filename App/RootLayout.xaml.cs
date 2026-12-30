@@ -208,13 +208,19 @@ public partial class RootLayout : ContentView
         {
             IsDrawerOpen = false;
             IsSignupOpen = false;
-            IsLoginOpen = true;
+            if (IsLoginOpen)
+                UpdateAuthDrawerState(isLogin: true, isOpen: true);
+            else
+                IsLoginOpen = true;
         });
         SignupCommand = new Command(() =>
         {
             IsDrawerOpen = false;
             IsLoginOpen = false;
-            IsSignupOpen = true;
+            if (IsSignupOpen)
+                UpdateAuthDrawerState(isLogin: false, isOpen: true);
+            else
+                IsSignupOpen = true;
         });
         AccountCommand = new Command(async () =>
         {
@@ -660,6 +666,8 @@ public partial class RootLayout : ContentView
                     IsMobileSearchOpen = false;
                 if (IsCartOpen)
                     UpdateCartDialogState(true);
+                UpdateAuthDrawerState(isLogin: true, isOpen: IsLoginOpen);
+                UpdateAuthDrawerState(isLogin: false, isOpen: IsSignupOpen);
             }
             if (IsLoginOpen)
                 UpdateAuthDrawerState(isLogin: true, isOpen: true);

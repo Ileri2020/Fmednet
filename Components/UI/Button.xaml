@@ -6,11 +6,14 @@
              x:Name="Root"
              HorizontalOptions="Fill"
              MaximumWidthRequest="{StaticResource TWMaxWidthSm}">
-    <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}"
-                           HorizontalOptions="Fill"
-                           VerticalOptions="Center">
-        <ContentView Content="{Binding LeadingContent, Source={x:Reference Root}}" VerticalOptions="Center" />
-        <Grid HorizontalOptions="FillAndExpand">
+    <Grid ColumnDefinitions="Auto,*,Auto"
+          ColumnSpacing="{StaticResource TWSpacing2}"
+          HorizontalOptions="Fill"
+          VerticalOptions="Center">
+        <ContentView Grid.Column="0"
+                     Content="{Binding LeadingContent, Source={x:Reference Root}}"
+                     VerticalOptions="Center" />
+        <Grid Grid.Column="1" HorizontalOptions="Fill">
             <Button x:Name="NativeButton"
                     Text=""
                     AutomationProperties.Name="{Binding Text, Source={x:Reference Root}}"
@@ -30,6 +33,8 @@
                    InputTransparent="True"
                    AutomationProperties.IsInAccessibleTree="False" />
         </Grid>
-        <ContentView Content="{Binding TrailingContent, Source={x:Reference Root}}" VerticalOptions="Center" />
-    </HorizontalStackLayout>
+        <ContentView Grid.Column="2"
+                     Content="{Binding TrailingContent, Source={x:Reference Root}}"
+                     VerticalOptions="Center" />
+    </Grid>
 </ContentView>

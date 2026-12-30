@@ -36,10 +36,10 @@
 
                 <VerticalStackLayout IsVisible="{Binding IsAuthChoiceVisible, Source={x:Reference AccountRoot}}"
                                      Spacing="{StaticResource TWSpacing3}" MaximumWidthRequest="520"
-                                     HorizontalOptions="Center">
+                                     HorizontalOptions="Fill">
                     <Label Text="{Binding AuthPromptText, Source={x:Reference AccountRoot}}"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-                    <utility:AuthDrawerTriggers x:Name="AccountAuthTriggers" />
+                    <utility:AuthDrawerTriggers x:Name="AccountAuthTriggers" HorizontalOptions="Fill" />
                 </VerticalStackLayout>
 
                 <VerticalStackLayout IsVisible="{Binding IsAuthenticatedAccountVisible, Source={x:Reference AccountRoot}}" Spacing="{StaticResource TWSpacing3_5}">

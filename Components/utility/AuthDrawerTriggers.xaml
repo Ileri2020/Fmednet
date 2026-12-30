@@ -1,22 +1,28 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:ui="clr-namespace:EEE.Components.UI"
              x:Class="EEE.Components.Utility.AuthDrawerTriggers"
-             x:Name="Root">
-    <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing2}">
-        <ui:Button Text="Log in"
-                   Variant="Outline"
-                   Size="Small"
-                   NativeStyle="{StaticResource ThemeButtonOutline}"
-                   ButtonPadding="8,0"
-                   Clicked="OnLoginClicked" />
-        <ui:Button Grid.Column="1"
-                   Text="Sign up"
-                   Variant="Primary"
-                   Size="Small"
-                   NativeStyle="{StaticResource ThemeButtonAccent}"
-                   ButtonPadding="8,0"
-                   Clicked="OnSignupClicked" />
+             x:Name="Root"
+             HorizontalOptions="Fill">
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing2}" HorizontalOptions="Fill">
+        <Button x:Name="LoginButton"
+                Text="Log in"
+                Style="{StaticResource ThemeButtonOutline}"
+                HeightRequest="40"
+                MinimumHeightRequest="40"
+                Padding="12,0"
+                FontSize="{StaticResource TWTextSm}"
+                HorizontalOptions="Fill"
+                Clicked="OnLoginClicked" />
+        <Button x:Name="SignupButton"
+                Grid.Column="1"
+                Text="Sign up"
+                Style="{StaticResource ThemeButtonAccent}"
+                HeightRequest="40"
+                MinimumHeightRequest="40"
+                Padding="12,0"
+                FontSize="{StaticResource TWTextSm}"
+                HorizontalOptions="Fill"
+                Clicked="OnSignupClicked" />
     </Grid>
 </ContentView>

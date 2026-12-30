@@ -12,6 +12,7 @@ public enum DrawerPosition
 public partial class Drawer : ContentView
 {
     private int _animationVersion;
+    private bool _isOpeningAnimation;
 
     public static readonly BindableProperty IsOpenProperty =
         BindableProperty.Create(
@@ -24,8 +25,8 @@ public partial class Drawer : ContentView
 
     public static readonly BindableProperty TitleProperty = BindableProperty.Create(nameof(Title), typeof(string), typeof(Drawer), string.Empty);
     public static readonly BindableProperty BodyContentProperty = BindableProperty.Create(nameof(BodyContent), typeof(View), typeof(Drawer));
-    public static readonly BindableProperty DrawerWidthProperty = BindableProperty.Create(nameof(DrawerWidth), typeof(double), typeof(Drawer), 320d);
-    public static readonly BindableProperty DrawerHeightProperty = BindableProperty.Create(nameof(DrawerHeight), typeof(double), typeof(Drawer), 720d);
+    public static readonly BindableProperty DrawerWidthProperty = BindableProperty.Create(nameof(DrawerWidth), typeof(double), typeof(Drawer), 320d, propertyChanged: OnPositionChanged);
+    public static readonly BindableProperty DrawerHeightProperty = BindableProperty.Create(nameof(DrawerHeight), typeof(double), typeof(Drawer), 720d, propertyChanged: OnPositionChanged);
     public static readonly BindableProperty PositionProperty = BindableProperty.Create(nameof(Position), typeof(DrawerPosition), typeof(Drawer), DrawerPosition.Left, propertyChanged: OnPositionChanged);
 
     public Drawer()
@@ -57,12 +58,14 @@ public partial class Drawer : ContentView
         var animationVersion = Interlocked.Increment(ref _animationVersion);
         if (isOpen)
         {
+            _isOpeningAnimation = true;
             IsVisible = true;
             InputTransparent = false;
             UpdatePosition(prepareForOpening: true);
         }
         else
         {
+            _isOpeningAnimation = false;
             InputTransparent = true;
         }
         _ = AnimateVisibilityAsync(isOpen, animationVersion);
@@ -89,20 +92,27 @@ public partial class Drawer : ContentView
             DrawerPanel.HorizontalOptions = LayoutOptions.Fill;
             DrawerPanel.VerticalOptions = LayoutOptions.End;
             DrawerPanel.StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18, 18, 0, 0) };
-            DrawerPanel.TranslationX = 0;
-            DrawerPanel.TranslationY = prepareForOpening || !IsOpen ? DrawerHeight : 0;
+            if (!_isOpeningAnimation || prepareForOpening)
+            {
+                DrawerPanel.TranslationX = 0;
+                DrawerPanel.TranslationY = prepareForOpening || !IsOpen ? DrawerHeight : 0;
+            }
             return;
         }
 
-        DrawerPanel.WidthRequest = DrawerWidth;
+        var panelWidth = Width > 0 ? Math.Min(DrawerWidth, Width) : DrawerWidth;
+        DrawerPanel.WidthRequest = panelWidth;
         DrawerPanel.HeightRequest = -1;
         DrawerPanel.HorizontalOptions = Position == DrawerPosition.Right ? LayoutOptions.End : LayoutOptions.Start;
         DrawerPanel.VerticalOptions = LayoutOptions.Fill;
         DrawerPanel.StrokeShape = new RoundRectangle();
-        DrawerPanel.TranslationX = prepareForOpening || !IsOpen
-            ? Position == DrawerPosition.Right ? DrawerWidth : -DrawerWidth
-            : 0;
-        DrawerPanel.TranslationY = 0;
+        if (!_isOpeningAnimation || prepareForOpening)
+        {
+            DrawerPanel.TranslationX = prepareForOpening || !IsOpen
+                ? Position == DrawerPosition.Right ? panelWidth : -panelWidth
+                : 0;
+            DrawerPanel.TranslationY = 0;
+        }
     }
 
     private async Task AnimateVisibilityAsync(bool isOpen, int animationVersion)
@@ -117,12 +127,17 @@ public partial class Drawer : ContentView
         {
             await Task.Yield();
             if (animationVersion == _animationVersion)
+            {
                 await DrawerPanel.TranslateToAsync(0, 0, 220, Easing.CubicOut);
+                if (animationVersion == _animationVersion)
+                    _isOpeningAnimation = false;
+            }
             return;
         }
 
+        var panelWidth = Width > 0 ? Math.Min(DrawerWidth, Width) : DrawerWidth;
         var translationX = Position == DrawerPosition.Bottom ? 0
-            : Position == DrawerPosition.Right ? DrawerWidth : -DrawerWidth;
+            : Position == DrawerPosition.Right ? panelWidth : -panelWidth;
         var translationY = Position == DrawerPosition.Bottom ? DrawerHeight : 0;
         await DrawerPanel.TranslateToAsync(translationX, translationY, 180, Easing.CubicIn);
         if (animationVersion == _animationVersion)
