@@ -497,25 +497,17 @@
             <ui:ToastHost x:Name="AppToastHost" Grid.Row="1" ZIndex="120"
                           HorizontalOptions="End" VerticalOptions="Start" Margin="12" />
 
-            <ui:Drawer x:Name="MobileLoginDrawer"
+            <ui:Drawer x:Name="LoginDrawer"
                        Grid.Row="0" Grid.RowSpan="3"
-                       Position="Bottom"
+                       Position="Right"
+                       DrawerWidth="480"
                        Title="Log in"
                        ZIndex="310" />
 
-            <ui:Dialog x:Name="DesktopLoginDialog"
+            <ui:Drawer x:Name="SignupDrawer"
                        Grid.Row="0" Grid.RowSpan="3"
-                       Title="Log in"
-                       ZIndex="310" />
-
-            <ui:Drawer x:Name="MobileSignupDrawer"
-                       Grid.Row="0" Grid.RowSpan="3"
-                       Position="Bottom"
-                       Title="Create an account"
-                       ZIndex="311" />
-
-            <ui:Dialog x:Name="DesktopSignupDialog"
-                       Grid.Row="0" Grid.RowSpan="3"
+                       Position="Right"
+                       DrawerWidth="560"
                        Title="Create an account"
                        ZIndex="311" />
 

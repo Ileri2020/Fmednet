@@ -9,7 +9,6 @@ using System.Windows.Input;
 using EEE.Components.Utility;
 using EEE.Components.UI;
 using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Devices;
 using TailwindScale = EEE.Components.UI.TailwindScale;
 
 namespace EEE.ClientApp;
@@ -286,10 +285,8 @@ public partial class RootLayout : ContentView
             MaximumHeightRequest = 680,
             VerticalScrollBarVisibility = ScrollBarVisibility.Always
         };
-        MobileLoginDrawer.Dismissed += (_, _) => IsLoginOpen = false;
-        DesktopLoginDialog.Dismissed += (_, _) => IsLoginOpen = false;
-        MobileSignupDrawer.Dismissed += (_, _) => IsSignupOpen = false;
-        DesktopSignupDialog.Dismissed += (_, _) => IsSignupOpen = false;
+        LoginDrawer.Dismissed += (_, _) => IsLoginOpen = false;
+        SignupDrawer.Dismissed += (_, _) => IsSignupOpen = false;
         UpdateAuthDrawerState(isLogin: true, isOpen: false);
         UpdateAuthDrawerState(isLogin: false, isOpen: false);
         _headerCartClient = new CartClient
@@ -449,6 +446,8 @@ public partial class RootLayout : ContentView
             && previousPresenter is not null
             && RouteContent.Children.Contains(previousPresenter)
             && (targetIsPrepared || _preparedRoutePresenters.Contains(previousPresenter));
+        var transitionDirection = targetOrder.GetValueOrDefault()
+            > previousOrder.GetValueOrDefault(-1) ? 1 : -1;
         var transitionVersion = Interlocked.Increment(ref _routeTransitionVersion);
 
         foreach (var child in RouteContent.Children.OfType<View>())
@@ -475,8 +474,8 @@ public partial class RootLayout : ContentView
                 child.Opacity = 1;
                 child.InputTransparent = shouldAnimate;
                 child.ZIndex = shouldAnimate ? 2 : 1;
-                child.TranslationX = shouldAnimate && targetIsPrepared
-                    ? GetRouteEntryOffset(targetOrder, previousOrder, viewportWidth)
+                child.TranslationX = shouldAnimate
+                    ? transitionDirection * viewportWidth
                     : 0;
             }
             else if (shouldAnimate && ReferenceEquals(child, previousPresenter))
@@ -485,6 +484,7 @@ public partial class RootLayout : ContentView
                 child.Opacity = 1;
                 child.InputTransparent = true;
                 child.ZIndex = 1;
+                child.TranslationX = 0;
             }
             else if (_preparedRoutePresenters.Contains(child))
                 PreparePresenterForHiddenRender(child);
@@ -500,7 +500,8 @@ public partial class RootLayout : ContentView
 
         _routeTransitionInProgress = shouldAnimate;
         if (shouldAnimate)
-            _ = CompleteRouteTransitionAsync(previousPresenter, presenter, targetIsPrepared, transitionVersion);
+            _ = CompleteRouteTransitionAsync(
+                previousPresenter, presenter, transitionDirection, viewportWidth, transitionVersion);
         else
             SettlePreparedRoutePositions(viewportWidth);
 
@@ -522,14 +523,18 @@ public partial class RootLayout : ContentView
     private async Task CompleteRouteTransitionAsync(
         View? previousPresenter,
         View presenter,
-        bool targetIsPrepared,
+        int transitionDirection,
+        double viewportWidth,
         long transitionVersion)
     {
         var animations = new List<Task<bool>>();
-        if (targetIsPrepared)
+        if (viewportWidth > 0)
+        {
             animations.Add(presenter.TranslateToAsync(0, 0, FastRouteTransitionDuration, Easing.CubicOut));
-        if (previousPresenter is not null)
-            animations.Add(previousPresenter.FadeToAsync(0, FastRouteTransitionDuration, Easing.CubicOut));
+            if (previousPresenter is not null)
+                animations.Add(previousPresenter.TranslateToAsync(
+                    -transitionDirection * viewportWidth, 0, FastRouteTransitionDuration, Easing.CubicOut));
+        }
 
         await Task.WhenAll(animations);
         if (transitionVersion != Interlocked.Read(ref _routeTransitionVersion))
@@ -553,15 +558,6 @@ public partial class RootLayout : ContentView
         if (_routeViewportWidth <= 0)
             return 0;
         return order >= activeOrder ? _routeViewportWidth : -_routeViewportWidth;
-    }
-
-    private double GetRouteEntryOffset(int? targetOrder, int? previousOrder, double viewportWidth)
-    {
-        if (viewportWidth <= 0)
-            return 0;
-
-        var direction = targetOrder.GetValueOrDefault() > previousOrder.GetValueOrDefault(-1) ? 1 : -1;
-        return direction * viewportWidth;
     }
 
     private void PreparePresenterForHiddenRender(View presenter)
@@ -1402,48 +1398,21 @@ public partial class RootLayout : ContentView
 
     private void UpdateAuthDrawerState(bool isLogin, bool isOpen)
     {
-        if (MobileLoginDrawer is null || DesktopLoginDialog is null
-            || MobileSignupDrawer is null || DesktopSignupDialog is null)
+        if (LoginDrawer is null || SignupDrawer is null)
             return;
 
-        var isMobile = DeviceInfo.Current.Idiom == DeviceIdiom.Phone;
+        var drawer = isLogin ? LoginDrawer : SignupDrawer;
         var content = isLogin ? _loginDrawerContent : _signupDrawerContent;
         if (content is null)
             return;
 
-        if (isMobile)
-        {
-            var mobileDrawer = isLogin ? MobileLoginDrawer : MobileSignupDrawer;
-            var desktopDialog = isLogin ? DesktopLoginDialog : DesktopSignupDialog;
-            if (!ReferenceEquals(mobileDrawer.BodyContent, content))
-            {
-                desktopDialog.BodyContent = null;
-                mobileDrawer.BodyContent = content;
-            }
-            if (Height > 0)
-                mobileDrawer.DrawerHeight = Math.Max(320, Math.Min(Height - 8, 760));
-        }
-        else
-        {
-            var mobileDrawer = isLogin ? MobileLoginDrawer : MobileSignupDrawer;
-            var desktopDialog = isLogin ? DesktopLoginDialog : DesktopSignupDialog;
-            if (!ReferenceEquals(desktopDialog.BodyContent, content))
-            {
-                mobileDrawer.BodyContent = null;
-                desktopDialog.BodyContent = content;
-            }
-        }
+        if (!ReferenceEquals(drawer.BodyContent, content))
+            drawer.BodyContent = content;
 
-        if (isLogin)
-        {
-            MobileLoginDrawer.IsOpen = isOpen && isMobile;
-            DesktopLoginDialog.IsOpen = isOpen && !isMobile;
-        }
-        else
-        {
-            MobileSignupDrawer.IsOpen = isOpen && isMobile;
-            DesktopSignupDialog.IsOpen = isOpen && !isMobile;
-        }
+        drawer.Position = IsMobileSearchLayout ? DrawerPosition.Bottom : DrawerPosition.Right;
+        if (IsMobileSearchLayout && Height > 0)
+            drawer.DrawerHeight = Math.Max(320, Math.Min(Height - 8, 760));
+        drawer.IsOpen = isOpen;
     }
 
     private void UpdateChromeContext()
