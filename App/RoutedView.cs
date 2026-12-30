@@ -8,6 +8,8 @@ public class RoutedView : ContentView
     private readonly SemaphoreSlim _initialLoadGate = new(1, 1);
     private readonly object _routeActivationSync = new();
     private TaskCompletionSource<bool> _routeActiveSignal = CreateRouteActiveSignal();
+    private TaskCompletionSource<bool> _initialLoadSettled = CreateInitialLoadSignal();
+    private Task _initialLoadTask = Task.CompletedTask;
     private bool _managesInitialLoad;
     private bool _isInitialLoadComplete;
     private bool _initialLoadFailed;
@@ -44,7 +46,11 @@ public class RoutedView : ContentView
 
     protected void SetInitialLoadRetry(Func<Task> retry) => _initialLoad = retry;
 
-    protected void MarkInitialLoadFailed() => _initialLoadFailed = true;
+    protected void MarkInitialLoadFailed()
+    {
+        _initialLoadFailed = true;
+        _initialLoadSettled.TrySetResult(false);
+    }
 
     protected void RefreshInitialLoadForRouteChange(Func<Task> load)
     {
@@ -126,9 +132,15 @@ public class RoutedView : ContentView
         }
     }
 
-    protected async Task RunInitialLoadAsync(Func<Task> load, bool force = false)
+    protected Task RunInitialLoadAsync(Func<Task> load, bool force = false)
     {
         _initialLoad = load;
+        _initialLoadTask = RunInitialLoadCoreAsync(load, force);
+        return _initialLoadTask;
+    }
+
+    private async Task RunInitialLoadCoreAsync(Func<Task> load, bool force)
+    {
         await WaitForRouteActivationAsync();
         await Task.Yield();
         await _initialLoadGate.WaitAsync();
@@ -157,6 +169,8 @@ public class RoutedView : ContentView
                     _initialLoadStale = false;
                     CompleteInitialLoad();
                 }
+                else
+                    _initialLoadSettled.TrySetResult(false);
             }
         }
         finally
@@ -189,12 +203,21 @@ public class RoutedView : ContentView
             ? RunInitialLoadAsync(load, force: true)
             : Task.CompletedTask;
 
+    internal async Task WarmInitialLoadAsync()
+    {
+        await Task.Yield();
+        await _initialLoadTask;
+        if (_managesInitialLoad && !_isInitialLoadComplete && !_initialLoadFailed)
+            await Task.WhenAny(_initialLoadSettled.Task, Task.Delay(TimeSpan.FromSeconds(20)));
+    }
+
     protected internal void MarkInitialLoadStale()
     {
         if (_initialLoad is null)
             return;
 
         Interlocked.Increment(ref _dataInvalidationVersion);
+        _initialLoadSettled = CreateInitialLoadSignal();
         _initialLoadStale = true;
         _isInitialLoadComplete = false;
     }
@@ -217,7 +240,11 @@ public class RoutedView : ContentView
 
         _isInitialLoadComplete = true;
         _initialLoadStale = false;
+        _initialLoadSettled.TrySetResult(true);
     }
+
+    private static TaskCompletionSource<bool> CreateInitialLoadSignal() =>
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     protected static string CreateAccountSignInRoute(string returnToRoute) =>
         $"/account?auth=login&returnTo={Uri.EscapeDataString(returnToRoute)}";

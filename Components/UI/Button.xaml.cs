@@ -27,6 +27,7 @@ public static class ButtonVariants
 
 public partial class Button : ContentView
 {
+    private Color? _unpressedBackgroundColor;
     public static readonly BindableProperty TextProperty =
         BindableProperty.Create(nameof(Text), typeof(string), typeof(Button), string.Empty);
     public static readonly BindableProperty ClassesProperty =
@@ -63,6 +64,8 @@ public partial class Button : ContentView
     {
         InitializeComponent();
         NativeButton.Clicked += OnNativeButtonClicked;
+        NativeButton.Pressed += OnNativeButtonPressed;
+        NativeButton.Released += OnNativeButtonReleased;
         ApplyVariant();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -175,6 +178,23 @@ public partial class Button : ContentView
 
     private void OnNativeButtonClicked(object? sender, EventArgs args) =>
         Clicked?.Invoke(this, args);
+
+    private void OnNativeButtonPressed(object? sender, EventArgs args)
+    {
+        _unpressedBackgroundColor = NativeButton.BackgroundColor;
+        var background = _unpressedBackgroundColor;
+        if (background is { Alpha: 0 })
+            background = NativeButton.BorderColor;
+        if (background is { } color)
+            NativeButton.BackgroundColor = color.WithAlpha(0.8f);
+    }
+
+    private void OnNativeButtonReleased(object? sender, EventArgs args)
+    {
+        if (_unpressedBackgroundColor is { } background)
+            NativeButton.BackgroundColor = background;
+        _unpressedBackgroundColor = null;
+    }
 
     private void OnLoaded(object? sender, EventArgs args) =>
         AppSettings.Changed += OnAppSettingsChanged;

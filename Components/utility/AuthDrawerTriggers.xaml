@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EEE.Components.UI"
              x:Class="EEE.Components.Utility.AuthDrawerTriggers"
              x:Name="Root">
     <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing2}">
-        <Button Text="Log in"
-                Style="{StaticResource ThemeButtonOutline}"
-                HeightRequest="38"
-                Padding="8,0"
-                FontSize="{StaticResource TWTextXs}"
-                Command="{Binding LoginCommand, Source={x:Reference Root}}" />
-        <Button Grid.Column="1"
-                Text="Sign up"
-                Style="{StaticResource ThemeButtonAccent}"
-                HeightRequest="38"
-                Padding="8,0"
-                FontSize="{StaticResource TWTextXs}"
-                Command="{Binding SignupCommand, Source={x:Reference Root}}" />
+        <ui:Button Text="Log in"
+                   Variant="Outline"
+                   Size="Small"
+                   NativeStyle="{StaticResource ThemeButtonOutline}"
+                   ButtonPadding="8,0"
+                   Clicked="OnLoginClicked" />
+        <ui:Button Grid.Column="1"
+                   Text="Sign up"
+                   Variant="Primary"
+                   Size="Small"
+                   NativeStyle="{StaticResource ThemeButtonAccent}"
+                   ButtonPadding="8,0"
+                   Clicked="OnSignupClicked" />
     </Grid>
 </ContentView>

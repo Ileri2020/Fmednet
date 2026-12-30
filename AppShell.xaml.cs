@@ -83,7 +83,7 @@ public partial class AppShell : ContentPage
 #endif
     };
 
-    // Prepare non-admin routes at startup; data loads remain gated by route activation.
+    // Warm public routes at startup; protected routes are warmed only for signed-in users.
     internal static readonly string[] StartupPreMountRoutes =
     {
         "home", "store", "account", "settings", "sales", "stock", "count", "expenses",
@@ -158,6 +158,7 @@ public partial class AppShell : ContentPage
                 continue;
 
             RoutedView? preparedView = null;
+            var activatedForWarmup = false;
             try
             {
                 var layoutReady = Task.CompletedTask;
@@ -169,7 +170,15 @@ public partial class AppShell : ContentPage
                     layoutReady = SharedLayout.SetRouteViewWarming(view, true);
                 });
                 await layoutReady;
-                await Task.Delay(16);
+                if (ShouldWarmRouteData(route))
+                {
+                    if (!string.Equals(route, CurrentRoute.Split('?', 2)[0], StringComparison.OrdinalIgnoreCase))
+                    {
+                        await MainThread.InvokeOnMainThreadAsync(() => preparedView!.SetRouteActive(true));
+                        activatedForWarmup = true;
+                    }
+                    await preparedView!.WarmInitialLoadAsync();
+                }
             }
             catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or TypeInitializationException)
             {
@@ -182,12 +191,28 @@ public partial class AppShell : ContentPage
             finally
             {
                 if (preparedView is { } view)
-                    await MainThread.InvokeOnMainThreadAsync(() => SharedLayout.SetRouteViewWarming(view, false));
+                    await MainThread.InvokeOnMainThreadAsync(() =>
+                    {
+                        if (activatedForWarmup)
+                            view.SetRouteActive(false);
+                        SharedLayout.SetRouteViewWarming(view, false);
+                    });
             }
 
             if (order + 1 < routesToPrepare.Count)
                 await Task.Delay(16);
         }
+    }
+
+    private bool ShouldWarmRouteData(string route)
+    {
+        if (route is "home" or "store" or "account" or "settings" or "blog" or "cart"
+            or "contact" or "pharmacist" or "about" or "help" or "privacy" or "terms")
+            return true;
+
+        return CommerceSessionState.CurrentUser is not null
+            && route is ("sales" or "multisales" or "stock" or "count" or "expenses"
+                or "staff" or "vitals" or "sheet" or "sync");
     }
 
     public Task NavigateAsync(string route) => NavigateCoreAsync(route, NavigationAction.Push);

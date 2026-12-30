@@ -25,4 +25,16 @@ public partial class AuthDrawerTriggers : ContentView
         get => (ICommand?)GetValue(SignupCommandProperty);
         set => SetValue(SignupCommandProperty, value);
     }
+
+    private void OnLoginClicked(object? sender, EventArgs args) =>
+        ExecuteCommand(LoginCommand);
+
+    private void OnSignupClicked(object? sender, EventArgs args) =>
+        ExecuteCommand(SignupCommand);
+
+    private static void ExecuteCommand(ICommand? command)
+    {
+        if (command?.CanExecute(null) == true)
+            command.Execute(null);
+    }
 }
