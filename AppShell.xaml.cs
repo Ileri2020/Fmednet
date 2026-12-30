@@ -149,13 +149,17 @@ public partial class AppShell : ContentPage
             if (!Routes.ContainsKey(route))
                 continue;
 
+            RoutedView? preparedView = null;
             try
             {
                 await MainThread.InvokeOnMainThreadAsync(() =>
                 {
                     var view = GetRouteView(route);
+                    preparedView = view;
                     SharedLayout.PrepareRouteView(order, view);
+                    SharedLayout.SetRouteViewWarming(view, true);
                 });
+                await Task.Delay(50);
             }
             catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or TypeInitializationException)
             {
@@ -164,6 +168,11 @@ public partial class AppShell : ContentPage
                     SharedLayout.ShowNotification(
                         "Screen not prepared",
                         $"The {route} screen will load normally when opened."));
+            }
+            finally
+            {
+                if (preparedView is { } view)
+                    await MainThread.InvokeOnMainThreadAsync(() => SharedLayout.SetRouteViewWarming(view, false));
             }
 
             if (order + 1 < routesToPrepare.Count)

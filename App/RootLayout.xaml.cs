@@ -63,6 +63,8 @@ public partial class RootLayout : ContentView
             });
     public static readonly BindableProperty IsSignupOpenProperty =
         BindableProperty.Create(nameof(IsSignupOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay);
+    public static readonly BindableProperty IsLoginOpenProperty =
+        BindableProperty.Create(nameof(IsLoginOpen), typeof(bool), typeof(RootLayout), false, BindingMode.TwoWay);
     public static readonly BindableProperty IsCompactLayoutProperty =
         BindableProperty.Create(nameof(IsCompactLayout), typeof(bool), typeof(RootLayout), false,
             propertyChanged: (bindable, oldValue, newValue) =>
@@ -188,13 +190,13 @@ public partial class RootLayout : ContentView
         LoginCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            SignupDrawer.IsOpen = false;
-            LoginDrawer.IsOpen = true;
+            IsSignupOpen = false;
+            IsLoginOpen = true;
         });
         SignupCommand = new Command(() =>
         {
             IsDrawerOpen = false;
-            LoginDrawer.IsOpen = false;
+            IsLoginOpen = false;
             IsSignupOpen = true;
         });
         AccountCommand = new Command(async () =>
@@ -229,22 +231,26 @@ public partial class RootLayout : ContentView
         BuildBottomTabs();
         UpdatePageContentWidth();
         UpdateDrawerState(false);
-        LoginDrawer.LoginSucceeded += (_, user) => CommerceSessionState.CurrentUser = user;
+        LoginDrawer.LoginSucceeded += (_, user) =>
+        {
+            CommerceSessionState.CurrentUser = user;
+            IsLoginOpen = false;
+        };
         LoginDrawer.SignUpRequested += (_, _) =>
         {
-            LoginDrawer.IsOpen = false;
+            IsLoginOpen = false;
             IsSignupOpen = true;
         };
         SignupDrawer.LoginRequested += (_, _) =>
         {
             IsSignupOpen = false;
-            LoginDrawer.IsOpen = true;
+            IsLoginOpen = true;
         };
         SignupDrawer.SignupSucceeded += (_, _) =>
         {
             IsSignupOpen = false;
             ShowNotification("Account created", "Your account is ready. Sign in to continue.");
-            LoginDrawer.IsOpen = true;
+            IsLoginOpen = true;
         };
         _headerCartClient = new CartClient
         {
@@ -321,6 +327,25 @@ public partial class RootLayout : ContentView
         }
         else
             SettlePreparedRoutePositions(_routeViewportWidth);
+    }
+
+    internal void SetRouteViewWarming(RoutedView pageContent, bool isWarming)
+    {
+        var presenter = GetRoutePresenter(pageContent);
+        if (ReferenceEquals(presenter, _activePagePresenter))
+            return;
+
+        if (isWarming)
+        {
+            presenter.IsVisible = true;
+            presenter.Opacity = 0;
+            presenter.InputTransparent = true;
+            presenter.TranslationX = GetRestingRouteOffset(presenter);
+            presenter.ZIndex = 0;
+            return;
+        }
+
+        PreparePresenterForHiddenRender(presenter);
     }
 
     private void ShowPageContent(View? pageContent)
@@ -769,6 +794,7 @@ public partial class RootLayout : ContentView
     public bool IsCartOpen { get => (bool)GetValue(IsCartOpenProperty); set => SetValue(IsCartOpenProperty, value); }
     public bool IsDrawerOpen { get => (bool)GetValue(IsDrawerOpenProperty); set => SetValue(IsDrawerOpenProperty, value); }
     public bool IsSignupOpen { get => (bool)GetValue(IsSignupOpenProperty); set => SetValue(IsSignupOpenProperty, value); }
+    public bool IsLoginOpen { get => (bool)GetValue(IsLoginOpenProperty); set => SetValue(IsLoginOpenProperty, value); }
     public bool IsCompactLayout { get => (bool)GetValue(IsCompactLayoutProperty); set => SetValue(IsCompactLayoutProperty, value); }
     public bool IsProductEditOpen { get => (bool)GetValue(IsProductEditOpenProperty); set => SetValue(IsProductEditOpenProperty, value); }
     public string EditProductName { get => (string)GetValue(EditProductNameProperty); set => SetValue(EditProductNameProperty, value); }

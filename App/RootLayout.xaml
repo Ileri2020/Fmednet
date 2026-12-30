@@ -586,6 +586,7 @@
                             AbsoluteLayout.LayoutFlags="All"
                             ZIndex="300"
                             ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference Root}}"
+                            IsOpen="{Binding IsLoginOpen, Source={x:Reference Root}, Mode=TwoWay}"
                             IsDesktop="{Binding IsDesktopLayout, Source={x:Reference Root}}"
                             IsMobile="{Binding IsCompactLayout, Source={x:Reference Root}}" />
         <utility:SignupPopup x:Name="SignupDrawer"
