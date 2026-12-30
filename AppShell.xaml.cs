@@ -129,14 +129,22 @@ public partial class AppShell : ContentPage
             SharedLayout.NavigationFailed += (_, exception) => _activeLayout?.RaiseNavigationFailed(exception);
             SharedLayout.PageContent = CreateStartupPlaceholder();
         }
+        SharedLayout.IsStartupPreparing = true;
         Content = SharedLayout;
+        try
+        {
 #if ANDROID_NORMAL_APP
-        await ResetAsync("home");
+            await ResetAsync("home");
 #else
-        await ResetAsync("sales");
+            await ResetAsync("sales");
 #endif
+            await WarmStartupRouteViewsAsync();
+        }
+        finally
+        {
+            SharedLayout.IsStartupPreparing = false;
+        }
         _started = true;
-        _ = WarmStartupRouteViewsAsync();
     }
 
     private async Task WarmStartupRouteViewsAsync()
@@ -152,14 +160,16 @@ public partial class AppShell : ContentPage
             RoutedView? preparedView = null;
             try
             {
+                var layoutReady = Task.CompletedTask;
                 await MainThread.InvokeOnMainThreadAsync(() =>
                 {
                     var view = GetRouteView(route);
                     preparedView = view;
                     SharedLayout.PrepareRouteView(order, view);
-                    SharedLayout.SetRouteViewWarming(view, true);
+                    layoutReady = SharedLayout.SetRouteViewWarming(view, true);
                 });
-                await Task.Delay(50);
+                await layoutReady;
+                await Task.Delay(16);
             }
             catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or TypeInitializationException)
             {

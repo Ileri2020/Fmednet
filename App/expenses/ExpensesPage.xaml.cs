@@ -49,6 +49,13 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         AddHeading(IsHistory ? "Expense history" : "Expense ledger",
             IsHistory ? $"Saved expense records from the {AppEnvironment.Name} service." : "Capture one-off costs and expenses shared over a time frame.");
         AddNavigation();
+        if (IsHistory)
+            Workspace.Children.Add(CreateButton("Back to expenses", async () =>
+                await PageLayout.NavigateToAsync("/expenses"), outline: true));
+        var initialLoadingShell = IsHistory
+            ? CreateExpenseHistorySkeleton()
+            : CreateExpenseFormSkeleton();
+        Workspace.Children.Add(initialLoadingShell);
 
         try
         {
@@ -60,6 +67,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
                     ("mode", _activeExpenseMode),
                     ("from", _from),
                     ("to", _to));
+                Workspace.Children.Remove(initialLoadingShell);
                 MarkInitialLoadStale();
                 await PageLayout.NavigateToAsync(CreateAccountSignInRoute(returnTo));
                 return;
@@ -67,23 +75,24 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
 
             if (IsHistory)
             {
-                Workspace.Children.Add(CreateButton("Back to expenses", async () =>
-                    await PageLayout.NavigateToAsync("/expenses"), outline: true));
-                var loadingShell = CreateExpenseHistorySkeleton();
-                Workspace.Children.Add(loadingShell);
                 var expenses = await LoadExpensesAsync();
-                Workspace.Children.Remove(loadingShell);
+                Workspace.Children.Remove(initialLoadingShell);
                 AddExpenseList(expenses);
                 return;
             }
 
+            Workspace.Children.Remove(initialLoadingShell);
             AddExpenseForm(_activeExpenseMode == "multi");
+            var loadingShell = CreateExpenseHistorySkeleton();
+            Workspace.Children.Add(loadingShell);
             var saved = await LoadExpensesAsync();
+            Workspace.Children.Remove(loadingShell);
             AddLabel($"Saved expenses · {saved.Count} record(s)", 20, true);
             AddExpenseList(saved);
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
+            Workspace.Children.Remove(initialLoadingShell);
             Workspace.Children.Remove(Workspace.Children.OfType<VerticalStackLayout>()
                 .FirstOrDefault(layout => layout.AutomationId == "ExpenseHistoryLoadingShell"));
             if (exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized })
@@ -112,6 +121,20 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
             new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
             new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 }
+        }
+    };
+
+    private static View CreateExpenseFormSkeleton() => new VerticalStackLayout
+    {
+        AutomationId = "ExpenseFormLoadingShell",
+        Spacing = TailwindScale.Space(3),
+        Children =
+        {
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
+            new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 100 },
             new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 }
         }
     };

@@ -135,6 +135,7 @@ public partial class RootLayout : ContentView
     private double _routeViewportWidth;
     private long _routeTransitionVersion;
     private bool _routeTransitionInProgress;
+    private bool _isStartupPreparing = true;
 
     public RootLayout()
     {
@@ -367,23 +368,51 @@ public partial class RootLayout : ContentView
             SettlePreparedRoutePositions(_routeViewportWidth);
     }
 
-    internal void SetRouteViewWarming(RoutedView pageContent, bool isWarming)
+    internal Task SetRouteViewWarming(RoutedView pageContent, bool isWarming)
     {
         var presenter = GetRoutePresenter(pageContent);
         if (ReferenceEquals(presenter, _activePagePresenter))
-            return;
+            return Task.CompletedTask;
 
         if (isWarming)
         {
+            var layoutReady = WaitForRouteLayoutAsync(presenter, pageContent);
             presenter.IsVisible = true;
             presenter.Opacity = 0;
             presenter.InputTransparent = true;
             presenter.TranslationX = GetRestingRouteOffset(presenter);
             presenter.ZIndex = 0;
-            return;
+            return layoutReady;
         }
 
         PreparePresenterForHiddenRender(presenter);
+        return Task.CompletedTask;
+    }
+
+    private static async Task WaitForRouteLayoutAsync(ContentView presenter, RoutedView pageContent)
+    {
+        bool HasLayout() =>
+            presenter.Width > 0 && presenter.Height > 0
+            && pageContent.Width > 0 && pageContent.Height > 0;
+
+        if (HasLayout())
+            return;
+
+        var layoutReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        EventHandler onSizeChanged = null!;
+        onSizeChanged = (_, _) =>
+        {
+            if (HasLayout())
+                layoutReady.TrySetResult(true);
+        };
+        presenter.SizeChanged += onSizeChanged;
+        pageContent.SizeChanged += onSizeChanged;
+        if (HasLayout())
+            layoutReady.TrySetResult(true);
+
+        await Task.WhenAny(layoutReady.Task, Task.Delay(750));
+        presenter.SizeChanged -= onSizeChanged;
+        pageContent.SizeChanged -= onSizeChanged;
     }
 
     private void ShowPageContent(View? pageContent)
@@ -834,6 +863,17 @@ public partial class RootLayout : ContentView
     public bool ShowDesktopHeaderSearch => !IsMobileSearchLayout && CanShowHeaderSearch(CurrentPath);
     public bool ShowDrawerQuickFind => !IsInventoryPage(CurrentPath);
     public bool IsCartOpen { get => (bool)GetValue(IsCartOpenProperty); set => SetValue(IsCartOpenProperty, value); }
+    public bool IsStartupPreparing
+    {
+        get => _isStartupPreparing;
+        set
+        {
+            if (_isStartupPreparing == value)
+                return;
+            _isStartupPreparing = value;
+            OnPropertyChanged();
+        }
+    }
     public bool IsDrawerOpen { get => (bool)GetValue(IsDrawerOpenProperty); set => SetValue(IsDrawerOpenProperty, value); }
     public bool IsSignupOpen { get => (bool)GetValue(IsSignupOpenProperty); set => SetValue(IsSignupOpenProperty, value); }
     public bool IsLoginOpen { get => (bool)GetValue(IsLoginOpenProperty); set => SetValue(IsLoginOpenProperty, value); }

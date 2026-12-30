@@ -18,8 +18,10 @@ public partial class AccountPage : RoutedView, IQueryAttributable
     private bool _isAffiliateHistoryLoading;
     private int _totalAffiliateReferrals;
     private double _totalAffiliatePayouts;
-    private AccountAuthMode _authMode;
+    private string? _requestedAuthMode;
     private string? _returnToRoute;
+    private bool _awaitingAuthReturn;
+    private string? _authUserIdAtRequest;
 
     public AccountPage()
     {
@@ -36,28 +38,10 @@ public partial class AccountPage : RoutedView, IQueryAttributable
         OpenSupportCommand = new Command(async () => await PageLayout.NavigateToAsync("/contact"));
         OpenPharmacistCommand = new Command(async () => await PageLayout.NavigateToAsync("/pharmacist"));
         OpenSettingsCommand = new Command(async () => await PageLayout.NavigateToAsync("/settings"));
-        OpenLoginCommand = new Command(() => AppShell.Current?.SharedLayout.LoginCommand.Execute(null));
-        OpenSignupCommand = new Command(() => AppShell.Current?.SharedLayout.SignupCommand.Execute(null));
-        CloseAuthFormCommand = new Command(() => SetAuthMode(AccountAuthMode.Choice));
-        AccountLogin.SignUpRequested += (_, _) => SetAuthMode(AccountAuthMode.Signup);
-        AccountLogin.RequestFailed += (_, exception) => SetStatus(exception.Message);
-        AccountLogin.LoginSucceeded += async (_, user) =>
-        {
-            SetCurrentUser(user);
-            SetAuthMode(AccountAuthMode.Choice);
-            var returnTo = _returnToRoute;
-            _returnToRoute = null;
-            if (!string.IsNullOrWhiteSpace(returnTo))
-                await PageLayout.NavigateToAsync(returnTo);
-        };
-        AccountSignup.LoginRequested += (_, _) => SetAuthMode(AccountAuthMode.Login);
-        AccountSignup.RequestFailed += (_, exception) => SetStatus(exception.Message);
-        AccountSignup.SignupSucceeded += (_, user) =>
-        {
-            AccountLogin.Email = user.Email ?? AccountSignup.Email;
-            SetStatus("Your account is ready. Sign in to continue.");
-            SetAuthMode(AccountAuthMode.Login);
-        };
+        OpenLoginCommand = AppShell.Current?.SharedLayout.LoginCommand
+            ?? throw new InvalidOperationException("The shared login drawer is unavailable.");
+        OpenSignupCommand = AppShell.Current?.SharedLayout.SignupCommand
+            ?? throw new InvalidOperationException("The shared signup drawer is unavailable.");
         EditProfile.ProfileSaved += (_, profile) =>
         {
             if (CurrentUser is not null)
@@ -198,16 +182,19 @@ public partial class AccountPage : RoutedView, IQueryAttributable
         var authMode = query.TryGetValue("auth", out var authValue)
             ? Convert.ToString(authValue)
             : null;
-        SetAuthMode(string.Equals(authMode, "signup", StringComparison.OrdinalIgnoreCase)
-            ? AccountAuthMode.Signup
+        _requestedAuthMode = string.Equals(authMode, "signup", StringComparison.OrdinalIgnoreCase)
+            ? "signup"
             : string.Equals(authMode, "login", StringComparison.OrdinalIgnoreCase)
-                ? AccountAuthMode.Login
-                : AccountAuthMode.Choice);
+                ? "login"
+                : null;
 
         _returnToRoute = query.TryGetValue("returnTo", out var returnToValue)
             ? NormalizeReturnTo(Convert.ToString(returnToValue))
             : null;
+        OpenRequestedAuthDrawer();
     }
+
+    protected override void OnRouteActivated() => OpenRequestedAuthDrawer();
 
     private static string? NormalizeReturnTo(string? route)
     {
@@ -220,22 +207,18 @@ public partial class AccountPage : RoutedView, IQueryAttributable
         return EEE.AppShell.IsNativeRoute(routeName) ? route : null;
     }
 
-    private void SetAuthMode(AccountAuthMode mode)
+    private void OpenRequestedAuthDrawer()
     {
-        _authMode = mode;
-        if (mode == AccountAuthMode.Login)
-            AccountLogin.Step = LoginStep.Login;
-        OnPropertyChanged(nameof(IsAuthChoiceVisible));
-        OnPropertyChanged(nameof(IsAuthFormVisible));
-        OnPropertyChanged(nameof(IsLoginFormVisible));
-        OnPropertyChanged(nameof(IsSignupFormVisible));
-    }
+        if (!IsRouteActive || _requestedAuthMode is not { } authMode)
+            return;
 
-    private enum AccountAuthMode
-    {
-        Choice,
-        Login,
-        Signup
+        _requestedAuthMode = null;
+        _awaitingAuthReturn = !string.IsNullOrWhiteSpace(_returnToRoute);
+        _authUserIdAtRequest = CommerceSessionState.CurrentUser?.Id;
+        if (authMode == "signup")
+            OpenSignupCommand.Execute(null);
+        else
+            OpenLoginCommand.Execute(null);
     }
 
     private async Task CopyAffiliateLinkAsync()
@@ -345,9 +328,6 @@ public partial class AccountPage : RoutedView, IQueryAttributable
             OnPropertyChanged(nameof(IsAuthenticatedAccountVisible));
             OnPropertyChanged(nameof(IsAuthEntryVisible));
             OnPropertyChanged(nameof(IsAuthChoiceVisible));
-            OnPropertyChanged(nameof(IsAuthFormVisible));
-            OnPropertyChanged(nameof(IsLoginFormVisible));
-            OnPropertyChanged(nameof(IsSignupFormVisible));
             OnPropertyChanged(nameof(IsNotAffiliate));
             OnPropertyChanged(nameof(HasNoShippingAddress));
         }
@@ -391,10 +371,7 @@ public partial class AccountPage : RoutedView, IQueryAttributable
         : "Sign in or create an account to access your personal profile.";
     public bool IsAuthenticatedAccountVisible => IsSignedIn && !IsDesktopDefaultStaffAccount;
     public bool IsAuthEntryVisible => !IsSignedIn || IsDesktopDefaultStaffAccount;
-    public bool IsAuthChoiceVisible => IsAuthEntryVisible && !IsLoading && _authMode == AccountAuthMode.Choice;
-    public bool IsAuthFormVisible => IsLoginFormVisible || IsSignupFormVisible;
-    public bool IsLoginFormVisible => IsAuthEntryVisible && _authMode == AccountAuthMode.Login;
-    public bool IsSignupFormVisible => IsAuthEntryVisible && _authMode == AccountAuthMode.Signup;
+    public bool IsAuthChoiceVisible => IsAuthEntryVisible && !IsLoading;
     public bool IsLoading
     {
         get => _isLoading;
@@ -406,9 +383,6 @@ public partial class AccountPage : RoutedView, IQueryAttributable
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsSignedOut));
             OnPropertyChanged(nameof(IsAuthChoiceVisible));
-            OnPropertyChanged(nameof(IsAuthFormVisible));
-            OnPropertyChanged(nameof(IsLoginFormVisible));
-            OnPropertyChanged(nameof(IsSignupFormVisible));
             (SignOutCommand as Command)?.ChangeCanExecute();
         }
     }
@@ -475,7 +449,6 @@ public partial class AccountPage : RoutedView, IQueryAttributable
     public ICommand OpenSettingsCommand { get; }
     public ICommand OpenLoginCommand { get; }
     public ICommand OpenSignupCommand { get; }
-    public ICommand CloseAuthFormCommand { get; }
     public bool HasInventoryAccess => IsAdmin || string.Equals(CurrentUser?.Role, "staff", StringComparison.OrdinalIgnoreCase);
     public bool IsCustomer => CurrentUser is not null && !HasInventoryAccess
         && !CurrentUser.Role.Equals("professional", StringComparison.OrdinalIgnoreCase)
@@ -550,9 +523,6 @@ public partial class AccountPage : RoutedView, IQueryAttributable
         OnPropertyChanged(nameof(IsAuthenticatedAccountVisible));
         OnPropertyChanged(nameof(IsAuthEntryVisible));
         OnPropertyChanged(nameof(IsAuthChoiceVisible));
-        OnPropertyChanged(nameof(IsAuthFormVisible));
-        OnPropertyChanged(nameof(IsLoginFormVisible));
-        OnPropertyChanged(nameof(IsSignupFormVisible));
         OnPropertyChanged(nameof(HasNoAffiliateReferrals));
         OnPropertyChanged(nameof(HasNoAffiliatePayouts));
         if (user is null)
@@ -596,7 +566,20 @@ public partial class AccountPage : RoutedView, IQueryAttributable
         CommerceSessionState.CurrentUserChanged -= OnSessionUserChanged;
 
     private void OnSessionUserChanged() =>
-        Dispatcher.Dispatch(() => ApplyCurrentUser(CommerceSessionState.CurrentUser));
+        Dispatcher.Dispatch(() =>
+        {
+            ApplyCurrentUser(CommerceSessionState.CurrentUser);
+            if (!_awaitingAuthReturn || !IsRouteActive || CurrentUser is null
+                || string.Equals(CurrentUser.Id, _authUserIdAtRequest, StringComparison.Ordinal)
+                || string.IsNullOrWhiteSpace(_returnToRoute))
+                return;
+
+            var returnTo = _returnToRoute;
+            _returnToRoute = null;
+            _awaitingAuthReturn = false;
+            _authUserIdAtRequest = null;
+            _ = PageLayout.NavigateToAsync(returnTo);
+        });
 
     private void SetStatus(string message)
     {

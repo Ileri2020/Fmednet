@@ -442,22 +442,10 @@
                                     </Grid>
                                 </Border>
 
-                                <Grid Grid.Column="0"
-                                      IsVisible="{Binding IsUserSignedOut, Source={x:Reference Root}}"
-                                      ColumnDefinitions="*,*" ColumnSpacing="{StaticResource TWSpacing2}">
-                                    <Button Text="Log in"
-                                            Style="{StaticResource ThemeButtonOutline}"
-                                            HeightRequest="38"
-                                            Padding="8,0"
-                                            FontSize="{StaticResource TWTextXs}"
-                                            Command="{Binding LoginCommand, Source={x:Reference Root}}" />
-                                    <Button Grid.Column="1" Text="Sign up"
-                                            Style="{StaticResource ThemeButtonAccent}"
-                                            HeightRequest="38"
-                                            Padding="8,0"
-                                            FontSize="{StaticResource TWTextXs}"
-                                            Command="{Binding SignupCommand, Source={x:Reference Root}}" />
-                                </Grid>
+                                <utility:AuthDrawerTriggers Grid.Column="0"
+                                    IsVisible="{Binding IsUserSignedOut, Source={x:Reference Root}}"
+                                    LoginCommand="{Binding LoginCommand, Source={x:Reference Root}}"
+                                    SignupCommand="{Binding SignupCommand, Source={x:Reference Root}}" />
 
                                 <!-- Theme Toggle Button in Sidebar Footer -->
                                 <Button Grid.Column="1"
@@ -667,6 +655,21 @@
                                     AbsoluteLayout.LayoutBounds="0,0,1,1"
                                     AbsoluteLayout.LayoutFlags="All"
                                     ZIndex="230" />
+        <Grid AbsoluteLayout.LayoutBounds="0,0,1,1"
+              AbsoluteLayout.LayoutFlags="All"
+              ZIndex="10000"
+              IsVisible="{Binding IsStartupPreparing, Source={x:Reference Root}}"
+              BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}">
+            <VerticalStackLayout Spacing="{StaticResource TWSpacing3}"
+                                 HorizontalOptions="Center"
+                                 VerticalOptions="Center">
+                <ActivityIndicator IsRunning="True"
+                                   Color="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
+                <Label Text="{x:Static utility:AppEnvironment.Name}"
+                       HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+            </VerticalStackLayout>
+        </Grid>
         </AbsoluteLayout>
     </ContentView.Content>
 </ContentView>
