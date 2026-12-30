@@ -503,12 +503,10 @@
                        Title="Log in"
                        ZIndex="310" />
 
-            <ui:Sheet x:Name="DesktopLoginSheet"
-                      Grid.Row="0" Grid.RowSpan="3"
-                      Position="Right"
-                      SheetWidth="480"
-                      Title="Log in"
-                      ZIndex="310" />
+            <ui:Dialog x:Name="DesktopLoginDialog"
+                       Grid.Row="0" Grid.RowSpan="3"
+                       Title="Log in"
+                       ZIndex="310" />
 
             <ui:Drawer x:Name="MobileSignupDrawer"
                        Grid.Row="0" Grid.RowSpan="3"
@@ -516,12 +514,10 @@
                        Title="Create an account"
                        ZIndex="311" />
 
-            <ui:Sheet x:Name="DesktopSignupSheet"
-                      Grid.Row="0" Grid.RowSpan="3"
-                      Position="Right"
-                      SheetWidth="560"
-                      Title="Create an account"
-                      ZIndex="311" />
+            <ui:Dialog x:Name="DesktopSignupDialog"
+                       Grid.Row="0" Grid.RowSpan="3"
+                       Title="Create an account"
+                       ZIndex="311" />
 
             <ui:Drawer x:Name="MobileCartDrawer"
                        Grid.Row="0" Grid.RowSpan="2"

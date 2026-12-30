@@ -9,6 +9,7 @@ using System.Windows.Input;
 using EEE.Components.Utility;
 using EEE.Components.UI;
 using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Devices;
 using TailwindScale = EEE.Components.UI.TailwindScale;
 
 namespace EEE.ClientApp;
@@ -286,9 +287,9 @@ public partial class RootLayout : ContentView
             VerticalScrollBarVisibility = ScrollBarVisibility.Always
         };
         MobileLoginDrawer.Dismissed += (_, _) => IsLoginOpen = false;
-        DesktopLoginSheet.Dismissed += (_, _) => IsLoginOpen = false;
+        DesktopLoginDialog.Dismissed += (_, _) => IsLoginOpen = false;
         MobileSignupDrawer.Dismissed += (_, _) => IsSignupOpen = false;
-        DesktopSignupSheet.Dismissed += (_, _) => IsSignupOpen = false;
+        DesktopSignupDialog.Dismissed += (_, _) => IsSignupOpen = false;
         UpdateAuthDrawerState(isLogin: true, isOpen: false);
         UpdateAuthDrawerState(isLogin: false, isOpen: false);
         _headerCartClient = new CartClient
@@ -1401,11 +1402,11 @@ public partial class RootLayout : ContentView
 
     private void UpdateAuthDrawerState(bool isLogin, bool isOpen)
     {
-        if (MobileLoginDrawer is null || DesktopLoginSheet is null
-            || MobileSignupDrawer is null || DesktopSignupSheet is null)
+        if (MobileLoginDrawer is null || DesktopLoginDialog is null
+            || MobileSignupDrawer is null || DesktopSignupDialog is null)
             return;
 
-        var isMobile = IsMobileSearchLayout;
+        var isMobile = DeviceInfo.Current.Idiom == DeviceIdiom.Phone;
         var content = isLogin ? _loginDrawerContent : _signupDrawerContent;
         if (content is null)
             return;
@@ -1413,10 +1414,10 @@ public partial class RootLayout : ContentView
         if (isMobile)
         {
             var mobileDrawer = isLogin ? MobileLoginDrawer : MobileSignupDrawer;
-            var desktopSheet = isLogin ? DesktopLoginSheet : DesktopSignupSheet;
+            var desktopDialog = isLogin ? DesktopLoginDialog : DesktopSignupDialog;
             if (!ReferenceEquals(mobileDrawer.BodyContent, content))
             {
-                desktopSheet.BodyContent = null;
+                desktopDialog.BodyContent = null;
                 mobileDrawer.BodyContent = content;
             }
             if (Height > 0)
@@ -1425,23 +1426,23 @@ public partial class RootLayout : ContentView
         else
         {
             var mobileDrawer = isLogin ? MobileLoginDrawer : MobileSignupDrawer;
-            var desktopSheet = isLogin ? DesktopLoginSheet : DesktopSignupSheet;
-            if (!ReferenceEquals(desktopSheet.BodyContent, content))
+            var desktopDialog = isLogin ? DesktopLoginDialog : DesktopSignupDialog;
+            if (!ReferenceEquals(desktopDialog.BodyContent, content))
             {
                 mobileDrawer.BodyContent = null;
-                desktopSheet.BodyContent = content;
+                desktopDialog.BodyContent = content;
             }
         }
 
         if (isLogin)
         {
             MobileLoginDrawer.IsOpen = isOpen && isMobile;
-            DesktopLoginSheet.IsOpen = isOpen && !isMobile;
+            DesktopLoginDialog.IsOpen = isOpen && !isMobile;
         }
         else
         {
             MobileSignupDrawer.IsOpen = isOpen && isMobile;
-            DesktopSignupSheet.IsOpen = isOpen && !isMobile;
+            DesktopSignupDialog.IsOpen = isOpen && !isMobile;
         }
     }
 
