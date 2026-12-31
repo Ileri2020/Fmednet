@@ -236,7 +236,11 @@ public partial class RootLayout
 
     private void PreparePresenterForHiddenRender(View presenter)
     {
+#if ANDROID
+        presenter.IsVisible = true;
+#else
         presenter.IsVisible = false;
+#endif
         presenter.Opacity = 0;
         presenter.InputTransparent = true;
         presenter.TranslationX = GetRestingRouteOffset(presenter);
