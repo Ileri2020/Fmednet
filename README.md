@@ -75,7 +75,7 @@ Parts accept nested MAUI views as content. The compound roots keep their bindabl
 
 ### Tailwind-style native layout utilities
 
-`TailwindStyle` is the global XAML utility adapter. Use `ui:TailwindStyle.Classes` on MAUI views/layouts, or the `Classes` property on the shared `Button`, `Card`, `Input`, and `Badge` controls. Windows recalculates `sm`, `md`, `lg`, `xl`, and `2xl` variants when the window or parent width changes. Android shows the initial page first, then prepares route layouts in the background without starting hidden-route data loads during layout preparation; each view's responsive styles are applied once its parent has a usable size, avoiding first-navigation reflow.
+`TailwindStyle` is the global XAML utility adapter. Use `ui:TailwindStyle.Classes` on MAUI views/layouts, or the `Classes` property on the shared `Button`, `Card`, `Input`, and `Badge` controls. Windows recalculates `sm`, `md`, `lg`, `xl`, and `2xl` variants when the window or parent width changes. All targets show the initial page before preparing route layouts in the background without starting hidden-route data loads during layout preparation; Android limits this prewarm to tab routes and waits for user interaction to pause before continuing. Each view's responsive styles are applied once its parent has a usable size, avoiding first-navigation reflow.
 
 ```xml
 <ui:TailwindGrid Columns="1" MediumColumns="2" LargeColumns="4" Gap="16"

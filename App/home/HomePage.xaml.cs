@@ -202,6 +202,13 @@ public partial class HomePage : RoutedView
 
     private void ActivateNearbySections()
     {
+#if ANDROID
+        if (UiIdle.Busy(300))
+        {
+            QueueNearbySectionActivation();
+            return;
+        }
+#endif
         if (!_homeDataLoaded || _homePageData is null)
             return;
 

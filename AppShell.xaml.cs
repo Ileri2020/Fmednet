@@ -90,14 +90,22 @@ public partial class AppShell : ContentPage
         "about", "help", "privacy", "terms", "contact"
     };
 
-    private static IReadOnlyList<string> GetPreMountRoutes() =>
-        StartupPreMountRoutes
+    private static IReadOnlyList<string> GetPreMountRoutes()
+    {
+#if ANDROID_NORMAL_APP
+        return ["home", "store", "about", "account"];
+#elif ANDROID_INVENTORY_APP
+        return ["sales", "stock", "count", "account"];
+#else
+        return StartupPreMountRoutes
             .Concat(Routes.Keys
                 .Where(route => !route.StartsWith("admin", StringComparison.OrdinalIgnoreCase)
                     && !route.Contains("analytics", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(route => route, StringComparer.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+#endif
+    }
 
     internal static bool IsNativeRoute(string route) =>
         Routes.ContainsKey(route.Split('?', 2)[0].Trim('/'));
@@ -144,15 +152,11 @@ public partial class AppShell : ContentPage
             SharedLayout.IsStartupPreparing = false;
         }
         _started = true;
-#if ANDROID
         UtilityApi.BeginStartupRoutePreparation();
-        _ = PrepareAndroidStartupAsync();
-#else
-        _ = WarmStartupRouteViewsAsync();
-#endif
+        _ = PrepareStartupRoutesAsync();
     }
 
-    private async Task PrepareAndroidStartupAsync()
+    private async Task PrepareStartupRoutesAsync()
     {
         try
         {
@@ -173,6 +177,12 @@ public partial class AppShell : ContentPage
         var routesToPrepare = GetPreMountRoutes();
         for (var order = 0; order < routesToPrepare.Count; order++)
         {
+#if ANDROID
+            do
+            {
+                await Task.Delay(100);
+            } while (UiIdle.Busy(1500));
+#endif
             var route = routesToPrepare[order];
             if (!Routes.ContainsKey(route))
                 continue;
