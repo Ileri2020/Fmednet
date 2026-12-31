@@ -126,10 +126,16 @@ public partial class RootLayout : ContentView
     private readonly List<View> _routeViewLru = [];
     private readonly Dictionary<RoutedView, ContentView> _routePresenters = [];
     private readonly HashSet<View> _routePresenterViews = [];
+#if ANDROID
+    private readonly HashSet<View> _mainTabRoutePresenters = [];
+#endif
     private readonly HashSet<View> _preparedRoutePresenters = [];
     private readonly Dictionary<View, int> _preparedRouteOrders = [];
     private View? _activePagePresenter;
     private RoutedView? _activeRouteView;
+#if ANDROID
+    private RoutedView? _announcedActiveRouteView;
+#endif
     private VisualElement? _autocompleteDropdownAnchor;
     private int? _activePageOrder;
     private double _routeViewportWidth;
@@ -188,12 +194,7 @@ public partial class RootLayout : ContentView
         });
         ToggleThemeCommand = new Command(() =>
         {
-            if (Application.Current is null) return;
-            var isDark = Application.Current.UserAppTheme == AppTheme.Dark
-                || (Application.Current.UserAppTheme == AppTheme.Unspecified && Application.Current.RequestedTheme == AppTheme.Dark);
-            AppSettings.SetThemePreference(isDark ? "Light" : "Dark");
-            UpdateNavigationIconSources();
-            OnPropertyChanged(nameof(ThemeToggleText));
+            AppSettings.SetThemePreference(AppState.Current.IsDark ? "Light" : "Dark");
         });
         ToggleDesktopDataModeCommand = new Command(async () =>
         {
@@ -418,7 +419,7 @@ public partial class RootLayout : ContentView
         || CurrentPath.Equals("/", StringComparison.OrdinalIgnoreCase);
     public string CurrentUserAvatarUrl => !string.IsNullOrEmpty(CommerceSessionState.CurrentUser?.AvatarUrl) ? CommerceSessionState.CurrentUser.AvatarUrl : AppEnvironment.DefaultAvatarUrl;
     public string CurrentUserInitials => !string.IsNullOrWhiteSpace(CommerceSessionState.CurrentUser?.Name) ? CommerceSessionState.CurrentUser.Name[0].ToString().ToUpperInvariant() : "HC";
-    public string ThemeToggleText => (Application.Current?.UserAppTheme == AppTheme.Dark || (Application.Current?.UserAppTheme == AppTheme.Unspecified && Application.Current?.RequestedTheme == AppTheme.Dark)) ? "☀️" : "🌙";
+    public string ThemeToggleText => AppState.Current.IsDark ? "☀️" : "🌙";
     public bool ShowAdvert =>
         !CurrentPath.StartsWith("/stock", StringComparison.OrdinalIgnoreCase)
         && !CurrentPath.StartsWith("/sales", StringComparison.OrdinalIgnoreCase)

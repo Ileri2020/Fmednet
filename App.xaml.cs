@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using EEE.ClientApp.Pages;
+using TailwindStyle = EEE.Components.UI.TailwindStyle;
 using EEE.Components.Utility;
 using Microsoft.Extensions.DependencyInjection;
 #if WINDOWS
@@ -17,12 +18,22 @@ public partial class App : Application
 		AppSettings.Apply(this);
 		_services = services;
 		AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+		RequestedThemeChanged += OnRequestedThemeChanged;
 #if WINDOWS
 		AppSettings.Changed += OnAppSettingsChanged;
 #endif
 	}
 
 	private readonly IServiceProvider _services;
+
+	private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs args)
+	{
+		AppSettings.UpdateEffectiveTheme(args.RequestedTheme);
+#if WINDOWS
+		foreach (var window in Windows)
+			ApplyTitleBarTheme(window);
+#endif
+	}
 
 	private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
 	{
@@ -47,6 +58,9 @@ public partial class App : Application
 		{
 			Title = AppEnvironment.Name
 		};
+#if ANDROID
+		window.SizeChanged += (_, _) => TailwindStyle.UpdateAndroidViewport(window.Width, window.Height);
+#endif
 #if WINDOWS
 		window.Created += (_, _) => EnsureStandardWindowControls(window);
 #endif

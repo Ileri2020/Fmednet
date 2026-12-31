@@ -10,7 +10,7 @@ public static class AppSettings
     public static IReadOnlyList<string> StoreCardLayoutOptions { get; } =
         new[] { "Horizontal", "Vertical" };
 
-    public static string ThemePreference => GetSetting("theme", "System");
+    public static string ThemePreference => AppState.Current.ThemePreference;
     public static string StoreCardLayout
     {
         get
@@ -40,12 +40,14 @@ public static class AppSettings
 
     public static void Apply(Application application)
     {
-        application.UserAppTheme = ThemePreference switch
+        var themePreference = GetSetting("theme", "System");
+        application.UserAppTheme = themePreference switch
         {
             "Light" => AppTheme.Light,
             "Dark" => AppTheme.Dark,
             _ => AppTheme.Unspecified
         };
+        AppState.Current.SetTheme(themePreference, IsDarkTheme(application));
         application.Resources["AppDefaultFontFamily"] = DefaultFontFamily;
         application.Resources["AppDefaultFontSize"] = DefaultTextSize;
     }
@@ -55,8 +57,22 @@ public static class AppSettings
         if (!ThemeOptions.Contains(value, StringComparer.Ordinal))
             throw new ArgumentOutOfRangeException(nameof(value), value, "Choose System, Light, or Dark.");
         Preferences.Default.Set(GetKey("theme"), value);
-        NotifyChanged();
+        if (Application.Current is { } application)
+        {
+            application.UserAppTheme = value switch
+            {
+                "Light" => AppTheme.Light,
+                "Dark" => AppTheme.Dark,
+                _ => AppTheme.Unspecified
+            };
+            AppState.Current.SetTheme(value, IsDarkTheme(application));
+        }
+        else
+            AppState.Current.SetTheme(value, value == "Dark");
     }
+
+    internal static void UpdateEffectiveTheme(AppTheme theme) =>
+        AppState.Current.SetTheme(ThemePreference, theme == AppTheme.Dark);
 
     public static void SetStoreCardLayout(string value)
     {
@@ -96,6 +112,10 @@ public static class AppSettings
     }
 
     private static string GetKey(string setting) => $"{AppEnvironment.SettingsStoragePrefix}.{setting}.v1";
+
+    private static bool IsDarkTheme(Application application) =>
+        application.UserAppTheme == AppTheme.Dark
+        || (application.UserAppTheme == AppTheme.Unspecified && application.RequestedTheme == AppTheme.Dark);
 
     private static T GetSetting<T>(string setting, T defaultValue)
     {

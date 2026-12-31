@@ -78,8 +78,7 @@ public partial class RootLayout
                 {
                     Command = new Command(async () =>
                     {
-                        if (AppShell.Current is { } shell)
-                            await shell.NavigateTabAsync(tab.Route);
+                        await NavigateBottomTabAsync(tab.Route);
                     })
                 });
                 BottomTabItems.Children.Add(border);
@@ -124,6 +123,19 @@ public partial class RootLayout
             controls.Icon.Opacity = isActive ? 1 : 0.68;
             _bottomTabItems[route] = (controls.Border, controls.Icon, isActive);
         }
+    }
+
+    private async Task NavigateBottomTabAsync(string route)
+    {
+#if ANDROID
+        foreach (var (tabRoute, controls) in _bottomTabItems)
+            if (controls.Border.IsVisible)
+                controls.Icon.Opacity = string.Equals(tabRoute, route, StringComparison.OrdinalIgnoreCase) ? 1 : 0.68;
+
+        await Task.Delay(16);
+#endif
+        if (AppShell.Current is { } shell)
+            await shell.NavigateTabAsync(route);
     }
 
     private static bool IsDesktopDataModePage(string path) =>

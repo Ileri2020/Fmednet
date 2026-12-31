@@ -35,6 +35,8 @@ public partial class RootLayout
             app.RequestedThemeChanged -= OnRequestedThemeChanged;
             app.RequestedThemeChanged += OnRequestedThemeChanged;
         }
+        AppState.Current.PropertyChanged -= OnAppStatePropertyChanged;
+        AppState.Current.PropertyChanged += OnAppStatePropertyChanged;
         SnapPrescription.OpenRequested -= OnPrescriptionOpenRequested;
         SnapPrescription.OpenRequested += OnPrescriptionOpenRequested;
         PageNav.PropertyChanged -= OnPageNavPropertyChanged;
@@ -146,6 +148,7 @@ public partial class RootLayout
         DesktopDataModeState.ModeChanged -= OnDesktopDataModeChanged;
         if (Application.Current is { } app)
             app.RequestedThemeChanged -= OnRequestedThemeChanged;
+        AppState.Current.PropertyChanged -= OnAppStatePropertyChanged;
         if (!_navigationEventsSubscribed)
             return;
         CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
@@ -164,4 +167,10 @@ public partial class RootLayout
             UpdateNavigationItems();
             NotifyUserStateChanged();
         });
+
+    private void OnAppStatePropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(AppState.IsDark))
+            OnPropertyChanged(nameof(ThemeToggleText));
+    }
 }

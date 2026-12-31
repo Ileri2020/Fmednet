@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using EEE.ClientApp;
 using EEE.Components.Utility;
 using Microsoft.Maui.Devices;
 using Microsoft.Maui.Controls.Shapes;
@@ -39,6 +40,15 @@ public static class TailwindStyle
 
         if (_androidViewportWidth <= 0 || _androidViewportHeight <= 0)
             throw new InvalidOperationException("The Android viewport could not be determined at startup.");
+    }
+
+    public static void UpdateAndroidViewport(double windowWidth, double windowHeight)
+    {
+        if (windowWidth <= 0 || windowHeight <= 0)
+            return;
+
+        _androidViewportWidth = windowWidth;
+        _androidViewportHeight = windowHeight;
     }
 #endif
 
@@ -140,6 +150,7 @@ public static class TailwindStyle
         private readonly FontAttributes? _buttonFontAttributes;
         private readonly Dictionary<Microsoft.Maui.Controls.Label, TextAlignment> _descendantTextAlignments = new();
         private VisualElement? _observedParent;
+        private RoutedView? _observedRoute;
 
         public ClassObserver(Microsoft.Maui.Controls.View view)
         {
@@ -193,10 +204,28 @@ public static class TailwindStyle
             _buttonFontAttributes = view is Microsoft.Maui.Controls.Button attributeButton ? attributeButton.FontAttributes : null;
             CaptureDescendantTextAlignments();
             _hasSnapshot = true;
+            AttachParent();
+            AttachRouteRoot();
             view.SizeChanged += (_, _) => Reapply();
-            view.Loaded += (_, _) => { CaptureDescendantTextAlignments(); AttachParent(); AttachTheme(); Reapply(); };
-            view.Unloaded += (_, _) => DetachTheme();
-            view.ParentChanged += (_, _) => { AttachParent(); Reapply(); };
+            view.Loaded += (_, _) =>
+            {
+                CaptureDescendantTextAlignments();
+                AttachParent();
+                AttachRouteRoot();
+                AttachTheme();
+                Reapply();
+            };
+            view.Unloaded += (_, _) =>
+            {
+                DetachTheme();
+                DetachRouteRoot();
+            };
+            view.ParentChanged += (_, _) =>
+            {
+                AttachParent();
+                AttachRouteRoot();
+                Reapply();
+            };
         }
 
         public void Apply(string classes)
@@ -217,7 +246,11 @@ public static class TailwindStyle
             AttachParent();
 #if ANDROID
             var currentTheme = CurrentTheme();
-            if (_androidInitialLayoutApplied && _appliedClasses == _classes && _appliedTheme == currentTheme)
+            if (_androidInitialLayoutApplied
+                && _appliedClasses == _classes
+                && _appliedTheme == currentTheme
+                && Math.Abs(_appliedWindowWidth - WindowWidth()) < 0.5
+                && Math.Abs(_appliedWindowHeight - WindowHeight()) < 0.5)
                 return;
 #endif
             _applying = true;
@@ -331,6 +364,12 @@ public static class TailwindStyle
 
         private void AttachTheme()
         {
+            if (_observedRoute is { IsRouteActive: false })
+            {
+                DetachTheme();
+                return;
+            }
+
             var application = Application.Current;
             if (ReferenceEquals(application, _themeApplication))
                 return;
@@ -349,7 +388,70 @@ public static class TailwindStyle
             _themeApplication = null;
         }
 
-        private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs args) => Reapply();
+        private void AttachRouteRoot()
+        {
+            RoutedView? route = null;
+            Element? element = _view;
+            while (element is not null)
+            {
+                if (element is RoutedView routeView)
+                {
+                    route = routeView;
+                    break;
+                }
+                element = element.Parent;
+            }
+
+            if (ReferenceEquals(route, _observedRoute))
+                return;
+            DetachTheme();
+            if (_observedRoute is not null)
+                _observedRoute.RouteActivationChanged -= OnRouteActivationChanged;
+            _observedRoute = route;
+            if (_observedRoute is not null)
+                _observedRoute.RouteActivationChanged += OnRouteActivationChanged;
+            AttachTheme();
+        }
+
+        private void DetachRouteRoot()
+        {
+            if (_observedRoute is null)
+                return;
+            _observedRoute.RouteActivationChanged -= OnRouteActivationChanged;
+            _observedRoute = null;
+        }
+
+        private void OnRouteActivationChanged(RoutedView route, bool isActive)
+        {
+            if (!isActive)
+            {
+                DetachTheme();
+                return;
+            }
+
+            AttachTheme();
+            var theme = CurrentTheme();
+            if (_appliedTheme != theme)
+                ApplyThemeColorsOnly(theme);
+            Reapply();
+        }
+
+        private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs args)
+        {
+            var theme = CurrentTheme();
+            if (_appliedTheme != theme)
+                ApplyThemeColorsOnly(theme);
+        }
+
+        private void ApplyThemeColorsOnly(AppTheme theme)
+        {
+            if (!_view.IsLoaded)
+                return;
+
+            var tokens = ApplicableTokens(WindowWidth()).Select(item => item.Token).ToArray();
+            ApplyVisualUtilities(tokens, theme, colorsOnly: true);
+            _appliedTheme = theme;
+        }
 
         private void OnParentSizeChanged(object? sender, EventArgs args) => Reapply();
 
@@ -754,7 +856,7 @@ public static class TailwindStyle
             }
         }
 
-        private void ApplyVisualUtilities(string[] tokens, AppTheme theme)
+        private void ApplyVisualUtilities(string[] tokens, AppTheme theme, bool colorsOnly = false)
         {
             var isDark = theme == AppTheme.Dark;
             var gradient = tokens.LastOrDefault(token => token.StartsWith("bg-gradient-to-", StringComparison.Ordinal));
@@ -802,7 +904,7 @@ public static class TailwindStyle
 
             if (_view is Border border)
             {
-                if (tokens.Contains("border", StringComparer.Ordinal))
+                if (!colorsOnly && tokens.Contains("border", StringComparer.Ordinal))
                     border.StrokeThickness = 1;
                 var borderToken = tokens.LastOrDefault(token =>
                     token.StartsWith("border-", StringComparison.Ordinal)
@@ -810,7 +912,8 @@ public static class TailwindStyle
                 if (borderToken is not null
                     && TryResolveThemeColor(borderToken[7..], isDark, out var borderColor))
                 {
-                    border.StrokeThickness = 1;
+                    if (!colorsOnly)
+                        border.StrokeThickness = 1;
                     border.Stroke = new SolidColorBrush(borderColor);
                 }
 
@@ -831,13 +934,19 @@ public static class TailwindStyle
                         && TryResolveThemeColor(shadowColorToken[7..], isDark, out var resolvedShadow)
                             ? resolvedShadow
                             : fallback;
-                    border.Shadow = new Shadow
+                    if (colorsOnly)
                     {
-                        Brush = new SolidColorBrush(shadowColor),
-                        Radius = radius,
-                        Offset = new Point(0, offsetY),
-                        Opacity = 1
-                    };
+                        if (border.Shadow is { } existingShadow)
+                            existingShadow.Brush = new SolidColorBrush(shadowColor);
+                    }
+                    else
+                        border.Shadow = new Shadow
+                        {
+                            Brush = new SolidColorBrush(shadowColor),
+                            Radius = radius,
+                            Offset = new Point(0, offsetY),
+                            Opacity = 1
+                        };
                 }
             }
 

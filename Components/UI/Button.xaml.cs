@@ -63,6 +63,9 @@ public partial class Button : ContentView
     public Button()
     {
         InitializeComponent();
+        ButtonTextLabel.SetBinding(
+            Microsoft.Maui.Controls.Label.TextColorProperty,
+            new Binding(nameof(Microsoft.Maui.Controls.Button.TextColor), source: NativeButton));
         NativeButton.Clicked += OnNativeButtonClicked;
         NativeButton.Pressed += OnNativeButtonPressed;
         NativeButton.Released += OnNativeButtonReleased;
@@ -168,7 +171,6 @@ public partial class Button : ContentView
         ButtonTextLabel.FontSize = fontSize;
         if (TextColor is { } textColor)
             NativeButton.TextColor = textColor;
-        ButtonTextLabel.TextColor = TextColor ?? NativeButton.TextColor;
         NativeButton.HeightRequest = height;
         NativeButton.WidthRequest = width;
         NativeButton.MinimumWidthRequest = 44;

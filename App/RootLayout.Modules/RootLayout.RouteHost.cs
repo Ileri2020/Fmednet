@@ -16,13 +16,19 @@ namespace EEE.ClientApp;
 public partial class RootLayout
 {
 
-    internal void PrepareRouteView(int order, RoutedView pageContent)
+    internal void PrepareRouteView(int order, RoutedView pageContent, string route)
     {
         if (!ReferenceEquals(pageContent, _activeRouteView))
             pageContent.SetRouteActive(false);
         var presenter = GetRoutePresenter(pageContent);
         _preparedRoutePresenters.Add(presenter);
         _preparedRouteOrders[presenter] = order;
+#if ANDROID
+        var routeName = route.Split('?', 2)[0].Trim('/');
+        if (GetBottomTabRoutes().Any(tab =>
+                string.Equals(tab.Route.Trim('/'), routeName, StringComparison.OrdinalIgnoreCase)))
+            _mainTabRoutePresenters.Add(presenter);
+#endif
 
         if (!RouteContent.Children.Contains(presenter))
             RouteContent.Children.Add(presenter);
@@ -129,11 +135,19 @@ public partial class RootLayout
 
         if (routeChanged)
         {
+#if ANDROID
+            _activePagePresenter = presenter;
+            _activeRouteView = pageContent as RoutedView;
+            _activePageOrder = targetOrder;
+            if (!shouldAnimate)
+                ActivateRouteView(_activeRouteView);
+#else
             _activeRouteView?.SetRouteActive(false);
             _activePagePresenter = presenter;
             _activeRouteView = pageContent as RoutedView;
             _activePageOrder = targetOrder;
             _activeRouteView?.SetRouteActive(true);
+#endif
         }
 
         var viewportWidth = GetRouteViewportWidth();
@@ -216,7 +230,23 @@ public partial class RootLayout
 
         _routeTransitionInProgress = false;
         SettlePreparedRoutePositions(GetRouteViewportWidth());
+#if ANDROID
+        if (ReferenceEquals(presenter, _activePagePresenter))
+            ActivateRouteView(_activeRouteView);
+#endif
     }
+
+#if ANDROID
+    private void ActivateRouteView(RoutedView? nextRouteView)
+    {
+        if (ReferenceEquals(_announcedActiveRouteView, nextRouteView))
+            return;
+
+        _announcedActiveRouteView?.SetRouteActive(false);
+        _announcedActiveRouteView = nextRouteView;
+        _announcedActiveRouteView?.SetRouteActive(true);
+    }
+#endif
 
     private double GetRouteViewportWidth() =>
         RouteContent.Width > 0 ? RouteContent.Width : Math.Max(0, Width);
@@ -237,7 +267,7 @@ public partial class RootLayout
     private void PreparePresenterForHiddenRender(View presenter)
     {
 #if ANDROID
-        presenter.IsVisible = true;
+        presenter.IsVisible = _mainTabRoutePresenters.Contains(presenter);
 #else
         presenter.IsVisible = false;
 #endif

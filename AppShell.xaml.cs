@@ -175,7 +175,7 @@ public partial class AppShell : ContentPage
                     {
                         var view = GetRouteView(route);
                         preparedView = view;
-                        SharedLayout.PrepareRouteView(order, view);
+                        SharedLayout.PrepareRouteView(order, view, route);
                         layoutReady = SharedLayout.SetRouteViewWarming(view, true);
                     });
                     await layoutReady;

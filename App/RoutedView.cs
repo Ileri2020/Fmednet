@@ -41,6 +41,7 @@ public class RoutedView : ContentView
     }
 
     public string? Title { get; set; }
+    internal event Action<RoutedView, bool>? RouteActivationChanged;
 
     protected void ManageInitialLoad() => _managesInitialLoad = true;
 
@@ -97,6 +98,7 @@ public class RoutedView : ContentView
         {
             OnRouteActivated();
             NotifyRouteActivation(true);
+            RouteActivationChanged?.Invoke(this, true);
             if (_initialLoadStale && _initialLoad is not null)
                 _ = RefreshInitialLoadAsync();
         }
@@ -104,6 +106,7 @@ public class RoutedView : ContentView
         {
             OnRouteDeactivated();
             NotifyRouteActivation(false);
+            RouteActivationChanged?.Invoke(this, false);
         }
     }
 
