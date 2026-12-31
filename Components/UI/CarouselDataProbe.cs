@@ -19,7 +19,7 @@ public sealed class CarouselDataProbe : ContentView
     {
         AutoPlay = true,
         AutoPlayIntervalSeconds = 2,
-        HeightRequest = 240,
+        HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize60", 240),
         SmallColumns = 2,
         MediumColumns = 3,
         LargeColumns = 4,
@@ -39,7 +39,7 @@ public sealed class CarouselDataProbe : ContentView
         var title = new Label
         {
             Text = "Local-data carousel probe",
-            FontSize = 24,
+            FontSize = EEE.Components.UI.TailwindScale.Text("2xl"),
             FontAttributes = FontAttributes.Bold
         };
 
@@ -52,7 +52,7 @@ public sealed class CarouselDataProbe : ContentView
 
     private View CreateItemView()
     {
-        var name = new Label { FontSize = 18, FontAttributes = FontAttributes.Bold };
+        var name = new Label { FontSize = EEE.Components.UI.TailwindScale.Text("lg"), FontAttributes = FontAttributes.Bold };
         name.SetBinding(Label.TextProperty, nameof(ProbeItem.Name));
 
         var detail = new Label { FontSize = 13 };
@@ -61,7 +61,7 @@ public sealed class CarouselDataProbe : ContentView
         var image = new Image
         {
             Aspect = Aspect.AspectFit,
-            HeightRequest = 112
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize28", 112)
         };
         image.SetBinding(Image.SourceProperty, nameof(ProbeItem.Image));
 

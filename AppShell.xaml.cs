@@ -457,7 +457,7 @@ public partial class AppShell : ContentPage
             Spacing = 8,
             Children =
             {
-                new SocialIcon { PathData = SocialIconPaths.WhatsApp, WidthRequest = 22, HeightRequest = 22 },
+                new SocialIcon { PathData = SocialIconPaths.WhatsApp, WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22), HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22) },
                 new Microsoft.Maui.Controls.Label { Text = "Contact assistance icon smoke test", VerticalTextAlignment = TextAlignment.Center }
             }
         };

@@ -26,32 +26,33 @@ public partial class DatabaseMigrationPage
         if (_status is null)
             return;
         _status.Text = message;
-        _status.TextColor = error ? Colors.IndianRed : Colors.Gray;
+        _status.Themed("TextColor", error ? "ThemeDestructive" : "ThemeMutedForeground");
         _status.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
     private void AddText(string text, double fontSize = 14, bool bold = false, bool error = false)
     {
-        Workspace.Children.Add(new Label
+        var label = new Label
         {
             Text = text,
             FontSize = fontSize,
-            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = error ? Colors.IndianRed : null
-        });
+            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None
+        };
+        if (error)
+            label.Themed("TextColor", "ThemeDestructive");
+        Workspace.Children.Add(label);
     }
 
     private static void AddTextTo(VerticalStackLayout host, string text) =>
         host.Children.Add(new Label { Text = text, FontSize = 13 });
 
-    private static Border CreateCard(View content) => new()
+    private static Border CreateCard(View content) => new Border
     {
         Padding = TailwindScale.Space(3),
-        Stroke = Colors.LightGray,
         StrokeThickness = 1,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(10) },
         Content = content
-    };
+    }.Themed("Stroke", "ThemeBorder");
 
     private static Button CreateButton(string text, Func<Task> action, bool outline = false, bool enabled = true)
     {

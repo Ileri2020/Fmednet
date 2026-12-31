@@ -14,32 +14,32 @@
                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     StrokeShape="RoundRectangle 10">
                 <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
-                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="110" />
-                    <ui:SkeletonPlaceholder HeightRequest="24" WidthRequest="150" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="110" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize6}" WidthRequest="150" />
                 </VerticalStackLayout>
             </Border>
             <Border Padding="{StaticResource TWPadding4}" StrokeThickness="1"
                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     StrokeShape="RoundRectangle 10">
                 <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
-                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="110" />
-                    <ui:SkeletonPlaceholder HeightRequest="24" WidthRequest="150" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="110" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize6}" WidthRequest="150" />
                 </VerticalStackLayout>
             </Border>
             <Border Padding="{StaticResource TWPadding4}" StrokeThickness="1"
                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     StrokeShape="RoundRectangle 10">
                 <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
-                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="110" />
-                    <ui:SkeletonPlaceholder HeightRequest="24" WidthRequest="150" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="110" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize6}" WidthRequest="150" />
                 </VerticalStackLayout>
             </Border>
             <Border Padding="{StaticResource TWPadding4}" StrokeThickness="1"
                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     StrokeShape="RoundRectangle 10">
                 <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
-                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="110" />
-                    <ui:SkeletonPlaceholder HeightRequest="24" WidthRequest="150" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="110" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize6}" WidthRequest="150" />
                 </VerticalStackLayout>
             </Border>
         </ui:TailwindGrid>

@@ -37,7 +37,7 @@
                     <Border StrokeShape="RoundRectangle 16"
                             ui:TailwindStyle.Classes="rounded-2xl border border-primary/15 bg-background p-6 md:p-8 shadow-md">
                         <VerticalStackLayout Spacing="12">
-                            <Image Source="about_users.svg" WidthRequest="32" HeightRequest="32" Aspect="AspectFit"
+                            <Image Source="about_users.svg" WidthRequest="{StaticResource TWSize8}" HeightRequest="{StaticResource TWSize8}" Aspect="AspectFit"
                                    HorizontalOptions="Start" />
                             <Label Text="About FutureMed" ui:TailwindStyle.Classes="text-2xl font-bold text-foreground" />
                             <Label Text="We serve individuals and families in Awoyaya and nearby communities with friendly, pharmacist-led support. Our team is here for everyday pharmacy needs, health checks, rapid tests, and trusted advice."
@@ -47,7 +47,7 @@
                     <Border StrokeShape="RoundRectangle 16"
                             ui:TailwindStyle.Classes="rounded-2xl border border-primary/15 bg-background p-6 md:p-8 shadow-md">
                         <VerticalStackLayout Spacing="12">
-                            <Image Source="about_shield.svg" WidthRequest="32" HeightRequest="32" Aspect="AspectFit"
+                            <Image Source="about_shield.svg" WidthRequest="{StaticResource TWSize8}" HeightRequest="{StaticResource TWSize8}" Aspect="AspectFit"
                                    HorizontalOptions="Start" />
                             <Label Text="Our promise" ui:TailwindStyle.Classes="text-2xl font-bold text-foreground" />
                             <Label Text="We want people to come to us first for professional care, honest advice, and genuine products—whether they visit our Awoyaya pharmacy or, soon, order online for delivery across Lagos."
@@ -72,7 +72,7 @@
                         <Border StrokeShape="RoundRectangle 16"
                                 ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
                             <VerticalStackLayout Spacing="12">
-                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize11}" HeightRequest="{StaticResource TWSize11}" Padding="10" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         ui:TailwindStyle.Classes="bg-primary/10">
                                     <Image Source="about_heart.svg" Aspect="AspectFit" />
@@ -85,7 +85,7 @@
                         <Border StrokeShape="RoundRectangle 16"
                                 ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
                             <VerticalStackLayout Spacing="12">
-                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize11}" HeightRequest="{StaticResource TWSize11}" Padding="10" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         ui:TailwindStyle.Classes="bg-primary/10">
                                     <Image Source="about_activity.svg" Aspect="AspectFit" />
@@ -98,7 +98,7 @@
                         <Border StrokeShape="RoundRectangle 16"
                                 ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
                             <VerticalStackLayout Spacing="12">
-                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize11}" HeightRequest="{StaticResource TWSize11}" Padding="10" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         ui:TailwindStyle.Classes="bg-primary/10">
                                     <Image Source="about_pill.svg" Aspect="AspectFit" />
@@ -111,7 +111,7 @@
                         <Border StrokeShape="RoundRectangle 16"
                                 ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
                             <VerticalStackLayout Spacing="12">
-                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize11}" HeightRequest="{StaticResource TWSize11}" Padding="10" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         ui:TailwindStyle.Classes="bg-primary/10">
                                     <Image Source="message_circle.svg" Aspect="AspectFit" />
@@ -124,7 +124,7 @@
                         <Border StrokeShape="RoundRectangle 16"
                                 ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
                             <VerticalStackLayout Spacing="12">
-                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize11}" HeightRequest="{StaticResource TWSize11}" Padding="10" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         ui:TailwindStyle.Classes="bg-primary/10">
                                     <Image Source="about_activity.svg" Aspect="AspectFit" />
@@ -137,7 +137,7 @@
                         <Border StrokeShape="RoundRectangle 16"
                                 ui:TailwindStyle.Classes="rounded-2xl border border-primary/10 bg-background p-6 shadow-md">
                             <VerticalStackLayout Spacing="12">
-                                <Border WidthRequest="44" HeightRequest="44" Padding="10" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize11}" HeightRequest="{StaticResource TWSize11}" Padding="10" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         ui:TailwindStyle.Classes="bg-primary/10">
                                     <Image Source="about_shield.svg" Aspect="AspectFit" />
@@ -157,34 +157,34 @@
                                        LargeColumns="2" ExtraLargeColumns="2"
                                        UseWindowWidthForBreakpoints="True">
                         <VerticalStackLayout Spacing="8">
-                            <Image Source="about_heart.svg" WidthRequest="36" HeightRequest="36" Aspect="AspectFit" />
+                            <Image Source="about_heart.svg" WidthRequest="{StaticResource TWSize9}" HeightRequest="{StaticResource TWSize9}" Aspect="AspectFit" />
                             <Label Text="Care that puts people first" ui:TailwindStyle.Classes="text-2xl font-bold text-foreground" />
                             <Label Text="Our locally rooted team is committed to fair prices, accessible advice, and pharmacist-led care."
                                    ui:TailwindStyle.Classes="mt-2 leading-relaxed text-muted-foreground" />
                         </VerticalStackLayout>
                         <VerticalStackLayout Spacing="12">
                             <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
-                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Image Source="about_shield.svg" WidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}" Aspect="AspectFit" />
                                 <Label Text="A weight loss clinic run by pharmacists, with consultations and follow-up."
                                        HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
-                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Image Source="about_shield.svg" WidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}" Aspect="AspectFit" />
                                 <Label Text="Genuine Korean and UK skincare sourced directly from their countries of origin."
                                        HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
-                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Image Source="about_shield.svg" WidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}" Aspect="AspectFit" />
                                 <Label Text="Open late until 10pm Monday to Saturday, and open on Sundays."
                                        HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
-                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Image Source="about_shield.svg" WidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}" Aspect="AspectFit" />
                                 <Label Text="Fair prices and a friendly team that lives locally."
                                        HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Spacing="12" VerticalOptions="Start">
-                                <Image Source="about_shield.svg" WidthRequest="16" HeightRequest="16" Aspect="AspectFit" />
+                                <Image Source="about_shield.svg" WidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}" Aspect="AspectFit" />
                                 <Label Text="Pharmacy leadership with UK clinical and prescribing experience."
                                        HorizontalOptions="FillAndExpand" ui:TailwindStyle.Classes="leading-relaxed text-foreground" />
                             </HorizontalStackLayout>
@@ -207,49 +207,49 @@
                             <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" JustifyContent="Start">
                                 <HorizontalStackLayout Spacing="4" Margin="4" WidthRequest="290" VerticalOptions="Center">
                                     <ImageButton Source="contact_address_user.svg"
-                                                 WidthRequest="28" HeightRequest="30" Padding="2"
+                                                 WidthRequest="{StaticResource TWSize7}" HeightRequest="30" Padding="2"
                                                  BackgroundColor="Transparent"
                                                  SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.PharmacyAddress}, StringFormat='Open map to {0}'}"
                                                  Clicked="OnMapClicked" />
                                     <Label Text="{x:Static utility:AppEnvironment.PharmacyAddress}"
-                                           FontSize="12" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                                           FontSize="{StaticResource TWTextXs}" VerticalOptions="Center" LineBreakMode="WordWrap" />
                                 </HorizontalStackLayout>
                                 <HorizontalStackLayout Spacing="4" Margin="4" WidthRequest="245" VerticalOptions="Center">
                                     <ImageButton Source="contact_gmail_user.png"
-                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 WidthRequest="{StaticResource TWSize7}" HeightRequest="{StaticResource TWSize7}" Padding="2"
                                                  BackgroundColor="Transparent"
                                                  SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportEmail}, StringFormat='Email {0}'}"
                                                  Clicked="OnEmailClicked" />
                                     <Label Text="{x:Static utility:AppEnvironment.SupportEmail}"
-                                           FontSize="12" VerticalOptions="Center" />
+                                           FontSize="{StaticResource TWTextXs}" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
                                 <HorizontalStackLayout Spacing="2" Margin="4" WidthRequest="200" VerticalOptions="Center">
                                     <ImageButton Source="contact_phone_user.webp"
-                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 WidthRequest="{StaticResource TWSize7}" HeightRequest="{StaticResource TWSize7}" Padding="2"
                                                  BackgroundColor="Transparent"
                                                  SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='Call {0}'}"
                                                  Clicked="OnPrimaryPhoneClicked" />
                                     <ImageButton Source="contact_whatsapp_user.webp"
-                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 WidthRequest="{StaticResource TWSize7}" HeightRequest="{StaticResource TWSize7}" Padding="2"
                                                  BackgroundColor="Transparent"
                                                  SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
                                                  Clicked="OnPrimaryWhatsAppClicked" />
                                     <Label Text="{x:Static utility:AppEnvironment.SupportPhoneDisplay}"
-                                           FontSize="12" VerticalOptions="Center" />
+                                           FontSize="{StaticResource TWTextXs}" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
                                 <HorizontalStackLayout Spacing="2" Margin="4" WidthRequest="200" VerticalOptions="Center">
                                     <ImageButton Source="contact_phone_user.webp"
-                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 WidthRequest="{StaticResource TWSize7}" HeightRequest="{StaticResource TWSize7}" Padding="2"
                                                  BackgroundColor="Transparent"
                                                  SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='Call {0}'}"
                                                  Clicked="OnSecondaryPhoneClicked" />
                                     <ImageButton Source="contact_whatsapp_user.webp"
-                                                 WidthRequest="28" HeightRequest="28" Padding="2"
+                                                 WidthRequest="{StaticResource TWSize7}" HeightRequest="{StaticResource TWSize7}" Padding="2"
                                                  BackgroundColor="Transparent"
                                                  SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}, StringFormat='WhatsApp {0}'}"
                                                  Clicked="OnSecondaryWhatsAppClicked" />
                                     <Label Text="{x:Static utility:AppEnvironment.SecondarySupportPhoneDisplay}"
-                                           FontSize="12" VerticalOptions="Center" />
+                                           FontSize="{StaticResource TWTextXs}" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
                             </FlexLayout>
                             <Border StrokeShape="RoundRectangle 12"

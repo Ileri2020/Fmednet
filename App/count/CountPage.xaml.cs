@@ -191,12 +191,12 @@ public partial class CountPage : RoutedView, IQueryAttributable
                     Spacing = TailwindScale.Space(2),
                     Children =
                     {
-                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = 22, HeightRequest = 22 },
+                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22), HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22) },
                         CreateLabel("Preparing count form…", 14)
                     }
                 },
                 dateAndTemplateShell,
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 48 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize12", 48) },
                 CreateCountTableSkeleton()
             }
         });
@@ -573,13 +573,11 @@ public partial class CountPage : RoutedView, IQueryAttributable
             {
                 var placeholder = new BoxView
                 {
-                    HeightRequest = 14,
+                    HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize3_5", 14),
                     WidthRequest = column == 0 ? 210 : 90,
                     CornerRadius = 4,
-                    BackgroundColor = TailwindScale.ThemeColor(
-                        "ThemeMutedLight", "ThemeMutedDark", Colors.LightGray),
                     Opacity = 0.75
-                };
+                }.Themed("BackgroundColor", "ThemeMuted");
                 AddCountTableCell(row, placeholder, column);
             }
             rows.Children.Add(row);
@@ -601,7 +599,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
                     Spacing = TailwindScale.Space(2),
                     Children =
                     {
-                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = 22, HeightRequest = 22 },
+                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22), HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22) },
                         CreateLabel("Loading stock count products…", 13)
                     }
                 },
@@ -639,27 +637,22 @@ public partial class CountPage : RoutedView, IQueryAttributable
             ColumnSpacing = 0
         };
 
-    private static Label CreateLabel(string text, double size = 14, bool bold = false) => new()
+    private static Label CreateLabel(string text, double size = 14, bool bold = false) => new Label
     {
         Text = text,
         FontSize = size,
-        FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-        TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-    };
+        FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None
+    }.Themed("TextColor", "ThemeForeground");
 
     private static void AddCountTableCell(Grid row, View content, int column, bool isHeader = false)
     {
         row.Add(new Border
         {
-            Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
             StrokeThickness = 0.5,
             Padding = isHeader ? new Thickness(8, 8) : new Thickness(6, 5),
-            BackgroundColor = isHeader
-                ? TailwindScale.ThemeColor("ThemeSecondaryLight", "ThemeSecondaryDark", Colors.LightGray)
-                : TailwindScale.ThemeColor("ThemeMutedLight", "ThemeMutedDark", Colors.LightGray),
             Content = content,
             VerticalOptions = LayoutOptions.Fill
-        }, column);
+        }.Themed("BackgroundColor", isHeader ? "ThemeSecondary" : "ThemeMuted").Themed("Stroke", "ThemeBorder"), column);
     }
 
     private static void RefreshCountDifference(StockCountProduct product, Label difference)
@@ -668,15 +661,13 @@ public partial class CountPage : RoutedView, IQueryAttributable
             || !double.IsFinite(counted))
         {
             difference.Text = "Not counted";
-            difference.TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray);
+            difference.Themed("TextColor", "ThemeMutedForeground");
             return;
         }
 
         var delta = counted - product.AvailablePieces;
         difference.Text = $"{delta:+0.##;-0.##;0} pcs";
-        difference.TextColor = delta < 0
-            ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red)
-            : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black);
+        difference.Themed("TextColor", delta < 0 ? "ThemeDestructive" : "ThemeForeground");
     }
 
     private async Task SaveCountAsync(
@@ -947,8 +938,7 @@ public partial class CountPage : RoutedView, IQueryAttributable
             Text = text,
             FontSize = size,
             FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = error ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red) : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        };
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground");
         Workspace.Children.Add(label);
         return label;
     }

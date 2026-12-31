@@ -12,7 +12,7 @@
             <VerticalStackLayout Spacing="4">
                 <Label Text="RAPID SALE" FontSize="13" FontAttributes="Bold"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
-                <Label Text="Flash Deals &amp; Clearances" FontSize="30" FontAttributes="Bold"
+                <Label Text="Flash Deals &amp; Clearances" FontSize="{StaticResource TWText3Xl}" FontAttributes="Bold"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                 <Label Text="Authentic medical supplies at clearance prices. Limited quantities available — move fast!"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
@@ -29,14 +29,14 @@
         <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
                              Spacing="0" ui:TailwindStyle.Classes="w-full max-w-7xl mx-auto">
             <HorizontalStackLayout HeightRequest="340" Spacing="16" Padding="16,0">
-                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
-                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
-                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
             </HorizontalStackLayout>
             <HorizontalStackLayout HeightRequest="340" Spacing="16" Padding="16,0">
-                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
-                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
-                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="20" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="16" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
+                <Border WidthRequest="220" HeightRequest="340" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}" StrokeShape="RoundRectangle 14"><VerticalStackLayout Padding="8" Spacing="8"><ui:SkeletonPlaceholder HeightRequest="155" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" IsActive="True"/><ui:SkeletonPlaceholder HeightRequest="34" IsActive="True"/></VerticalStackLayout></Border>
             </HorizontalStackLayout>
         </VerticalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
@@ -54,7 +54,7 @@
             </ui:AutoPlayCarousel.ItemsLayout>
             <ui:AutoPlayCarousel.ItemTemplate>
                 <DataTemplate>
-                    <Grid WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference DealsCarouselOne}}" MaximumWidthRequest="320" MaximumHeightRequest="340">
+                    <Grid WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference DealsCarouselOne}}" MaximumWidthRequest="{StaticResource TWSize80}" MaximumHeightRequest="340">
                         <ui:Card Title="{Binding Name}" Subtitle="{Binding PriceText}"
                                  Classes="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
                             <ui:Card.BodyContent>
@@ -100,7 +100,7 @@
             </ui:AutoPlayCarousel.ItemsLayout>
             <ui:AutoPlayCarousel.ItemTemplate>
                 <DataTemplate>
-                    <Grid WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference DealsCarouselTwo}}" MaximumWidthRequest="320" MaximumHeightRequest="340">
+                    <Grid WidthRequest="{Binding ResponsiveItemWidth, Source={x:Reference DealsCarouselTwo}}" MaximumWidthRequest="{StaticResource TWSize80}" MaximumHeightRequest="340">
                         <ui:Card Title="{Binding Name}" Subtitle="{Binding PriceText}"
                                  Classes="rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 shadow-md shadow-accent/35">
                             <ui:Card.BodyContent>
@@ -143,7 +143,7 @@
                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                     <ui:Input Placeholder="Filter available products..."
                               Text="{Binding ProductSearch, Source={x:Reference Root}, Mode=TwoWay}" />
-                    <CollectionView ItemsSource="{Binding ProductOptions, Source={x:Reference Root}}" HeightRequest="240">
+                    <CollectionView ItemsSource="{Binding ProductOptions, Source={x:Reference Root}}" HeightRequest="{StaticResource TWSize60}">
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Grid ColumnDefinitions="*,Auto" Padding="6" ColumnSpacing="8">
@@ -170,14 +170,14 @@
                                    IsEnabled="{Binding CanGoNext, Source={x:Reference Root}}"
                                    Command="{Binding NextProductsCommand, Source={x:Reference Root}}" />
                     </Grid>
-                    <Label Text="Your Submissions" FontSize="14" FontAttributes="Bold"
+                    <Label Text="Your Submissions" FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                    <CollectionView ItemsSource="{Binding MySubmissions, Source={x:Reference Root}}" HeightRequest="160">
+                    <CollectionView ItemsSource="{Binding MySubmissions, Source={x:Reference Root}}" HeightRequest="{StaticResource TWSize40}">
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Grid ColumnDefinitions="*,Auto" Padding="6" ColumnSpacing="6">
                                     <VerticalStackLayout Spacing="2">
-                                        <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold"
+                                        <Label Text="{Binding Name}" FontSize="{StaticResource TWTextXs}" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                                         <Label Text="{Binding StatusText}" FontSize="11"
                                                TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />

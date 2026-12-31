@@ -124,7 +124,24 @@ public partial class GlobalSearch : ContentView, IRouteActivationAware
         var visible = (bool)newValue;
         control.SearchFrame.StrokeThickness = visible ? 1 : 0;
         control.SearchFrame.Padding = visible ? new Thickness(8, 4, 6, 4) : new Thickness(0);
-        control.SearchFrame.Shadow = visible ? new Shadow { Brush = Colors.Black, Opacity = 0.08f, Radius = 8, Offset = new Point(0, 2) } : NoShadow;
+        if (!visible)
+        {
+            control.SearchFrame.Shadow = NoShadow;
+            return;
+        }
+
+        var shadowBrush = new SolidColorBrush();
+        shadowBrush.SetAppThemeColor(
+            SolidColorBrush.ColorProperty,
+            (Color)Application.Current!.Resources["ThemeShadowLight"],
+            (Color)Application.Current.Resources["ThemeShadowDark"]);
+        control.SearchFrame.Shadow = new Shadow
+        {
+            Brush = shadowBrush,
+            Opacity = 0.08f,
+            Radius = 8,
+            Offset = new Point(0, 2)
+        };
     }
 
     private static void OnApiBaseUrlChanged(BindableObject bindable, object oldValue, object newValue)

@@ -24,7 +24,7 @@ public class Progress : ContentView
     public Progress() => Content = _bar;
     public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
 }
-public class Separator : BoxView { public Separator() { HeightRequest = 1; HorizontalOptions = LayoutOptions.Fill; Color = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Transparent); } }
+public class Separator : BoxView { public Separator() { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSizePx", 1); HorizontalOptions = LayoutOptions.Fill; this.Themed("Color", "ThemeBorder"); } }
 public class Skeleton : SkeletonPlaceholder { }
 public class Toast : ContentView
 {
@@ -38,10 +38,10 @@ public class Toast : ContentView
         var dismiss = new Microsoft.Maui.Controls.Button
         {
             Text = "×",
-            FontSize = 20,
+            FontSize = EEE.Components.UI.TailwindScale.Text("xl"),
             Padding = 0,
-            WidthRequest = 32,
-            HeightRequest = 32,
+            WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize8", 32),
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize8", 32),
             Style = (Style)Application.Current!.Resources["ThemeButtonGhost"]
         };
         dismiss.Clicked += (_, _) => Dismissed?.Invoke(this);

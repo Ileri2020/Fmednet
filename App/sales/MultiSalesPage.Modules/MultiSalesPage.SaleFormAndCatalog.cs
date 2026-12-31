@@ -18,7 +18,7 @@ public partial class MultiSalesPage
             Date = _selectedDate,
             MaximumDate = DateTime.Today.AddYears(2),
             BackgroundColor = Colors.Transparent,
-            MaximumWidthRequest = 320
+            MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize80", 320)
         };
         SetThemeColor(datePicker, DatePicker.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
         datePicker.DateSelected += (_, args) =>

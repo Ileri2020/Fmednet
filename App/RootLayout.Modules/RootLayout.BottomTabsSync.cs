@@ -60,15 +60,15 @@ public partial class RootLayout
                 var icon = new Image
                 {
                     Source = GetNavigationIcon(tab.Route),
-                    WidthRequest = 24,
-                    HeightRequest = 24,
+                    WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize6", 24),
+                    HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize6", 24),
                     HorizontalOptions = LayoutOptions.Center,
                     VerticalOptions = LayoutOptions.Center
                 };
                 var border = new Border
                 {
                     Padding = new Thickness(12, 8),
-                    HeightRequest = 48,
+                    HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize12", 48),
                     StrokeThickness = 0,
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(12) },
                     Content = icon

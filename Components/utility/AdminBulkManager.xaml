@@ -14,7 +14,7 @@
         </ui:ResponsiveGrid>
         <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
                              Spacing="{StaticResource TWSpacing2}">
-            <ui:SkeletonPlaceholder HeightRequest="16" WidthRequest="180" />
+            <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" WidthRequest="180" />
             <ui:SkeletonPlaceholder HeightRequest="42" />
         </VerticalStackLayout>
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}" IsVisible="{Binding HasStatus, Source={x:Reference Root}}"

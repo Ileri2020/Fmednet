@@ -168,7 +168,7 @@ public partial class SalesPage
                     UpdateSelectedProductCard();
                     return Task.CompletedTask;
                 }, outline: true);
-                remove.FontSize = 14;
+                remove.FontSize = EEE.Components.UI.TailwindScale.Text("sm");
                 var removeCell = new Border
                 {
                     Padding = new Thickness(4),

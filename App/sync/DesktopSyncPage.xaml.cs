@@ -195,25 +195,23 @@ public partial class DesktopSyncPage : RoutedView
     private static View CreateSyncLoadingShell() => new Border
     {
         Padding = 16,
-        Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
         Content = new VerticalStackLayout
         {
             Spacing = 12,
             Children =
             {
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 220 },
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 16 },
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 44 },
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 44 }
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize6", 24), WidthRequest = 220 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize4", 16) },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44) },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44) }
             }
         }
-    };
+    }.Themed("Stroke", "ThemeBorder");
 
     private static View CreateModelLoadingShell(string label) => new Border
     {
         Padding = 14,
-        Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
         Content = new VerticalStackLayout
         {
@@ -221,11 +219,11 @@ public partial class DesktopSyncPage : RoutedView
             Children =
             {
                 new Label { Text = label, FontAttributes = FontAttributes.Bold },
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 16 },
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 40, WidthRequest = 160 }
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize4", 16) },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize10", 40), WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize40", 160) }
             }
         }
-    };
+    }.Themed("Stroke", "ThemeBorder");
 
     private async Task SyncPreviouslySyncedModelsAsync(Button button)
     {
@@ -264,7 +262,7 @@ public partial class DesktopSyncPage : RoutedView
         var status = new Label
         {
             Text = model.StatusText,
-            FontSize = 12,
+            FontSize = EEE.Components.UI.TailwindScale.Text("xs"),
             LineBreakMode = LineBreakMode.WordWrap,
         };
         model.PropertyChanged += (_, args) =>
@@ -282,16 +280,15 @@ public partial class DesktopSyncPage : RoutedView
         sync.Clicked += async (_, _) => await SyncModelAsync(model, sync);
 
         var content = new VerticalStackLayout { Spacing = 6 };
-        content.Children.Add(new Label { Text = model.Label, FontSize = 18, FontAttributes = FontAttributes.Bold });
+        content.Children.Add(new Label { Text = model.Label, FontSize = EEE.Components.UI.TailwindScale.Text("lg"), FontAttributes = FontAttributes.Bold });
         content.Children.Add(status);
         content.Children.Add(sync);
         return new Border
         {
             Padding = 12,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Gray),
             Content = content,
-        };
+        }.Themed("Stroke", "ThemeBorder");
     }
 
     private async Task SyncModelAsync(DesktopSyncModel model, Button button)
@@ -439,13 +436,13 @@ public partial class DesktopSyncPage : RoutedView
         if (conflicts.Count == 0)
             return;
 
-        ConflictWorkspace.Children.Add(new Label { Text = "Conflicts to review", FontSize = 20, FontAttributes = FontAttributes.Bold });
+        ConflictWorkspace.Children.Add(new Label { Text = "Conflicts to review", FontSize = EEE.Components.UI.TailwindScale.Text("xl"), FontAttributes = FontAttributes.Bold });
         foreach (var record in conflicts)
         {
             var model = _models.FirstOrDefault(item => item.Name == record.ModelName);
             var card = new VerticalStackLayout { Spacing = 6 };
             card.Children.Add(new Label { Text = $"{model?.Label ?? record.ModelName} · {record.RecordId}", FontAttributes = FontAttributes.Bold });
-            card.Children.Add(new Label { Text = "Both the local and online versions changed since the last comparison.", FontSize = 12 });
+            card.Children.Add(new Label { Text = "Both the local and online versions changed since the last comparison.", FontSize = EEE.Components.UI.TailwindScale.Text("xs") });
             card.Children.Add(new Label
             {
                 Text = record.SyncState == "deleted"
@@ -472,9 +469,8 @@ public partial class DesktopSyncPage : RoutedView
             {
                 Padding = 12,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                Stroke = TailwindScale.ThemeColor("ThemeWarningBorderLight", "ThemeWarningBorderDark", Colors.Orange),
                 Content = card,
-            });
+            }.Themed("Stroke", "ThemeWarningBorder"));
         }
     }
 

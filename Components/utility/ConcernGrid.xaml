@@ -23,7 +23,7 @@
                 <DataTemplate>
                     <Border WidthRequest="{Binding Source={x:Reference Root}, Path=CardWidth}"
                             MaximumWidthRequest="300"
-                            HeightRequest="112"
+                            HeightRequest="{StaticResource TWSize28}"
                             Margin="0"
                             Padding="{StaticResource TWSpacing3}"
                             HorizontalOptions="Center"
@@ -31,12 +31,12 @@
                             StrokeShape="RoundRectangle 14"
                             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                         <VerticalStackLayout Spacing="{StaticResource TWSpacing2}" HorizontalOptions="Fill" VerticalOptions="Center">
-                            <Border WidthRequest="48" HeightRequest="48" HorizontalOptions="Center" Padding="12"
+                            <Border WidthRequest="{StaticResource TWSize12}" HeightRequest="{StaticResource TWSize12}" HorizontalOptions="Center" Padding="12"
                                     StrokeThickness="0" StrokeShape="RoundRectangle 16"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMintLight}, Dark={StaticResource ThemeMintDark}}">
                                 <Image Source="{Binding IconSource}" WidthRequest="26" HeightRequest="26" Aspect="AspectFit" />
                             </Border>
-                            <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                            <Label Text="{Binding Name}" FontSize="{StaticResource TWTextXs}" FontAttributes="Bold" HorizontalTextAlignment="Center"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                         </VerticalStackLayout>
                         <Border.GestureRecognizers>

@@ -268,7 +268,7 @@ public partial class MultiSalesPage
 
     private static BoxView CreateDivider()
     {
-        var divider = new BoxView { HeightRequest = 1 };
+        var divider = new BoxView { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSizePx", 1) };
         SetThemeColor(divider, BoxView.ColorProperty, "ThemeBorderLight", "ThemeBorderDark");
         return divider;
     }

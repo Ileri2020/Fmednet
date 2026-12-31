@@ -6,7 +6,7 @@
              x:Name="Root">
     <VerticalStackLayout Spacing="{StaticResource TWSpacing6}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <Label Text="Shopping cart" FontSize="24" FontAttributes="Bold"
+            <Label Text="Shopping cart" FontSize="{StaticResource TWText2Xl}" FontAttributes="Bold"
                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
             <ui:Badge Grid.Column="1" Text="{Binding ItemCount, Source={x:Reference Root}}" />
         </Grid>
@@ -82,8 +82,8 @@
                     <Label Grid.Row="1" Grid.Column="1" Text="{Binding DiscountText, Source={x:Reference Root}}" />
                     <Label Grid.Row="2" Text="Delivery" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                     <Label Grid.Row="2" Grid.Column="1" Text="{Binding DeliveryText, Source={x:Reference Root}}" />
-                    <Label Grid.Row="3" Text="Total" FontAttributes="Bold" FontSize="18" />
-                    <Label Grid.Row="3" Grid.Column="1" Text="{Binding TotalText, Source={x:Reference Root}}" FontAttributes="Bold" FontSize="18" />
+                    <Label Grid.Row="3" Text="Total" FontAttributes="Bold" FontSize="{StaticResource TWTextLg}" />
+                    <Label Grid.Row="3" Grid.Column="1" Text="{Binding TotalText, Source={x:Reference Root}}" FontAttributes="Bold" FontSize="{StaticResource TWTextLg}" />
                 </Grid>
                 <ui:CheckBox Text="I agree to the terms, privacy, and returns policies." IsChecked="{Binding TermsAccepted, Source={x:Reference Root}, Mode=TwoWay}" />
                 <ui:Button Text="Checkout" Command="{Binding CheckoutCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanCheckout, Source={x:Reference Root}}" />
@@ -104,7 +104,7 @@
                 Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                 StrokeShape="RoundRectangle 10">
             <VerticalStackLayout Spacing="8">
-                <ui:SkeletonPlaceholder HeightRequest="16" WidthRequest="140" />
+                <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" WidthRequest="140" />
                 <ui:SkeletonPlaceholder HeightRequest="38" />
             </VerticalStackLayout>
         </Border>

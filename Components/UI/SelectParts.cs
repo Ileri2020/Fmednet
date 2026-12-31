@@ -105,7 +105,7 @@ public class SelectSeparator : BoxView
 {
     public SelectSeparator()
     {
-        HeightRequest = 1;
+        HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSizePx", 1);
         HorizontalOptions = LayoutOptions.Fill;
     }
 }

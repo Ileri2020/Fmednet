@@ -14,7 +14,12 @@ public class Chart : ContentView
     public static readonly BindableProperty KindProperty=BindableProperty.Create(nameof(Kind),typeof(ChartKind),typeof(Chart),ChartKind.Bar,propertyChanged:(b,o,n)=>((Chart)b).Refresh());
     public static readonly BindableProperty SeriesColorProperty=BindableProperty.Create(nameof(SeriesColor),typeof(Color),typeof(Chart),defaultValueCreator:_=>TailwindScale.ThemeColor("ThemePrimaryLight","ThemePrimaryDark",Colors.Transparent),propertyChanged:(b,o,n)=>((Chart)b).Refresh());
     private readonly Surface _surface=new();
-    public Chart(){Content=_surface;_surface.Owner=this;}
+    public Chart()
+    {
+        Content = _surface;
+        _surface.Owner = this;
+        this.Themed("SeriesColor", "ThemePrimary");
+    }
     public IList<double> Values {get=>(IList<double>)GetValue(ValuesProperty);set=>SetValue(ValuesProperty,value);}
     public ChartKind Kind {get=>(ChartKind)GetValue(KindProperty);set=>SetValue(KindProperty,value);}
     public Color SeriesColor {get=>(Color)GetValue(SeriesColorProperty);set=>SetValue(SeriesColorProperty,value);}
@@ -40,7 +45,7 @@ public class Calendar : ContentView
 }
 public class ResizablePanelGroup : Grid { }
 public class ResizablePanel : ContentView { }
-public class ResizableHandle : BoxView { public ResizableHandle(){WidthRequest=4;BackgroundColor=TailwindScale.ThemeColor("ThemeResizeHandleLight","ThemeResizeHandleDark",Colors.Transparent);} }
+public class ResizableHandle : BoxView { public ResizableHandle(){WidthRequest=TailwindScale.ResourceNumber("TWSize1",4);this.Themed("BackgroundColor","ThemeResizeHandle");} }
 public class ScrollArea : ScrollView { }
 public class CommandPalette : ContentView
 {

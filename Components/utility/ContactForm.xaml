@@ -25,7 +25,7 @@
                    SelectedItem="{Binding Category, Source={x:Reference Root}, Mode=TwoWay}" />
         <ui:TextArea Placeholder="Type your message here"
                       Text="{Binding Message, Source={x:Reference Root}, Mode=TwoWay}"
-                      MinimumHeightRequest="120" />
+                      MinimumHeightRequest="{StaticResource TWSize30}" />
         <Label Text="{Binding StatusMessage, Source={x:Reference Root}}"
                IsVisible="{Binding HasStatus, Source={x:Reference Root}}"
                TextColor="{Binding StatusColor, Source={x:Reference Root}}" />

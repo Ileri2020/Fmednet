@@ -109,7 +109,7 @@ public partial class ContactPage : RoutedView
             var button = new Button
             {
                 Text = _topics[index].Label,
-                FontSize = 12,
+                FontSize = EEE.Components.UI.TailwindScale.Text("xs"),
                 Padding = new Thickness(14, 8),
                 Margin = new Thickness(4),
                 CornerRadius = 6,
@@ -210,7 +210,7 @@ public partial class ContactPage : RoutedView
         {
             Text = value,
             ImageSource = ImageSource.FromFile(image),
-            FontSize = 12,
+            FontSize = EEE.Components.UI.TailwindScale.Text("xs"),
             FontAttributes = FontAttributes.Bold,
             WidthRequest = value.Contains('@') ? 280 : 190,
             HeightRequest = 58,

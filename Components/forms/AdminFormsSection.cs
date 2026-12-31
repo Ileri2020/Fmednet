@@ -91,8 +91,7 @@ public sealed class AdminFormsSection : VerticalStackLayout
         {
             Padding = TailwindScale.Space(4),
             Spacing = TailwindScale.Space(2),
-            BackgroundColor = ThemeColor("ThemeSurfaceLight", Colors.White)
-        };
+        }.Themed("BackgroundColor", "ThemeSurface");
         card.Children.Add(new Label
         {
             Text = definition.Name,
@@ -123,8 +122,7 @@ public sealed class AdminFormsSection : VerticalStackLayout
         editor.Status = new Label
         {
             IsVisible = false,
-            TextColor = ThemeColor("ThemeDestructiveLight", Colors.Red)
-        };
+        }.Themed("TextColor", "ThemeDestructive");
         card.Children.Add(editor.Status);
         var actions = new TailwindFlexLayout { Direction = FlexDirection.Row, Wrap = FlexWrap.Wrap, Gap = TailwindScale.Space(2) };
         TailwindStyle.SetClasses(actions, "flex-col md:flex-row gap-2");
@@ -405,7 +403,7 @@ public sealed class AdminFormsSection : VerticalStackLayout
     private static void SetStatus(FormEditor editor, string message, bool error = true)
     {
         editor.Status.Text = message;
-        editor.Status.TextColor = ThemeColor(error ? "ThemeDestructiveLight" : "ThemeForegroundLight", error ? Colors.Red : Colors.Green);
+        editor.Status.Themed("TextColor", error ? "ThemeDestructive" : "ThemeSuccess");
         editor.Status.IsVisible = true;
     }
 
@@ -420,19 +418,6 @@ public sealed class AdminFormsSection : VerticalStackLayout
         };
         button.Clicked += async (_, _) => await onClick();
         return button;
-    }
-
-    private static Color ThemeColor(string key, Color fallback)
-    {
-        var dark = Application.Current is { } app
-            && (app.UserAppTheme == AppTheme.Dark
-                || (app.UserAppTheme == AppTheme.Unspecified && app.RequestedTheme == AppTheme.Dark));
-        var resourceKey = dark ? key.Replace("Light", "Dark", StringComparison.Ordinal) : key;
-        return Application.Current is { } application
-            && application.Resources.TryGetValue(resourceKey, out var value)
-            && value is Color color
-                ? color
-                : fallback;
     }
 
     private sealed class FormEditor(AdminFormDefinition definition, VerticalStackLayout card)

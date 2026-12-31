@@ -26,7 +26,7 @@
                     StrokeShape="RoundRectangle 12"
                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="Add product image" FontSize="18" FontAttributes="Bold" />
+                    <Label Text="Add product image" FontSize="{StaticResource TWTextLg}" FontAttributes="Bold" />
                     <Button Text="Search old database" Style="{StaticResource ThemeButtonOutline}"
                             Clicked="OnSearchOldDatabaseClicked" />
                     <Button Text="Take a photo" Style="{StaticResource ThemeButtonPrimary}"
@@ -50,7 +50,7 @@
                         <ui:SkeletonPlaceholder HeightRequest="58" />
                         <ui:SkeletonPlaceholder HeightRequest="58" />
                     </VerticalStackLayout>
-                    <Label x:Name="LegacySearchStatus" IsVisible="False" FontSize="12" />
+                    <Label x:Name="LegacySearchStatus" IsVisible="False" FontSize="{StaticResource TWTextXs}" />
                     <CollectionView x:Name="LegacyResults" HeightRequest="300" SelectionMode="None">
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
@@ -58,7 +58,7 @@
                                     <ui:CachedImage Source="{Binding ImageUrl}" WidthRequest="54" HeightRequest="54" Aspect="AspectFill" />
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                         <Label Text="{Binding Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-                                        <Label Text="{Binding Description}" FontSize="12" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Description}" FontSize="{StaticResource TWTextXs}" LineBreakMode="TailTruncation" />
                                     </VerticalStackLayout>
                                     <Button Grid.Column="2" Text="Attach" Clicked="OnAttachLegacyImageClicked"
                                             CommandParameter="{Binding .}" VerticalOptions="Center" />
@@ -73,7 +73,7 @@
                     <HorizontalStackLayout Spacing="8">
                         <CheckBox x:Name="CopyLegacyProperties" />
                         <Label Text="Also copy description, price, barcode, brand, ingredients, and other product details"
-                               FontSize="12" VerticalTextAlignment="Center" />
+                               FontSize="{StaticResource TWTextXs}" VerticalTextAlignment="Center" />
                     </HorizontalStackLayout>
                     <Button Text="Close" Style="{StaticResource ThemeButtonOutline}" Clicked="OnCloseLegacyDialogClicked"
                             HorizontalOptions="End" />

@@ -18,7 +18,7 @@ public class CardTitle : ContentView
     {
         Label = new Microsoft.Maui.Controls.Label
         {
-            FontSize = 20,
+            FontSize = EEE.Components.UI.TailwindScale.Text("xl"),
             FontFamily = AppEnvironment.SemiboldFontFamily
         };
         Content = Label;
@@ -39,7 +39,7 @@ public class CardDescription : ContentView
 
     public CardDescription()
     {
-        _label = new Microsoft.Maui.Controls.Label { FontSize = 14 };
+        _label = new Microsoft.Maui.Controls.Label { FontSize = EEE.Components.UI.TailwindScale.Text("sm") };
         Content = _label;
     }
 

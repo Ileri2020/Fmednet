@@ -19,7 +19,7 @@
                             StrokeShape="RoundRectangle 14"
                             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                         <Label Text="{Binding .}"
-                               FontSize="24"
+                               FontSize="{StaticResource TWText2Xl}"
                                FontAttributes="Bold"
                                VerticalOptions="Center"
                                HorizontalTextAlignment="Center"

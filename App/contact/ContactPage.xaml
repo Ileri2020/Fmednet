@@ -46,7 +46,7 @@
                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}"
                         ui:TailwindStyle.Classes="rounded-2xl border border-border/60 bg-gradient-to-br from-background/5 via-accent/15 to-accent-secondary/30 p-5 shadow-md shadow-accent/35">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource TWSpacing3}">
-                        <Border WidthRequest="48" HeightRequest="48"
+                        <Border WidthRequest="{StaticResource TWSize12}" HeightRequest="{StaticResource TWSize12}"
                                 StrokeThickness="0" StrokeShape="RoundRectangle 12"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryTintLight}, Dark={StaticResource ThemePrimaryTintDark}}">
                             <Label Text="●"
@@ -88,17 +88,17 @@
                             </VerticalStackLayout>
                             <ImageButton Grid.Column="1"
                                          Source="contact_address_user.svg"
-                                         WidthRequest="40"
-                                         HeightRequest="44"
+                                         WidthRequest="{StaticResource TWSize10}"
+                                         HeightRequest="{StaticResource TWSize11}"
                                          Padding="2"
                                          BackgroundColor="Transparent"
                                          SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.PharmacyAddress}, StringFormat='Open map to {0}'}"
                                          Clicked="OnOpenMap" />
                         </ui:ResponsiveGrid>
                         <Border x:Name="PharmacyMapFrame" Padding="0" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
-                                StrokeShape="RoundRectangle 12" HeightRequest="320">
+                                StrokeShape="RoundRectangle 12" HeightRequest="{StaticResource TWSize80}">
                             <WebView x:Name="PharmacyMap"
-                                     HeightRequest="320"
+                                     HeightRequest="{StaticResource TWSize80}"
                                      HorizontalOptions="Fill"
                                      VerticalOptions="Fill" />
                         </Border>
@@ -107,14 +107,14 @@
             </VerticalStackLayout>
         </app:RouteScrollView>
     </app:RouteLayout>
-        <Border WidthRequest="52" HeightRequest="52" Margin="16"
+        <Border WidthRequest="{StaticResource TWSpacing13}" HeightRequest="{StaticResource TWSpacing13}" Margin="16"
                 HorizontalOptions="End" VerticalOptions="End" ZIndex="10"
                 StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
                 StrokeShape="RoundRectangle 26"
                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                 SemanticProperties.Description="Chat with FutureMed Pharmacy on WhatsApp">
             <Image Source="contact_whatsapp_user.webp"
-                   WidthRequest="24" HeightRequest="24"
+                   WidthRequest="{StaticResource TWSize6}" HeightRequest="{StaticResource TWSize6}"
                    HorizontalOptions="Center" VerticalOptions="Center"
                    Aspect="AspectFit" />
             <Border.GestureRecognizers>

@@ -239,7 +239,7 @@ public partial class ProductImageManager : ContentView
     private void SetSearchStatus(string message, bool isError = false)
     {
         LegacySearchStatus.Text = message;
-        LegacySearchStatus.TextColor = isError ? Colors.IndianRed : Colors.Gray;
+        LegacySearchStatus.Themed("TextColor", isError ? "ThemeDestructive" : "ThemeMutedForeground");
         LegacySearchStatus.IsVisible = true;
     }
 

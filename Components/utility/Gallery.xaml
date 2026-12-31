@@ -19,9 +19,9 @@
                 <VerticalStackLayout Spacing="8">
                     <ui:SkeletonPlaceholder HeightRequest="150" CornerRadius="0" />
                     <VerticalStackLayout Padding="10" Spacing="6">
-                        <ui:SkeletonPlaceholder HeightRequest="16" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" />
-                        <ui:SkeletonPlaceholder HeightRequest="40" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize10}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
@@ -30,9 +30,9 @@
                 <VerticalStackLayout Spacing="8">
                     <ui:SkeletonPlaceholder HeightRequest="150" CornerRadius="0" />
                     <VerticalStackLayout Padding="10" Spacing="6">
-                        <ui:SkeletonPlaceholder HeightRequest="16" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" />
-                        <ui:SkeletonPlaceholder HeightRequest="40" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize10}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
@@ -56,7 +56,7 @@
                                 <Label Text="{Binding Name}" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" LineBreakMode="TailTruncation"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                                 <Label Text="{Binding Description}" MaxLines="2" LineBreakMode="TailTruncation"
-                                       FontSize="12"
+                                       FontSize="{StaticResource TWTextXs}"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                                 <Label Text="{Binding PriceLabel}" FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />

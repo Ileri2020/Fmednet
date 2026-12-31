@@ -44,7 +44,7 @@
                         <Border Padding="10" StrokeShape="RoundRectangle 10"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemeMutedLight}, Dark={StaticResource ThemeMutedDark}}">
                             <Label Text="Pricing is determined by our pharmacists after review. You will be notified once the price is set."
-                                   FontSize="12"
+                                   FontSize="{StaticResource TWTextXs}"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                         </Border>
                     </VerticalStackLayout>

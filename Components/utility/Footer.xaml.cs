@@ -28,15 +28,11 @@ public partial class Footer : ContentView
     {
         InitializeComponent();
         Categories = [];
-        NavigateCommand = new Command<string>(path =>
-        {
-            if (!string.IsNullOrWhiteSpace(path))
-                NavigationRequested?.Invoke(this, path);
-        });
-        CategoryCommand = new Command<DiscoveryCategory>(category =>
+        NavigateCommand = new Command<string>(async path => await NavigateAsync(path));
+        CategoryCommand = new Command<DiscoveryCategory>(async category =>
         {
             if (category is not null)
-                CategorySelected?.Invoke(this, category);
+                await NavigateToCategoryAsync(category);
         });
         ToggleAffiliateCommand = new Command(() => IsAffiliateFormOpen = !IsAffiliateFormOpen);
         AffiliateCommand = new Command(async () => await ApplyForAffiliateAsync(), () => !IsLoading);
@@ -69,6 +65,8 @@ public partial class Footer : ContentView
     public event Action<object?, string>? NavigationRequested;
     public event Action<object?, DiscoveryCategory>? CategorySelected;
     public event Action<object?, Exception>? RequestFailed;
+    internal Func<string, Task>? NavigationHandler { get; set; }
+    internal Func<DiscoveryCategory, Task>? CategoryNavigationHandler { get; set; }
 
     private bool _responsiveUpdateQueued;
     private double _pendingLayoutWidth;
@@ -128,6 +126,39 @@ public partial class Footer : ContentView
         var footer = (Footer)bindable;
         if (footer.Width > 0)
             footer.ShowFooter = footer.Width >= EEE.Components.UI.TailwindScale.BreakpointLg;
+    }
+
+    private async Task NavigateAsync(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            if (NavigationHandler is { } navigationHandler)
+                await navigationHandler(path);
+            NavigationRequested?.Invoke(this, path);
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or ArgumentException or UriFormatException or FeatureNotSupportedException)
+        {
+            SetError(exception);
+        }
+    }
+
+    private async Task NavigateToCategoryAsync(DiscoveryCategory category)
+    {
+        try
+        {
+            if (CategoryNavigationHandler is { } categoryNavigationHandler)
+                await categoryNavigationHandler(category);
+            CategorySelected?.Invoke(this, category);
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or ArgumentException or UriFormatException or FeatureNotSupportedException)
+        {
+            SetError(exception);
+        }
     }
 
     private async Task LoadCategoriesAsync(bool force = false)

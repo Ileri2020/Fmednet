@@ -33,11 +33,11 @@
               Grid.RowSpan="3" RowDefinitions="Auto,*,Auto" Padding="10" RowSpacing="8"
               IsVisible="{Binding ShowConversation, Source={x:Reference Root}}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                <Button Text="‹" FontSize="24" WidthRequest="40" HeightRequest="40" Padding="0"
+                <Button Text="‹" FontSize="{StaticResource TWText2Xl}" WidthRequest="{StaticResource TWSize10}" HeightRequest="{StaticResource TWSize10}" Padding="0"
                         IsVisible="{Binding ShowBackButton, Source={x:Reference Root}}"
                         Command="{Binding BackToUsersCommand, Source={x:Reference Root}}" />
                 <Label Grid.Column="1" Text="{Binding SelectedUser.Name, Source={x:Reference Root}, TargetNullValue=Chat with support}"
-                       FontSize="18" FontAttributes="Bold" VerticalOptions="Center"
+                       FontSize="{StaticResource TWTextLg}" FontAttributes="Bold" VerticalOptions="Center"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
             </Grid>
             <CollectionView Grid.Row="1" ItemsSource="{Binding Messages, Source={x:Reference Root}}" x:Name="MessagesView">
@@ -66,9 +66,9 @@
                              IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
                              VerticalOptions="Start" Spacing="{StaticResource TWSpacing2}"
                              Padding="{StaticResource TWPadding2}" InputTransparent="True">
-            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="Start" WidthRequest="240" />
-            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="End" WidthRequest="240" />
-            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="Start" WidthRequest="240" />
+            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="Start" WidthRequest="{StaticResource TWSize60}" />
+            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="End" WidthRequest="{StaticResource TWSize60}" />
+            <ui:SkeletonPlaceholder HeightRequest="54" HorizontalOptions="Start" WidthRequest="{StaticResource TWSize60}" />
         </VerticalStackLayout>
         <Label Grid.Row="2" Grid.ColumnSpan="{Binding GridColumnSpan, Source={x:Reference Root}}" Text="{Binding StatusMessage, Source={x:Reference Root}}"
                IsVisible="{Binding HasStatus, Source={x:Reference Root}}"

@@ -35,9 +35,9 @@ public partial class MultiSalesPage
                     Spacing = TailwindScale.Space(2),
                     Children =
                     {
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 20, WidthRequest = 190 },
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 14, HorizontalOptions = LayoutOptions.Fill },
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 14, WidthRequest = 240 }
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize5", 20), WidthRequest = 190 },
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize3_5", 14), HorizontalOptions = LayoutOptions.Fill },
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize3_5", 14), WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize60", 240) }
                     }
                 }
             };
@@ -86,7 +86,7 @@ public partial class MultiSalesPage
         var button = new Button
         {
             Text = text,
-            FontSize = 12,
+            FontSize = EEE.Components.UI.TailwindScale.Text("xs"),
             Padding = new Thickness(8, 4),
             MinimumHeightRequest = 34,
             Style = (Style)Application.Current!.Resources["ThemeButtonOutline"]
@@ -111,9 +111,6 @@ public partial class MultiSalesPage
         border.Stroke = stroke;
         return border;
     }
-
-    private static Color ThemeColor(string lightKey, string darkKey, Color fallback) =>
-        TailwindScale.ThemeColor(lightKey, darkKey, fallback);
 
     private static (View View, DatePicker From, DatePicker To) CreateDateRangeInputs(string from, string to)
     {

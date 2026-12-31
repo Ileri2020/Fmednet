@@ -5,7 +5,7 @@
              x:Class="EEE.Components.Utility.PostButton"
              x:Name="Root">
     <VerticalStackLayout Spacing="10" IsVisible="{Binding IsAdmin, Source={x:Reference Root}}">
-        <Label Text="Create a post" FontSize="20" FontAttributes="Bold"
+        <Label Text="Create a post" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
         <ui:Input Placeholder="Post title" Text="{Binding Title, Source={x:Reference Root}, Mode=TwoWay}" />
         <ui:TextArea Placeholder="Description" Text="{Binding Description, Source={x:Reference Root}, Mode=TwoWay}" />

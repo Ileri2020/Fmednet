@@ -55,7 +55,7 @@ public partial class StockPage
         var date = new DatePicker
         {
             Date = _selectedDate,
-            MaximumWidthRequest = 160,
+            MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize40", 160),
             BackgroundColor = Colors.Transparent
         };
         SetThemeColor(date, DatePicker.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
@@ -66,14 +66,14 @@ public partial class StockPage
         };
         Workspace.Children.Add(CreateLabel("Count date", 13, true));
         Workspace.Children.Add(date);
-        var countSearch = new Entry { Placeholder = "Filter products", MaximumWidthRequest = 320, BackgroundColor = Colors.Transparent };
-        var shelfFilter = new Picker { Title = "Filter shelf", MaximumWidthRequest = 240, BackgroundColor = Colors.Transparent };
+        var countSearch = new Entry { Placeholder = "Filter products", MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize80", 320), BackgroundColor = Colors.Transparent };
+        var shelfFilter = new Picker { Title = "Filter shelf", MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize60", 240), BackgroundColor = Colors.Transparent };
         var countSort = new Picker
         {
             Title = "Sort products",
             ItemsSource = new List<string> { "Uncounted first", "Name", "Sales price", "Shelf" },
             SelectedIndex = 0,
-            MaximumWidthRequest = 240,
+            MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize60", 240),
             BackgroundColor = Colors.Transparent
         };
         var countSaveShelf = new Picker
@@ -81,7 +81,7 @@ public partial class StockPage
             Title = "Save count to shelf",
             ItemsSource = new List<string> { "No shelf" },
             SelectedIndex = 0,
-            MaximumWidthRequest = 240,
+            MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize60", 240),
             BackgroundColor = Colors.Transparent
         };
         _countSearch = countSearch;

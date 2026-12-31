@@ -10,10 +10,7 @@ public class SkeletonPlaceholder : BoxView
 
     public SkeletonPlaceholder()
     {
-        var resourceKey = Application.Current?.RequestedTheme == AppTheme.Dark ? "ThemeMutedDark" : "ThemeMutedLight";
-        Color = Application.Current?.Resources.TryGetValue(resourceKey, out var value) == true && value is Color themeColor
-            ? themeColor
-            : TailwindScale.ThemeColor("ThemeMutedLight", "ThemeMutedDark", Colors.Transparent);
+        this.Themed("Color", "ThemeMuted");
         CornerRadius = 10;
         IsVisible = IsActive;
     }

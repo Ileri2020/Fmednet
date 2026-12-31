@@ -29,7 +29,7 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <VerticalStackLayout Spacing="{StaticResource TWSpacing1_5}">
                             <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
-                                <Border WidthRequest="36" HeightRequest="36" Padding="2" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize9}" HeightRequest="{StaticResource TWSize9}" Padding="2" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 10"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                                     <Image Source="{AppThemeBinding Light={x:Static utility:AppEnvironment.LightLogoAsset}, Dark={x:Static utility:AppEnvironment.DarkLogoAsset}}"

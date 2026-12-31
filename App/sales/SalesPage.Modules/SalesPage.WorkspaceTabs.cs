@@ -82,7 +82,7 @@ public partial class SalesPage
         _remainingStockText = CreateLabel(string.Empty, 13);
         _quantityEntry = CreateEntry("1", Keyboard.Numeric);
         _quantityEntry.HorizontalTextAlignment = TextAlignment.Center;
-        _quantityEntry.HeightRequest = 40;
+        _quantityEntry.HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize10", 40);
         _quantityEntry.Margin = 0;
         _quantityEntry.TextChanged += (_, _) => UpdateSelectedProductCard();
         _quantityEntry.Completed += (_, _) => NormalizeQuantity();
@@ -109,8 +109,8 @@ public partial class SalesPage
         };
         _addToSalesButton = CreateActionButton("Add to sales list", AddSelectedProductToOrder);
         var decreaseQuantity = CreateActionButton("−", () => AdjustQuantity(-1), outline: true);
-        decreaseQuantity.WidthRequest = 36;
-        decreaseQuantity.MinimumWidthRequest = 32;
+        decreaseQuantity.WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize9", 36);
+        decreaseQuantity.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize8", 32);
         decreaseQuantity.Padding = 0;
         decreaseQuantity.Margin = 0;
         var quantityControls = new Grid
@@ -128,8 +128,8 @@ public partial class SalesPage
         Grid.SetColumn(_quantityEntry, 1);
         quantityControls.Children.Add(_quantityEntry);
         var increaseQuantity = CreateActionButton("+", () => AdjustQuantity(1), outline: true);
-        increaseQuantity.WidthRequest = 36;
-        increaseQuantity.MinimumWidthRequest = 32;
+        increaseQuantity.WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize9", 36);
+        increaseQuantity.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize8", 32);
         increaseQuantity.Padding = 0;
         increaseQuantity.Margin = 0;
         Grid.SetColumn(increaseQuantity, 2);
@@ -220,8 +220,8 @@ public partial class SalesPage
     private void AddSalesActionButton(string text, string path)
     {
         var button = CreateActionButton(text, async () => await NavigateSalesTabAsync(path));
-        button.MinimumWidthRequest = 112;
-        button.HeightRequest = 40;
+        button.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize28", 112);
+        button.HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize10", 40);
         SalesTabTriggers.Children.Add(button);
     }
 
@@ -232,8 +232,8 @@ public partial class SalesPage
             Text = text,
             Style = (Style)Application.Current!.Resources[
                 _isMultisalesTabActive == isMultisales ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
-            MinimumWidthRequest = 112,
-            HeightRequest = 40,
+            MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize28", 112),
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize10", 40),
             CornerRadius = 8
         };
         button.Clicked += (_, _) => SetActiveSalesTab(isMultisales);

@@ -30,14 +30,13 @@ public partial class CountPage
                     Children =
                     {
                         CreateLabel("Preparing product count…", 14),
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 32, WidthRequest = 100 }
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize8", 32), WidthRequest = 100 }
                     }
                 },
                 new Border
                 {
                     Padding = TailwindScale.Space(3),
                     StrokeThickness = 1,
-                    Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                     Content = new VerticalStackLayout
                     {
@@ -48,7 +47,7 @@ public partial class CountPage
                             new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 42 }
                         }
                     }
-                },
+                }.Themed("Stroke", "ThemeBorder"),
                 loadingTable
             }
         };
@@ -271,7 +270,7 @@ public partial class CountPage
             ColumnSpacing = TailwindScale.Space(2),
             Children =
             {
-                new Label { Text = "Products to count", FontSize = 18, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center }
+                new Label { Text = "Products to count", FontSize = EEE.Components.UI.TailwindScale.Text("lg"), FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center }
             }
         };
         var sortButton = CreateIndividualButton("Sort by name", async () =>
@@ -390,12 +389,12 @@ public partial class CountPage
             _individualCartonsEntry = CreateCountQuantityEntry("Cartons", _individualCartonsValue, inputEnabled);
             _individualPacksEntry = CreateCountQuantityEntry("Packs", _individualPacksValue, inputEnabled);
             _individualLoosePiecesEntry = CreateCountQuantityEntry("Pieces", _individualLoosePiecesValue, inputEnabled);
-            _individualCartonsEntry.WidthRequest = 120;
-            _individualPacksEntry.WidthRequest = 120;
-            _individualLoosePiecesEntry.WidthRequest = 120;
-            _individualCartonsEntry.MinimumWidthRequest = 120;
-            _individualPacksEntry.MinimumWidthRequest = 120;
-            _individualLoosePiecesEntry.MinimumWidthRequest = 120;
+            _individualCartonsEntry.WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120);
+            _individualPacksEntry.WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120);
+            _individualLoosePiecesEntry.WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120);
+            _individualCartonsEntry.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120);
+            _individualPacksEntry.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120);
+            _individualLoosePiecesEntry.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120);
             _individualCartonsEntry.TextChanged += (_, args) => { _individualCartonsValue = args.NewTextValue ?? string.Empty; _individualCardHasUncommittedChanges = true; UpdateIndividualComparison(); RefreshIndividualSaveButton(); };
             _individualPacksEntry.TextChanged += (_, args) => { _individualPacksValue = args.NewTextValue ?? string.Empty; _individualCardHasUncommittedChanges = true; UpdateIndividualComparison(); RefreshIndividualSaveButton(); };
             _individualLoosePiecesEntry.TextChanged += (_, args) => { _individualLoosePiecesValue = args.NewTextValue ?? string.Empty; _individualCardHasUncommittedChanges = true; UpdateIndividualComparison(); RefreshIndividualSaveButton(); };
@@ -422,7 +421,7 @@ public partial class CountPage
             Spacing = TailwindScale.Space(1),
             Children =
             {
-                new Label { Text = packageInfo ?? string.Empty, FontSize = 12, IsVisible = packageInfo is not null },
+                new Label { Text = packageInfo ?? string.Empty, FontSize = EEE.Components.UI.TailwindScale.Text("xs"), IsVisible = packageInfo is not null },
                 countInputRow
             }
         };
@@ -441,7 +440,7 @@ public partial class CountPage
             Spacing = TailwindScale.Space(1),
             Children =
             {
-                new Label { Text = "Expected stock", FontSize = 12, FontAttributes = FontAttributes.Bold },
+                new Label { Text = "Expected stock", FontSize = EEE.Components.UI.TailwindScale.Text("xs"), FontAttributes = FontAttributes.Bold },
                 new Label { Text = $"{expectedText} pcs", FontSize = 13 }
             }
         };
@@ -452,7 +451,7 @@ public partial class CountPage
             Spacing = TailwindScale.Space(1),
             Children =
             {
-                new Label { Text = "Shelf", FontSize = 12, FontAttributes = FontAttributes.Bold },
+                new Label { Text = "Shelf", FontSize = EEE.Components.UI.TailwindScale.Text("xs"), FontAttributes = FontAttributes.Bold },
                 new Label { Text = product.ShelfName ?? "Not assigned", FontSize = 13 }
             }
         };
@@ -461,7 +460,7 @@ public partial class CountPage
         {
             MinimumWidthRequest = 150,
             Spacing = TailwindScale.Space(1),
-            Children = { new Label { Text = "Count unit", FontSize = 12, FontAttributes = FontAttributes.Bold }, _individualQuantityModePicker }
+            Children = { new Label { Text = "Count unit", FontSize = EEE.Components.UI.TailwindScale.Text("xs"), FontAttributes = FontAttributes.Bold }, _individualQuantityModePicker }
         };
         expectedStockDetails.Children.Add(countUnit);
 
@@ -501,7 +500,7 @@ public partial class CountPage
         productHeader.Children.Add(new Label
         {
             Text = product.ProductName,
-            FontSize = 20,
+            FontSize = EEE.Components.UI.TailwindScale.Text("xl"),
             FontAttributes = FontAttributes.Bold,
             VerticalTextAlignment = TextAlignment.Center
         });
@@ -530,11 +529,11 @@ public partial class CountPage
             Text = "📷",
             Style = (Style)Application.Current!.Resources["ThemeButtonOutline"],
             Padding = Thickness.Zero,
-            FontSize = 18,
+            FontSize = EEE.Components.UI.TailwindScale.Text("lg"),
             CornerRadius = 6,
-            MinimumWidthRequest = 44,
-            WidthRequest = 44,
-            HeightRequest = 44,
+            MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44),
+            WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44),
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44),
             HorizontalOptions = LayoutOptions.End,
             VerticalOptions = LayoutOptions.Center
         };
@@ -567,7 +566,7 @@ public partial class CountPage
         if (!counted.HasValue)
         {
             _individualComparisonLabel.Text = error ?? "Enter a counted quantity.";
-            _individualComparisonLabel.TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray);
+            _individualComparisonLabel.Themed("TextColor", "ThemeMutedForeground");
             return;
         }
 
@@ -578,9 +577,7 @@ public partial class CountPage
             < 0 => $"Shortage: {Math.Abs(difference):N0} pcs",
             _ => "Exact match"
         };
-        _individualComparisonLabel.TextColor = difference < 0
-            ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red)
-            : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black);
+        _individualComparisonLabel.Themed("TextColor", difference < 0 ? "ThemeDestructive" : "ThemeForeground");
     }
 
     private int? GetIndividualCountedValue(out string? error)

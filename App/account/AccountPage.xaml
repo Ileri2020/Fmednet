@@ -24,10 +24,10 @@
                 <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference AccountRoot}}"
                                      Spacing="{StaticResource TWSpacing3}" MaximumWidthRequest="500"
                                      HorizontalOptions="Center">
-                    <ui:SkeletonPlaceholder HeightRequest="28" WidthRequest="220" />
-                    <ui:SkeletonPlaceholder HeightRequest="48" HorizontalOptions="Fill" />
-                    <ui:SkeletonPlaceholder HeightRequest="48" HorizontalOptions="Fill" />
-                    <ui:SkeletonPlaceholder HeightRequest="42" WidthRequest="120" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize7}" WidthRequest="220" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize12}" HorizontalOptions="Fill" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize12}" HorizontalOptions="Fill" />
+                    <ui:SkeletonPlaceholder HeightRequest="42" WidthRequest="{StaticResource TWSize30}" />
                     <ui:SkeletonPlaceholder HeightRequest="42" WidthRequest="190" />
                 </VerticalStackLayout>
                 <Label Text="{Binding StatusMessage, Source={x:Reference AccountRoot}}"

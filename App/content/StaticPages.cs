@@ -29,22 +29,18 @@ public abstract class StaticInfoPage : RoutedView
             Text = title,
             FontSize = TailwindScale.Text("3xl"),
             FontAttributes = FontAttributes.Bold,
-            TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        });
+        }.Themed("TextColor", "ThemeForeground"));
         _content.Children.Add(new Label
         {
             Text = intro,
             FontSize = TailwindScale.Text("base"),
-            TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray)
-        });
+        }.Themed("TextColor", "ThemeMutedForeground"));
         var sectionCards = new List<View>();
         foreach (var section in sections)
         {
             sectionCards.Add(new Border
             {
                 Padding = TailwindScale.Space(4),
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(3) },
                 Content = new VerticalStackLayout
                 {
@@ -54,16 +50,14 @@ public abstract class StaticInfoPage : RoutedView
                         new Label
                         {
                             Text = section.Title, FontSize = TailwindScale.Text("lg"), FontAttributes = FontAttributes.Bold,
-                            TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-                        },
+                        }.Themed("TextColor", "ThemeForeground"),
                         new Label
                         {
                             Text = section.Body,
-                            TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray)
-                        }
+                        }.Themed("TextColor", "ThemeMutedForeground")
                     }
                 }
-            });
+            }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder"));
         }
         if (responsiveSectionGrid)
         {

@@ -311,7 +311,7 @@ public partial class StockPage
         {
             Text = "✎",
             Padding = new Thickness(4, 0),
-            MinimumWidthRequest = 28,
+            MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize7", 28),
             HeightRequest = 30,
             IsVisible = toggle.IsChecked
         };

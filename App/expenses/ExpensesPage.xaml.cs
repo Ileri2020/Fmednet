@@ -182,7 +182,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         {
             Date = _date,
             MaximumDate = DateTime.Today.AddYears(2),
-            MaximumWidthRequest = 160,
+            MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize40", 160),
             BackgroundColor = Colors.Transparent
         };
         SetThemeColor(datePicker, DatePicker.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
@@ -218,7 +218,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
         var dateField = new VerticalStackLayout
         {
             Spacing = TailwindScale.Space(0.5),
-            MaximumWidthRequest = 160
+            MaximumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize40", 160)
         };
         dateField.Children.Add(CreateInlineLabel("Expense date", 13, true));
         dateField.Children.Add(datePicker);
@@ -539,8 +539,8 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             Text = text,
             Style = (Style)Application.Current!.Resources[
                 _activeExpenseMode == mode ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
-            MinimumWidthRequest = 120,
-            HeightRequest = 40,
+            MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120),
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize10", 40),
             CornerRadius = 8
         };
         button.Clicked += async (_, _) =>
@@ -555,7 +555,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             Text = text,
             Style = (Style)Application.Current!.Resources["ThemeButtonPrimary"],
             MinimumWidthRequest = 110,
-            HeightRequest = 40,
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize10", 40),
             CornerRadius = 8
         };
         button.Clicked += async (_, _) => await onClick();
@@ -586,8 +586,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             Text = text,
             FontSize = size,
             FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = error ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red) : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        };
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground");
         SetThemeColor(label, Label.TextColorProperty,
             error ? "ThemeDestructiveLight" : "ThemeForegroundLight",
             error ? "ThemeDestructiveDark" : "ThemeForegroundDark");
@@ -602,8 +601,7 @@ public partial class ExpensesPage : RoutedView, IQueryAttributable
             Text = text,
             FontSize = size,
             FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        };
+        }.Themed("TextColor", "ThemeForeground");
         SetThemeColor(label, Label.TextColorProperty, "ThemeForegroundLight", "ThemeForegroundDark");
         return label;
     }

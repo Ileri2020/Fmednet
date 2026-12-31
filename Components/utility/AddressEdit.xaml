@@ -6,7 +6,7 @@
              x:Name="Root">
     <VerticalStackLayout Spacing="12">
         <Label Text="{Binding Heading, Source={x:Reference Root}}"
-               FontSize="20"
+               FontSize="{StaticResource TWTextXl}"
                FontAttributes="Bold"
                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
         <ui:Input Placeholder="Country" Text="{Binding Country, Source={x:Reference Root}, Mode=TwoWay}" />

@@ -41,7 +41,7 @@
                     <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
                         <ui:TokenIconLabel Text="✓" SizeToken="4"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
-                        <Label Text="NAFDAC Approved Pharmacy" FontSize="14"
+                        <Label Text="NAFDAC Approved Pharmacy" FontSize="{StaticResource TWTextSm}"
                                FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
                                TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                                VerticalOptions="Center"
@@ -49,7 +49,7 @@
                     </HorizontalStackLayout>
                 </Border>
                 <Label x:Name="RotatingLabel" Text="{Binding RotatingMessage, Source={x:Reference Root}}"
-                         FontSize="20" FontAttributes="Italic,Bold" HeightRequest="34"
+                         FontSize="{StaticResource TWTextXl}" FontAttributes="Italic,Bold" HeightRequest="34"
                          ui:ResponsiveTypography.CompactFontSize="20"
                          ui:ResponsiveTypography.SmallFontSize="20"
                          ui:ResponsiveTypography.MediumFontSize="24"
@@ -57,23 +57,23 @@
                        TextColor="{AppThemeBinding Light={StaticResource ThemeSuccessDark}, Dark={StaticResource ThemeSuccessLight}}"
                        LineBreakMode="TailTruncation" ui:TailwindStyle.Classes="font-serif" />
                 <VerticalStackLayout Spacing="0">
-                    <Label Text="With a click, get your" FontSize="24" FontAttributes="Bold"
+                    <Label Text="With a click, get your" FontSize="{StaticResource TWText2Xl}" FontAttributes="Bold"
                            ui:ResponsiveTypography.CompactFontSize="24"
                            ui:ResponsiveTypography.SmallFontSize="24"
                            ui:ResponsiveTypography.MediumFontSize="36"
                            ui:ResponsiveTypography.LargeFontSize="36"
                            ui:TailwindStyle.Classes="font-serif"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                    <Label Text="Premium Medical Supplies" FontSize="48" FontAttributes="Bold" ui:TailwindStyle.Classes="font-serif"
+                    <Label Text="Premium Medical Supplies" FontSize="{StaticResource TWText5Xl}" FontAttributes="Bold" ui:TailwindStyle.Classes="font-serif"
                            LineBreakMode="WordWrap" ui:ResponsiveTypography.CompactFontSize="48"
                            ui:ResponsiveTypography.SmallFontSize="48" ui:ResponsiveTypography.MediumFontSize="48"
                            ui:ResponsiveTypography.LargeFontSize="60"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
-                    <BoxView HeightRequest="4" WidthRequest="270" HorizontalOptions="Start" CornerRadius="2"
+                    <BoxView HeightRequest="{StaticResource TWSize1}" WidthRequest="270" HorizontalOptions="Start" CornerRadius="2"
                              Color="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" Opacity="0.3" />
                 </VerticalStackLayout>
                 <Label Text="Order authentic medications, pharmaceutical products, and medical equipment at the lowest prices, delivered to your doorstep."
-                       FontSize="18" LineHeight="1.5" MaximumWidthRequest="576" ui:TailwindStyle.Classes="font-serif leading-relaxed"
+                       FontSize="{StaticResource TWTextLg}" LineHeight="1.5" MaximumWidthRequest="576" ui:TailwindStyle.Classes="font-serif leading-relaxed"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
             </VerticalStackLayout>
 
@@ -98,7 +98,7 @@
             <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Center">
                 <HorizontalStackLayout Spacing="6" Margin="0,0,16,8">
                     <ui:TokenIconLabel Text="◷" SizeToken="4" TextColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}" />
-                    <Label Text="Doorstep Delivery (1-4 hrs)" FontSize="14" VerticalOptions="Center"
+                    <Label Text="Doorstep Delivery (1-4 hrs)" FontSize="{StaticResource TWTextSm}" VerticalOptions="Center"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                 </HorizontalStackLayout>
                 <HorizontalStackLayout Spacing="6" Margin="0,0,16,8">
@@ -122,17 +122,17 @@
                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     StrokeThickness="1" StrokeShape="RoundRectangle 16" Shadow="{StaticResource TWShadowMd}">
                 <HorizontalStackLayout Spacing="10">
-                    <Border WidthRequest="40" HeightRequest="40" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                    <Border WidthRequest="{StaticResource TWSize10}" HeightRequest="{StaticResource TWSize10}" StrokeThickness="0" StrokeShape="RoundRectangle 20"
                             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
                         <ui:TokenIconLabel Text="✓" SizeToken="6"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeSuccessDark}, Dark={StaticResource ThemeSuccessLight}}"
                                            HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
                     <VerticalStackLayout Spacing="0" VerticalOptions="Center">
-                        <Label Text="Quality Guaranteed" FontSize="12"
+                        <Label Text="Quality Guaranteed" FontSize="{StaticResource TWTextXs}"
                                FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
                                TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
-                        <Label Text="100% Authentic" FontSize="14" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
+                        <Label Text="100% Authentic" FontSize="{StaticResource TWTextSm}" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                     </VerticalStackLayout>
                 </HorizontalStackLayout>
             </Border>

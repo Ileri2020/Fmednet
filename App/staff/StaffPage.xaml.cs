@@ -27,21 +27,19 @@ public partial class StaffPage : RoutedView
         var loadingShell = new Border
         {
             Padding = TailwindScale.Space(6),
-            Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-            BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(6) },
             Content = new VerticalStackLayout
             {
                 Spacing = TailwindScale.Space(3),
                 Children =
                 {
-                    new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 200 },
+                    new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize6", 24), WidthRequest = 200 },
                     new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
                     new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
                     new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46, WidthRequest = 180 }
                 }
             }
-        };
+        }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder");
         Workspace.Children.Add(loadingShell);
         try
         {
@@ -53,8 +51,6 @@ public partial class StaffPage : RoutedView
                 Workspace.Children.Add(new Border
                 {
                     Padding = TailwindScale.Space(8),
-                    Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                    BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(6) },
                     Content = new VerticalStackLayout
                     {
@@ -64,10 +60,10 @@ public partial class StaffPage : RoutedView
                         {
                             new Label { Text = "Staff access required", FontSize = TailwindScale.Text("2xl"), FontAttributes = FontAttributes.Bold },
                             new Label { Text = "Only staff and administrators can create customer accounts here.",
-                                TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray) }
+                                }.Themed("TextColor", "ThemeMutedForeground")
                         }
                     }
-                });
+                }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder"));
                 return;
             }
 
@@ -78,14 +74,12 @@ public partial class StaffPage : RoutedView
             _status = new Label
             {
                 IsVisible = false,
-                TextColor = TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red)
-            };
+            }.Themed("TextColor", "ThemeDestructive");
             _created = new Label
             {
                 IsVisible = false,
                 FontAttributes = FontAttributes.Bold,
-                TextColor = TailwindScale.ThemeColor("ThemeSuccessLight", "ThemeSuccessDark", Colors.Green)
-            };
+            }.Themed("TextColor", "ThemeSuccess");
 
             var fields = new EEE.Components.UI.TailwindGrid
             {
@@ -120,8 +114,6 @@ public partial class StaffPage : RoutedView
             var formPanel = new Border
             {
                 Padding = TailwindScale.Space(6),
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(6) },
                 Content = new VerticalStackLayout
                 {
@@ -135,7 +127,7 @@ public partial class StaffPage : RoutedView
                             {
                                 new Label { Text = "Customer details", FontSize = TailwindScale.Text("xl"), FontAttributes = FontAttributes.Bold },
                                 new Label { Text = "Name is required. Email and phone number are optional.",
-                                    TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray) }
+                                    }.Themed("TextColor", "ThemeMutedForeground")
                             }
                         },
                         fields,
@@ -144,15 +136,13 @@ public partial class StaffPage : RoutedView
                         actions
                     }
                 }
-            };
+            }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder");
 
             var infoPanel = new Border
             {
                 Padding = TailwindScale.Space(6),
                 MaximumWidthRequest = TailwindScale.Space(85),
                 HorizontalOptions = LayoutOptions.End,
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                BackgroundColor = TailwindScale.ThemeColor("ThemeMutedLight", "ThemeMutedDark", Colors.White),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(6) },
                 Content = new VerticalStackLayout
                 {
@@ -161,30 +151,28 @@ public partial class StaffPage : RoutedView
                     {
                         new Label { Text = "Default sign-in details", FontSize = TailwindScale.Text("lg"), FontAttributes = FontAttributes.Bold },
                         new Label { Text = "All accounts created by staff receive the same initial password.",
-                            TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray) },
+                            }.Themed("TextColor", "ThemeMutedForeground"),
                         new Border
                         {
                             Padding = TailwindScale.Space(4),
-                            Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                            BackgroundColor = TailwindScale.ThemeColor("ThemeBackgroundLight", "ThemeBackgroundDark", Colors.White),
                             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(3) },
                             Content = new VerticalStackLayout
                             {
                                 Children =
                                 {
                                     new Label { Text = "TEMPORARY PASSWORD", FontSize = TailwindScale.Text("xs"),
-                                        TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray) },
+                                        }.Themed("TextColor", "ThemeMutedForeground"),
                                     new Label { Text = "password", FontSize = TailwindScale.Text("xl"), FontAttributes = FontAttributes.Bold,
                                         FontFamily = "monospace" }
                                 }
                             }
-                        },
+                        }.Themed("BackgroundColor", "ThemeBackground").Themed("Stroke", "ThemeBorder"),
                         new Label { Text = "If an email is provided, tell the customer to sign in with that email and change the temporary password after their first login. Customers without an email can be registered now, but need an email added before sign-in. Account access is limited to the customer role.",
                             FontSize = TailwindScale.Text("xs"),
-                            TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray) }
+                            }.Themed("TextColor", "ThemeMutedForeground")
                     }
                 }
-            };
+            }.Themed("BackgroundColor", "ThemeMuted").Themed("Stroke", "ThemeBorder");
 
             var contentGrid = new EEE.Components.UI.TailwindGrid
             {
@@ -210,8 +198,7 @@ public partial class StaffPage : RoutedView
                 Text = "Register a customer",
                 FontSize = TailwindScale.Text("3xl"),
                 FontAttributes = FontAttributes.Bold,
-                TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-            };
+            }.Themed("TextColor", "ThemeForeground");
             EEE.Components.UI.TailwindStyle.SetClasses(title, "text-3xl sm:text-4xl");
             var summary = new VerticalStackLayout
             {
@@ -219,13 +206,12 @@ public partial class StaffPage : RoutedView
                 Children =
                 {
                     new Label { Text = "STAFF TOOLS", FontSize = TailwindScale.Text("xs"), FontAttributes = FontAttributes.Bold,
-                        TextColor = TailwindScale.ThemeColor("ThemePrimaryLight", "ThemePrimaryDark", Colors.Blue) },
+                        }.Themed("TextColor", "ThemePrimary"),
                     title,
                     new Label
                     {
                         Text = $"Create a customer account directly in {AppEnvironment.Name}. Their saved account name will be available in Sales and Vitals search.",
-                        TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray)
-                    }
+                    }.Themed("TextColor", "ThemeMutedForeground")
                 }
             };
             var layout = new EEE.Components.UI.TailwindFlexLayout
@@ -241,19 +227,16 @@ public partial class StaffPage : RoutedView
                 WidthRequest = TailwindScale.Space(16),
                 HeightRequest = TailwindScale.Space(16),
                 StrokeThickness = 0,
-                BackgroundColor = TailwindScale.ThemeColor("ThemePrimaryLight", "ThemePrimaryDark", Colors.Blue),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(4) },
-                Content = new Label { Text = "＋", FontSize = TailwindScale.Text("3xl"), TextColor = Colors.White,
-                    HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }
-            });
+                Content = new Label { Text = "＋", FontSize = TailwindScale.Text("3xl"),
+                    HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }.Themed("TextColor", "ThemePrimaryForeground")
+            }.Themed("BackgroundColor", "ThemePrimary"));
             return new Border
             {
                 Padding = TailwindScale.Space(8),
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                BackgroundColor = TailwindScale.ThemeColor("ThemeSurfaceLight", "ThemeSurfaceDark", Colors.White),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(6) },
                 Content = layout
-            };
+            }.Themed("BackgroundColor", "ThemeSurface").Themed("Stroke", "ThemeBorder");
     }
 
     private static VerticalStackLayout CreateField(string label, Entry entry) => new()
@@ -315,8 +298,7 @@ public partial class StaffPage : RoutedView
             Text = text,
             FontSize = size,
             FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = error ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red) : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        };
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground");
         Workspace.Children.Add(label);
         return label;
     }

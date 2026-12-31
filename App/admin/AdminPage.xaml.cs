@@ -160,8 +160,7 @@ public partial class AdminPage : RoutedView
         {
             Padding = TailwindScale.Space(4),
             Spacing = TailwindScale.Space(2),
-            BackgroundColor = ThemeColor("ThemeSurfaceLight", Colors.White)
-        };
+        }.Themed("BackgroundColor", "ThemeSurface");
         card.Children.Add(new Label
         {
             Text = definition.Name,
@@ -191,7 +190,7 @@ public partial class AdminPage : RoutedView
             else
                 card.Children.Add(control);
         }
-        editor.Status = new Label { IsVisible = false, TextColor = ThemeColor("ThemeDestructiveLight", Colors.Red) };
+        editor.Status = new Label { IsVisible = false, }.Themed("TextColor", "ThemeDestructive");
         card.Children.Add(editor.Status);
         var actions = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
         actions.Children.Add(CreateButton("Save record", async () => await SaveFormRecordAsync(editor)));
@@ -461,7 +460,7 @@ public partial class AdminPage : RoutedView
     private static void SetEditorStatus(AdminFormEditor editor, string message, bool error = true)
     {
         editor.Status.Text = message;
-        editor.Status.TextColor = ThemeColor(error ? "ThemeDestructiveLight" : "ThemeForegroundLight", error ? Colors.Red : Colors.Green);
+        editor.Status.Themed("TextColor", error ? "ThemeDestructive" : "ThemeSuccess");
         editor.Status.IsVisible = true;
     }
 
@@ -523,7 +522,7 @@ public partial class AdminPage : RoutedView
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
             _ordersContainer.Children.Clear();
-            _ordersContainer.Children.Add(new Label { Text = $"Could not load orders: {exception.Message}", TextColor = ThemeColor("ThemeDestructiveLight", Colors.Red) });
+            _ordersContainer.Children.Add(new Label { Text = $"Could not load orders: {exception.Message}", }.Themed("TextColor", "ThemeDestructive"));
         }
     }
 
@@ -570,8 +569,7 @@ public partial class AdminPage : RoutedView
                 },
                 ColumnSpacing = TailwindScale.Space(2),
                 Padding = new Thickness(TailwindScale.Space(2)),
-                BackgroundColor = ThemeColor("ThemeSurfaceLight", Colors.White)
-            };
+            }.Themed("BackgroundColor", "ThemeSurface");
             row.Add(new Label
             {
                 Text = $"{order.User?.Name ?? order.Name ?? "Guest"}  •  {order.Status.ToUpperInvariant()}  •  {created.ToString("g", CultureInfo.CurrentCulture)}",
@@ -601,9 +599,8 @@ public partial class AdminPage : RoutedView
         {
             Text = text,
             FontSize = size,
-            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = ThemeColor(error ? "ThemeDestructiveLight" : "ThemeForegroundLight", error ? Colors.Red : Colors.Black)
-        });
+            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground"));
 
     private static MauiButton CreateButton(string text, Func<Task> onClick, bool outline = false)
     {
@@ -616,19 +613,6 @@ public partial class AdminPage : RoutedView
         };
         button.Clicked += async (_, _) => await onClick();
         return button;
-    }
-
-    private static Color ThemeColor(string key, Color fallback)
-    {
-        var dark = Application.Current is { } themeApp
-            && (themeApp.UserAppTheme == AppTheme.Dark
-                || (themeApp.UserAppTheme == AppTheme.Unspecified && themeApp.RequestedTheme == AppTheme.Dark));
-        var resourceKey = dark ? key.Replace("Light", "Dark", StringComparison.Ordinal) : key;
-        if (Application.Current is { } app
-            && app.Resources.TryGetValue(resourceKey, out var value)
-            && value is Color color)
-            return color;
-        return fallback;
     }
 
     private sealed class AdminFormEditor(AdminFormDefinition definition, VerticalStackLayout card)

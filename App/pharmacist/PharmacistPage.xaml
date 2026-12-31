@@ -38,13 +38,13 @@
                             <VerticalStackLayout Spacing="{StaticResource TWSpacing3}"
                                                  HorizontalOptions="Center"
                                                  MaximumWidthRequest="560">
-                                <Border WidthRequest="56" HeightRequest="56" Padding="12"
+                                <Border WidthRequest="{StaticResource TWSize14}" HeightRequest="{StaticResource TWSize14}" Padding="12"
                                         HorizontalOptions="Center"
                                         StrokeThickness="1"
                                         Stroke="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}"
                                         StrokeShape="RoundRectangle 16"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
-                                    <Label Text="💬" FontSize="24"
+                                    <Label Text="💬" FontSize="{StaticResource TWText2Xl}"
                                            HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
                                 </Border>
@@ -80,7 +80,7 @@
             </app:RouteScrollView>
         </app:RouteLayout>
 
-        <Border WidthRequest="52" HeightRequest="52" Margin="16"
+        <Border WidthRequest="{StaticResource TWSpacing13}" HeightRequest="{StaticResource TWSpacing13}" Margin="16"
                 HorizontalOptions="End" VerticalOptions="End" ZIndex="10"
                 StrokeThickness="1"
                 Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryForegroundLight}, Dark={StaticResource ThemePrimaryForegroundDark}}"
@@ -88,7 +88,7 @@
                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                 SemanticProperties.Description="Chat with FutureMed Pharmacy on WhatsApp">
             <utility:SocialIcon PathData="{x:Static utility:SocialIconPaths.WhatsApp}"
-                                WidthRequest="24" HeightRequest="24"
+                                WidthRequest="{StaticResource TWSize6}" HeightRequest="{StaticResource TWSize6}"
                                 HorizontalOptions="Center" VerticalOptions="Center" />
             <Border.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnOpenWhatsApp" />

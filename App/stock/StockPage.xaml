@@ -22,9 +22,9 @@
                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                     <ContentView x:Name="WorkspaceNavigation" />
                     <VerticalStackLayout x:Name="AccessLoading" IsVisible="False" Spacing="{StaticResource TWSpacing2}">
-                        <ui:SkeletonPlaceholder HeightRequest="20" WidthRequest="220" />
-                        <ui:SkeletonPlaceholder HeightRequest="44" />
-                        <ui:SkeletonPlaceholder HeightRequest="44" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" WidthRequest="220" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize11}" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize11}" />
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="Workspace" Spacing="{StaticResource TWSpacing3}" />
                 </VerticalStackLayout>
@@ -41,7 +41,7 @@
                                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
                                PlaceholderColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}"
                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}" />
-                        <Label x:Name="StockBarcodeStatus" IsVisible="False" FontSize="12"
+                        <Label x:Name="StockBarcodeStatus" IsVisible="False" FontSize="{StaticResource TWTextXs}"
                                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
                     </VerticalStackLayout>
                 </ui:Dialog.BodyContent>

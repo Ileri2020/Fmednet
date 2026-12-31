@@ -21,8 +21,8 @@
                             <TapGestureRecognizer Command="{Binding NavigateCommand, Source={x:Reference Root}}"
                                                   CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
-                        <Grid WidthRequest="20" HeightRequest="20">
-                            <Image Source="{Binding NavIcon}" WidthRequest="20" HeightRequest="20" ZIndex="1"
+                        <Grid WidthRequest="{StaticResource TWSize5}" HeightRequest="{StaticResource TWSize5}">
+                            <Image Source="{Binding NavIcon}" WidthRequest="{StaticResource TWSize5}" HeightRequest="{StaticResource TWSize5}" ZIndex="1"
                                    HorizontalOptions="Center" VerticalOptions="Center" />
                             <Border IsVisible="{Binding HasNotificationBadge}"
                                     HorizontalOptions="End" VerticalOptions="Start" Margin="0,-5,-7,0"
@@ -48,7 +48,7 @@
                     </DataTrigger>
                 </Border.Triggers>
                 <Image Source="{Binding MoreIcon, Source={x:Reference Root}}" ZIndex="1"
-                       WidthRequest="20" HeightRequest="20"
+                       WidthRequest="{StaticResource TWSize5}" HeightRequest="{StaticResource TWSize5}"
                        HorizontalOptions="Center" VerticalOptions="Center"
                        SemanticProperties.Description="More navigation links" />
             </Border>

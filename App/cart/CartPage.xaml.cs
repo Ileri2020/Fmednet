@@ -34,8 +34,7 @@ public partial class CartPage : RoutedView, IQueryAttributable
             Text = "Your cart",
             FontSize = TailwindScale.Text("3xl"),
             FontAttributes = FontAttributes.Bold,
-            TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        });
+        }.Themed("TextColor", "ThemeForeground"));
 
         if (string.IsNullOrWhiteSpace(_selectedCartId))
         {
@@ -64,8 +63,7 @@ public partial class CartPage : RoutedView, IQueryAttributable
                     Text = "Your cart",
                     FontSize = TailwindScale.Text("3xl"),
                     FontAttributes = FontAttributes.Bold,
-                    TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-                });
+                }.Themed("TextColor", "ThemeForeground"));
                 await RenderCartDetailsAsync(_selectedCartId);
                 return;
             }
@@ -97,8 +95,7 @@ public partial class CartPage : RoutedView, IQueryAttributable
             Workspace.Children.Add(new Label
             {
                 Text = $"Cart service unavailable: {exception.Message}",
-                TextColor = TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red)
-            });
+            }.Themed("TextColor", "ThemeDestructive"));
         }
     }
 
@@ -158,8 +155,6 @@ public partial class CartPage : RoutedView, IQueryAttributable
             var card = new Border
             {
                 Padding = TailwindScale.Space(4),
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(3) },
                 Content = new VerticalStackLayout
                 {
@@ -170,7 +165,7 @@ public partial class CartPage : RoutedView, IQueryAttributable
                         new Label { Text = $"{order.Products.Count} item(s)", FontSize = TailwindScale.Text("sm") }
                     }
                 }
-            };
+            }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder");
             Workspace.Children.Add(card);
             Workspace.Children.Add(CreateButton("View order", async () =>
                 await PageLayout.NavigateToAsync($"/cart?id={Uri.EscapeDataString(order.Id)}")));
@@ -215,7 +210,7 @@ public partial class CartPage : RoutedView, IQueryAttributable
             Spacing = TailwindScale.Space(3),
             Children =
             {
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 180 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize6", 24), WidthRequest = 180 },
                 new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 86 },
                 new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 86 }
             }

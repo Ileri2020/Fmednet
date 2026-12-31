@@ -258,9 +258,14 @@ public partial class SalesPage
             (Color)Application.Current!.Resources["ThemeBorderLight"],
             (Color)Application.Current.Resources["ThemeBorderDark"]);
         border.Stroke = borderStroke;
+        var shadowBrush = new SolidColorBrush();
+        shadowBrush.SetAppThemeColor(
+            SolidColorBrush.ColorProperty,
+            (Color)Application.Current!.Resources["ThemeShadowLight"],
+            (Color)Application.Current.Resources["ThemeShadowDark"]);
         border.Shadow = new Shadow
         {
-            Brush = new SolidColorBrush(TailwindScale.ThemeColor("ThemeShadowLight", "ThemeShadowDark", Colors.Transparent)),
+            Brush = shadowBrush,
             Radius = 10,
             Offset = new Point(0, 4),
             Opacity = 1
@@ -318,7 +323,7 @@ public partial class SalesPage
             Style = (Style)Application.Current!.Resources[outline ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
             Padding = new Thickness(12, 8),
             Margin = new Thickness(0, 0, 8, 0),
-            MinimumHeightRequest = 40
+            MinimumHeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize10", 40)
         };
         button.Clicked += async (_, _) => await onClick();
         return button;

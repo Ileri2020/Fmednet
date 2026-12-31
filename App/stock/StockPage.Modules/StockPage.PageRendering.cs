@@ -175,7 +175,7 @@ public partial class StockPage
                     Spacing = TailwindScale.Space(2),
                     Children =
                     {
-                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = 22, HeightRequest = 22 },
+                        new EEE.Components.UI.SkeletonPlaceholder { WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22), HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSpacing5_5", 22) },
                         CreateLabel("Preparing stock purchase form…", 14)
                     }
                 },
@@ -183,7 +183,7 @@ public partial class StockPage
                 new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 38, WidthRequest = 170 },
                 CreateLabel("Products", 19, true),
                 productRows,
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 44, WidthRequest = 150 }
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44), WidthRequest = 150 }
             }
         };
         Workspace.Children.Add(CreateCard(shell));

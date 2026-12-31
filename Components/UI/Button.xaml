@@ -22,7 +22,7 @@
                     IsEnabled="{Binding CanClick, Source={x:Reference Root}}"
                     CornerRadius="{Binding CornerRadius, Source={x:Reference Root}}"
                     Padding="{Binding ButtonPadding, Source={x:Reference Root}}"
-                    MinimumHeightRequest="44" />
+                    MinimumHeightRequest="{StaticResource TWSize11}" />
             <Label x:Name="ButtonTextLabel"
                    Text="{Binding DisplayText, Source={x:Reference Root}}"
                    FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"

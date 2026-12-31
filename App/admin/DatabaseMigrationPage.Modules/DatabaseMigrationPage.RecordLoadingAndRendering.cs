@@ -132,9 +132,9 @@ public partial class DatabaseMigrationPage
         details.Children.Add(new Label { Text = item.DisplayName, FontAttributes = FontAttributes.Bold });
         var detail = GetRecordDetails(item);
         if (!string.IsNullOrWhiteSpace(detail))
-            details.Children.Add(new Label { Text = detail, FontSize = 12, TextColor = Colors.Gray });
+            details.Children.Add(new Label { Text = detail, FontSize = EEE.Components.UI.TailwindScale.Text("xs"), }.Themed("TextColor", "ThemeMutedForeground"));
         if (!string.IsNullOrWhiteSpace(item.Description))
-            details.Children.Add(new Label { Text = item.Description, FontSize = 12, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 2 });
+            details.Children.Add(new Label { Text = item.Description, FontSize = EEE.Components.UI.TailwindScale.Text("xs"), LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 2 });
         var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = TailwindScale.Space(2) };
         row.Children.Add(checkBox);
         Grid.SetColumn(details, 1);
@@ -146,7 +146,7 @@ public partial class DatabaseMigrationPage
     {
         var content = new VerticalStackLayout { Spacing = TailwindScale.Space(2) };
         content.Children.Add(new Label { Text = link.Product.DisplayName, FontSize = TailwindScale.Text("lg"), FontAttributes = FontAttributes.Bold });
-        content.Children.Add(new Label { Text = $"Destination price: {FormatPrice(link.Product.Price)}", FontSize = 12 });
+        content.Children.Add(new Label { Text = $"Destination price: {FormatPrice(link.Product.Price)}", FontSize = EEE.Components.UI.TailwindScale.Text("xs") });
         foreach (var match in link.Matches)
         {
             var isSelected = _selectedLinks.TryGetValue(link.Product.Id, out var sourceId) && sourceId == match.Id;
@@ -172,7 +172,7 @@ public partial class DatabaseMigrationPage
                 outline: !isSelected);
             content.Children.Add(button);
             if (!string.IsNullOrWhiteSpace(match.Description))
-                content.Children.Add(new Label { Text = match.Description, FontSize = 12, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation });
+                content.Children.Add(new Label { Text = match.Description, FontSize = EEE.Components.UI.TailwindScale.Text("xs"), MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation });
         }
         return CreateCard(content);
     }
@@ -188,11 +188,11 @@ public partial class DatabaseMigrationPage
         };
         var content = new VerticalStackLayout { Spacing = TailwindScale.Space(2) };
         content.Children.Add(new Label { Text = item.DisplayName, FontAttributes = FontAttributes.Bold });
-        content.Children.Add(new Label { Text = item.Category?.Name ?? "Uncategorized", FontSize = 12, TextColor = Colors.Gray });
+        content.Children.Add(new Label { Text = item.Category?.Name ?? "Uncategorized", FontSize = EEE.Components.UI.TailwindScale.Text("xs"), }.Themed("TextColor", "ThemeMutedForeground"));
         content.Children.Add(image);
         content.Children.Add(price);
         if (!string.IsNullOrWhiteSpace(item.Description))
-            content.Children.Add(new Label { Text = item.Description, FontSize = 12, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation });
+            content.Children.Add(new Label { Text = item.Description, FontSize = EEE.Components.UI.TailwindScale.Text("xs"), MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation });
         content.Children.Add(CreateButton("Save inline changes", async () => await SaveQualityProductAsync(item, image.Text, price.Text)));
         return CreateCard(content);
     }

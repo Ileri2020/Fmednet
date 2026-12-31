@@ -24,8 +24,8 @@
                 <utility:Navbar.SideNavigation>
                     <Button Text="☰"
                             FontSize="{StaticResource TWText2Xl}"
-                            WidthRequest="40"
-                            HeightRequest="40"
+                            WidthRequest="{StaticResource TWSize10}"
+                            HeightRequest="{StaticResource TWSize10}"
                             Padding="0"
                             CornerRadius="6"
                             BackgroundColor="{StaticResource ThemeTransparent}"
@@ -36,11 +36,11 @@
 
                 <utility:Navbar.BrandContent>
                     <HorizontalStackLayout Spacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
-                        <Border WidthRequest="36" HeightRequest="36" Padding="2" StrokeThickness="0"
+                        <Border WidthRequest="{StaticResource TWSize9}" HeightRequest="{StaticResource TWSize9}" Padding="2" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 10"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                         <Image Source="{x:Static utility:AppEnvironment.LogoAsset}"
-                               WidthRequest="32" HeightRequest="32"
+                               WidthRequest="{StaticResource TWSize8}" HeightRequest="{StaticResource TWSize8}"
                                Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
                         <HorizontalStackLayout Spacing="0" VerticalOptions="Center">
@@ -100,7 +100,7 @@
                                 IsVisible="{Binding ShowDesktopDataModeToggle, Source={x:Reference Root}}"
                                 Style="{StaticResource ThemeButtonOutline}"
                                 Padding="8,4"
-                                FontSize="12"
+                                FontSize="{StaticResource TWTextXs}"
                                 CornerRadius="6"
                                 SemanticProperties.Description="Toggle desktop data mode" />
                         <Grid WidthRequest="38" HeightRequest="38">
@@ -111,7 +111,7 @@
                                     Command="{Binding OpenCartCommand, Source={x:Reference Root}}" />
                             <Border IsVisible="{Binding HasCartItems, Source={x:Reference Root}}"
                                     HorizontalOptions="End" VerticalOptions="Start" Margin="0,-4,-4,0"
-                                    Padding="3,0" MinimumWidthRequest="16" HeightRequest="16"
+                                    Padding="3,0" MinimumWidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}"
                                     StrokeThickness="0" StrokeShape="RoundRectangle 8"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}"
                                     InputTransparent="True">
@@ -191,11 +191,11 @@
                                 Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                                 ui:TailwindStyle.Classes="bg-gradient-to-r from-background/5 via-accent/10 to-accent-secondary/20 border-border/60 shadow-sm shadow-accent/20">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
-                                <Border WidthRequest="40" HeightRequest="40" Padding="4" StrokeThickness="0"
+                                <Border WidthRequest="{StaticResource TWSize10}" HeightRequest="{StaticResource TWSize10}" Padding="4" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                                     <Image Source="{x:Static utility:AppEnvironment.LogoAsset}"
-                                           WidthRequest="32" HeightRequest="32"
+                                           WidthRequest="{StaticResource TWSize8}" HeightRequest="{StaticResource TWSize8}"
                                            Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" />
                                 </Border>
                                 <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
@@ -221,8 +221,8 @@
                                 <Button Grid.Column="2"
                                         Text="✕"
                                         FontSize="{StaticResource TWTextBase}"
-                                        WidthRequest="36"
-                                        HeightRequest="36"
+                                        WidthRequest="{StaticResource TWSize9}"
+                                        HeightRequest="{StaticResource TWSize9}"
                                         Padding="0"
                                         CornerRadius="10"
                                         Style="{StaticResource ThemeButtonGhost}"
@@ -284,7 +284,7 @@
                                                             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}" />
                                                         </DataTrigger>
                                                     </Border.Triggers>
-                                                    <Image Source="{Binding NavIcon}" WidthRequest="22" HeightRequest="22"
+                                                    <Image Source="{Binding NavIcon}" WidthRequest="{StaticResource TWSpacing5_5}" HeightRequest="{StaticResource TWSpacing5_5}"
                                                            Aspect="AspectFit" Opacity="1" InputTransparent="True" ZIndex="1"
                                                            HorizontalOptions="Center"
                                                            VerticalOptions="Center" />
@@ -405,8 +405,8 @@
                                     </Border.GestureRecognizers>
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource TWSpacing2}" VerticalOptions="Center">
                                         <!-- Avatar circle -->
-                                        <Border WidthRequest="32"
-                                                HeightRequest="32"
+                                        <Border WidthRequest="{StaticResource TWSize8}"
+                                                HeightRequest="{StaticResource TWSize8}"
                                                 StrokeThickness="0"
                                                 StrokeShape="RoundRectangle 18"
                                                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}">
@@ -477,7 +477,7 @@
                         <Button Grid.Column="1" Text="✕"
                                 Command="{Binding CloseMobileSearchCommand, Source={x:Reference Root}}"
                                 Style="{StaticResource ThemeButtonGhost}"
-                                WidthRequest="40" HeightRequest="40" Padding="0"
+                                WidthRequest="{StaticResource TWSize10}" HeightRequest="{StaticResource TWSize10}" Padding="0"
                                 SemanticProperties.Description="Close product search" />
                     </Grid>
                     <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Default">

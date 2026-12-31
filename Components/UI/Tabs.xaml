@@ -14,7 +14,7 @@
                                 Command="{Binding SelectTabCommand, Source={x:Reference Root}}"
                                 CommandParameter="{Binding .}"
                                 Padding="14,8"
-                                MinimumHeightRequest="40"
+                                MinimumHeightRequest="{StaticResource TWSize10}"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}"
                                 TextColor="{AppThemeBinding Light={StaticResource ThemeSecondaryForegroundLight}, Dark={StaticResource ThemeSecondaryForegroundDark}}" />
                     </DataTemplate>

@@ -21,7 +21,7 @@ public partial class StockPage
             Style = (Style)Application.Current!.Resources[
                 _activeStockMode == mode ? "ThemeButtonOutline" : "ThemeButtonPrimary"],
             HeightRequest = 38,
-            MinimumWidthRequest = 112,
+            MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize28", 112),
             CornerRadius = 6,
             HorizontalOptions = LayoutOptions.Start,
             AutomationId = mode,
@@ -222,7 +222,7 @@ public partial class StockPage
             Items = EEE.Components.UI.TailwindItems.Center,
             Children = { _individualStockTotalLabel, _individualStockBalanceLabel }
         };
-        _individualStockTotalLabel.MinimumWidthRequest = 120;
+        _individualStockTotalLabel.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize30", 120);
         _individualStockBalanceLabel.MinimumWidthRequest = 150;
         _individualStockOrderCard = CreateCard(new VerticalStackLayout
         {

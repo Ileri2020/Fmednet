@@ -9,12 +9,12 @@
         <Border x:Name="SearchFrame" Padding="8,4,6,4" Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                 StrokeThickness="1" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}"
                 Shadow="{StaticResource TWShadowSm}">
-            <Grid ColumnDefinitions="*,52" ColumnSpacing="8" HeightRequest="52" MinimumWidthRequest="0">
+            <Grid ColumnDefinitions="*,52" ColumnSpacing="8" HeightRequest="{StaticResource TWSpacing13}" MinimumWidthRequest="0">
                 <Entry x:Name="SearchEntry"
                        Placeholder="{Binding Placeholder, Source={x:Reference Root}}"
                        Text="{Binding SearchText, Source={x:Reference Root}, Mode=TwoWay}"
                        ReturnType="Search" HorizontalOptions="Fill" VerticalOptions="Center"
-                       MinimumWidthRequest="0" FontSize="14"
+                       MinimumWidthRequest="0" FontSize="{StaticResource TWTextSm}"
                        PlaceholderColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                 <Button Grid.Column="1" Text="⌕" FontSize="25" CornerRadius="6" Padding="0"
@@ -51,11 +51,11 @@
                 <DataTemplate>
                     <ui:ResponsiveGrid ColumnDefinitions="56,*,Auto" ColumnSpacing="10" Padding="8"
                                        CompactBreakpoint="{StaticResource TWBreakpointSm}" UseWindowWidthForBreakpoints="True">
-                        <ui:CachedImage Source="{Binding ImageUrl}" WidthRequest="52" HeightRequest="52" Aspect="AspectFill" />
+                        <ui:CachedImage Source="{Binding ImageUrl}" WidthRequest="{StaticResource TWSpacing13}" HeightRequest="{StaticResource TWSpacing13}" Aspect="AspectFill" />
                         <VerticalStackLayout Grid.Column="1" Spacing="2">
                             <Label Text="{Binding Name}" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" LineBreakMode="TailTruncation"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                            <Label Text="{Binding Category.Name}" FontSize="12"
+                            <Label Text="{Binding Category.Name}" FontSize="{StaticResource TWTextXs}"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                         </VerticalStackLayout>
                         <ui:Button Grid.Column="2" Text="{Binding PriceLabel}" Variant="Outline"

@@ -36,7 +36,7 @@ public sealed class AutocompleteEntry : VerticalStackLayout
         var scrollView = new ScrollView
         {
             Orientation = ScrollOrientation.Vertical,
-            MaximumHeightRequest = 192,
+            MaximumHeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize48", 192),
             Content = _options
         };
         _optionsBorder = new Border
@@ -134,10 +134,10 @@ public sealed class AutocompleteEntry : VerticalStackLayout
             {
                 Text = SuggestionLabelSelector?.Invoke(suggestion) ?? suggestion,
                 HorizontalOptions = LayoutOptions.Fill,
-                HeightRequest = 36,
+                HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize9", 36),
                 Padding = new Thickness(8, 4),
                 CornerRadius = 4,
-                FontSize = 14,
+                FontSize = EEE.Components.UI.TailwindScale.Text("sm"),
                 Style = (Style)Application.Current!.Resources["ThemeButtonGhost"]
             };
             button.Clicked += (_, _) =>

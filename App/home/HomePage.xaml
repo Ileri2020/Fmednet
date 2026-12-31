@@ -28,41 +28,41 @@
 
                     <VerticalStackLayout x:Name="HomeLoadingShell" Spacing="{StaticResource TWSpacing3}"
                                          Padding="16" IsVisible="True">
-                        <ui:SkeletonPlaceholder HeightRequest="24" WidthRequest="190"
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize6}" WidthRequest="190"
                                                 HorizontalOptions="Start" />
                         <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="SpaceBetween"
                                     AlignItems="Start">
-                            <Border WidthRequest="160" HeightRequest="205" Padding="10"
+                            <Border WidthRequest="{StaticResource TWSize40}" HeightRequest="205" Padding="10"
                                     Margin="0,0,8,8" StrokeThickness="1"
                                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                                     StrokeShape="RoundRectangle 10"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                                 <VerticalStackLayout Spacing="8">
                                     <ui:SkeletonPlaceholder HeightRequest="125" />
-                                    <ui:SkeletonPlaceholder HeightRequest="16" />
-                                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="90" />
+                                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" />
+                                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="90" />
                                 </VerticalStackLayout>
                             </Border>
-                            <Border WidthRequest="160" HeightRequest="205" Padding="10"
+                            <Border WidthRequest="{StaticResource TWSize40}" HeightRequest="205" Padding="10"
                                     Margin="0,0,8,8" StrokeThickness="1"
                                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                                     StrokeShape="RoundRectangle 10"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                                 <VerticalStackLayout Spacing="8">
                                     <ui:SkeletonPlaceholder HeightRequest="125" />
-                                    <ui:SkeletonPlaceholder HeightRequest="16" />
-                                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="90" />
+                                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" />
+                                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="90" />
                                 </VerticalStackLayout>
                             </Border>
-                            <Border WidthRequest="160" HeightRequest="205" Padding="10"
+                            <Border WidthRequest="{StaticResource TWSize40}" HeightRequest="205" Padding="10"
                                     Margin="0,0,8,8" StrokeThickness="1"
                                     Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                                     StrokeShape="RoundRectangle 10"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                                 <VerticalStackLayout Spacing="8">
                                     <ui:SkeletonPlaceholder HeightRequest="125" />
-                                    <ui:SkeletonPlaceholder HeightRequest="16" />
-                                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="90" />
+                                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize4}" />
+                                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="90" />
                                 </VerticalStackLayout>
                             </Border>
                         </FlexLayout>
@@ -108,12 +108,12 @@
             <!-- Fixed quick contact actions, anchored to the window corners. -->
             <VerticalStackLayout Spacing="8" HorizontalOptions="Start" VerticalOptions="End" Margin="24,24,0,24">
                 <ImageButton Source="contact_phone.png" SemanticProperties.Description="Call to order"
-                        CornerRadius="6" WidthRequest="56" HeightRequest="56" Padding="8" Aspect="AspectFit"
+                        CornerRadius="6" WidthRequest="{StaticResource TWSize14}" HeightRequest="{StaticResource TWSize14}" Padding="8" Aspect="AspectFit"
                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                         Command="{Binding CallCommand, Source={x:Reference HomeHero}}" />
                 <Button x:Name="ContactButton" Text="💬"
                         SemanticProperties.Description="{Binding Source={x:Static utility:AppEnvironment.Name}, StringFormat='Chat with {0}'}"
-                        CornerRadius="6" WidthRequest="56" HeightRequest="56" FontSize="24" Padding="0"
+                        CornerRadius="6" WidthRequest="{StaticResource TWSize14}" HeightRequest="{StaticResource TWSize14}" FontSize="{StaticResource TWText2Xl}" Padding="0"
                         Style="{StaticResource ThemeButtonPrimary}"
                         Command="{Binding ContactCommand, Source={x:Reference HomeHero}}" />
             </VerticalStackLayout>

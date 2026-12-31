@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="EEE.Components.Utility.SocialIcon"
              x:Name="Root"
-             WidthRequest="20"
-             HeightRequest="20">
+             WidthRequest="{StaticResource TWSize5}"
+             HeightRequest="{StaticResource TWSize5}">
     <Grid>
         <Path x:Name="IconPath"
               Fill="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />

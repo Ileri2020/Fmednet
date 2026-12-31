@@ -7,13 +7,13 @@
              x:Name="Root">
     <VerticalStackLayout Spacing="0">
         <Border StrokeThickness="0" Shadow="{StaticResource TWShadowSm}">
-        <Grid HeightRequest="32"
+        <Grid HeightRequest="{StaticResource TWSize8}"
               BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSuccessDark}, Dark={StaticResource ThemeSuccessLight}}">
             <CarouselView x:Name="AdvertCarousel"
                           ItemsSource="{Binding ActiveAdverts, Source={x:Reference Root}}"
                           Loop="True"
                           IsVisible="{Binding HasActiveAdverts, Source={x:Reference Root}}"
-                          HeightRequest="32">
+                          HeightRequest="{StaticResource TWSize8}">
             <CarouselView.ItemTemplate>
                 <DataTemplate>
                     <Label Text="{Binding Text}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
@@ -35,13 +35,13 @@
         </Grid>
         </Border>
         <VerticalStackLayout IsVisible="{Binding CanShowEditor, Source={x:Reference Root}}" Spacing="10" Padding="12">
-            <Label Text="Advertisement messages" FontSize="20" FontAttributes="Bold"
+            <Label Text="Advertisement messages" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
             <ui:Button Text="Close editor" Variant="Outline" Command="{Binding CloseEditorCommand, Source={x:Reference Root}}" />
             <ui:Input Placeholder="New advertisement text" Text="{Binding NewText, Source={x:Reference Root}, Mode=TwoWay}" />
             <ui:Button Text="Add advertisement" Command="{Binding AddCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanModify, Source={x:Reference Root}}" />
             <ui:Button Text="Refresh" Variant="Outline" Command="{Binding RefreshCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanModify, Source={x:Reference Root}}" />
-            <CollectionView ItemsSource="{Binding Adverts, Source={x:Reference Root}}" HeightRequest="240">
+            <CollectionView ItemsSource="{Binding Adverts, Source={x:Reference Root}}" HeightRequest="{StaticResource TWSize60}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Border Padding="10" Margin="2"

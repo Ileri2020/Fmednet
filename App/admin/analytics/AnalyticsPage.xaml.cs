@@ -114,19 +114,18 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
             {
                 Padding = TailwindScale.Space(4),
                 StrokeThickness = 1,
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Content = new VerticalStackLayout
                 {
                     Spacing = TailwindScale.Space(2),
                     Children =
                     {
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 20, WidthRequest = 180 },
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 14, HorizontalOptions = LayoutOptions.Fill },
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 14, WidthRequest = 240 }
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize5", 20), WidthRequest = 180 },
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize3_5", 14), HorizontalOptions = LayoutOptions.Fill },
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize3_5", 14), WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize60", 240) }
                     }
                 }
-            };
+            }.Themed("Stroke", "ThemeBorder");
             placeholderCards.Children.Add(placeholder);
         }
         _results.Children.Add(placeholderCards);
@@ -267,8 +266,7 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
                 Text = title,
                 FontSize = TailwindScale.Text("lg"),
                 FontAttributes = FontAttributes.Bold,
-                TextColor = ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-            });
+            }.Themed("TextColor", "ThemeForeground"));
             if (entries.Length == 0)
                 content.Children.Add(new Label { Text = "No data for this period." });
             foreach (var item in entries)
@@ -279,8 +277,7 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
                 {
                     Spacing = TailwindScale.Space(1),
                     Padding = new Thickness(TailwindScale.Space(2)),
-                    BackgroundColor = ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White)
-                };
+                }.Themed("BackgroundColor", "ThemeCard");
                 var heading = new Grid
                 {
                     ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
@@ -296,9 +293,7 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
                 row.Children.Add(new ProgressBar
                 {
                     Progress = maximum <= 0 ? 0 : Math.Clamp(value / maximum, 0, 1),
-                    ProgressColor = ThemeColor("ThemePrimaryLight", "ThemePrimaryDark", Colors.CornflowerBlue),
-                    BackgroundColor = ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray)
-                });
+                }.Themed("BackgroundColor", "ThemeBorder").Themed("ProgressColor", "ThemePrimary"));
                 if (secondaryKeys is not null)
                 {
                     var details = secondaryKeys
@@ -315,11 +310,9 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
             return new Border
             {
                 Padding = 0,
-                Stroke = ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Gray),
-                BackgroundColor = ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(3) },
                 Content = content
-            };
+            }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder");
         }
 
         private void AddAdditionalMetricCards(JsonElement kpis)
@@ -348,9 +341,9 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
                     Children =
                     {
                         new Label { Text = value, FontSize = TailwindScale.Text("3xl"), FontAttributes = FontAttributes.Bold,
-                            TextColor = ThemeColor("ThemePrimaryLight", "ThemePrimaryDark", Colors.Blue) },
+                            }.Themed("TextColor", "ThemePrimary"),
                         new Label { Text = title, HorizontalTextAlignment = TextAlignment.Center,
-                            TextColor = ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray) }
+                            }.Themed("TextColor", "ThemeMutedForeground")
                     }
                 };
                 if (totalKey is not null)
@@ -361,17 +354,14 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
                         Text = $"Total: {total}",
                         FontSize = TailwindScale.Text("xs"),
                         HorizontalTextAlignment = TextAlignment.Center,
-                        TextColor = ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray)
-                    });
+                    }.Themed("TextColor", "ThemeMutedForeground"));
                 }
                 var card = new Border
                 {
                     Padding = TailwindScale.Space(4),
-                    Stroke = ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Gray),
-                    BackgroundColor = ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(3) },
                     Content = cardContent
-                };
+                }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder");
                 if (fullWidth)
                     EEE.Components.UI.TailwindStyle.SetClasses(card, "lg:col-span-2");
                 cards.Children.Add(card);
@@ -494,60 +484,52 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
                     {
                         Padding = TailwindScale.Space(3),
                         Margin = new Thickness(0, TailwindScale.Space(0.5)),
-                        Stroke = ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Gray),
                         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(2.5) },
-                        BackgroundColor = ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                         Content = new Label
                         {
                             Text = string.Join(" · ", fields), FontSize = TailwindScale.Text("sm"),
-                            TextColor = ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-                        }
-                    });
+                        }.Themed("TextColor", "ThemeForeground")
+                    }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder"));
                 }
                 else
                     (_results ?? Workspace).Children.Add(new Label
                     {
                         Text = FormatValue(item), FontSize = TailwindScale.Text("sm"),
-                        TextColor = ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-                    });
+                    }.Themed("TextColor", "ThemeForeground"));
             }
         }
     }
 
     private static Border MetricCard(string title, string value) =>
-        new()
+        new Border
         {
             Padding = TailwindScale.Space(4),
-            Stroke = ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.Gray),
-            BackgroundColor = ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
             HorizontalOptions = LayoutOptions.Fill,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(3) },
             Content = new VerticalStackLayout
             {
                 Children =
                 {
-                    new Label { Text = Humanize(title), FontSize = TailwindScale.Text("xs"), TextColor = ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray) },
-                    new Label { Text = value, FontSize = TailwindScale.Text("xl"), FontAttributes = FontAttributes.Bold, TextColor = ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black) }
+                    new Label { Text = Humanize(title), FontSize = TailwindScale.Text("xs"), }.Themed("TextColor", "ThemeMutedForeground"),
+                    new Label { Text = value, FontSize = TailwindScale.Text("xl"), FontAttributes = FontAttributes.Bold, }.Themed("TextColor", "ThemeForeground")
                 }
             }
-        };
+        }.Themed("Stroke", "ThemeBorder").Themed("BackgroundColor", "ThemeCard");
 
     private void AddLabel(string text, double size = 14, bool bold = false, bool error = false) =>
         (_results ?? Workspace).Children.Add(new Label
         {
             Text = text,
             FontSize = size,
-            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = ThemeColor(error ? "ThemeDestructiveLight" : "ThemeForegroundLight", error ? "ThemeDestructiveDark" : "ThemeForegroundDark", error ? Colors.Red : Colors.Black)
-        });
+            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground"));
 
-    private static Label SectionLabel(string text) => new()
+    private static Label SectionLabel(string text) => new Label
     {
         Text = text,
         FontSize = TailwindScale.Text("sm"),
-        FontAttributes = FontAttributes.Bold,
-        TextColor = ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-    };
+        FontAttributes = FontAttributes.Bold
+    }.Themed("TextColor", "ThemeForeground");
 
     private static string FormatValue(JsonElement value) => value.ValueKind switch
     {
@@ -577,15 +559,4 @@ public partial class AnalyticsPage : RoutedView, IQueryAttributable
         return button;
     }
 
-    private static Color ThemeColor(string lightKey, string darkKey, Color fallback)
-    {
-        var dark = Application.Current is { } app
-            && (app.UserAppTheme == AppTheme.Dark
-                || (app.UserAppTheme == AppTheme.Unspecified && app.RequestedTheme == AppTheme.Dark));
-        if (Application.Current is { } current
-            && current.Resources.TryGetValue(dark ? darkKey : lightKey, out var value)
-            && value is Color color)
-            return color;
-        return fallback;
-    }
 }

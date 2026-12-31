@@ -28,19 +28,18 @@ public partial class StockPage
             {
                 Padding = TailwindScale.Space(4),
                 StrokeThickness = 1,
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Content = new VerticalStackLayout
                 {
                     Spacing = TailwindScale.Space(2),
                     Children =
                     {
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 20, WidthRequest = 210 },
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 14, HorizontalOptions = LayoutOptions.Fill },
-                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 14, WidthRequest = 260 }
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize5", 20), WidthRequest = 210 },
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize3_5", 14), HorizontalOptions = LayoutOptions.Fill },
+                        new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize3_5", 14), WidthRequest = 260 }
                     }
                 }
-            };
+            }.Themed("Stroke", "ThemeBorder");
             Workspace.Children.Add(card);
             cards.Add(card);
         }

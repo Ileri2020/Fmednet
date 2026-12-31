@@ -8,7 +8,7 @@
     <VerticalStackLayout Spacing="12" Padding="12">
         <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
                              Spacing="{StaticResource TWSpacing2}">
-            <ui:SkeletonPlaceholder HeightRequest="48" />
+            <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize12}" />
             <ui:SkeletonPlaceholder HeightRequest="84" />
             <ui:SkeletonPlaceholder HeightRequest="84" />
         </VerticalStackLayout>
@@ -28,7 +28,7 @@
                     ItemDisplayBinding="{Binding DisplayText}"
                     SelectedItem="{Binding SelectedAddress, Source={x:Reference Root}, Mode=TwoWay}"
                     IsVisible="{Binding CanCheckout, Source={x:Reference Root}}" />
-            <Label Text="Order items" FontSize="20" FontAttributes="Bold" />
+            <Label Text="Order items" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold" />
             <CollectionView ItemsSource="{Binding Items, Source={x:Reference Root}}" MaximumHeightRequest="360">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
@@ -36,10 +36,10 @@
                                 Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                                 StrokeShape="RoundRectangle 10">
                             <Grid ColumnDefinitions="64,*,Auto" ColumnSpacing="10">
-                                <ui:CachedImage Source="{Binding Product.Images[0]}" WidthRequest="64" HeightRequest="64" Aspect="AspectFill" />
+                                <ui:CachedImage Source="{Binding Product.Images[0]}" WidthRequest="{StaticResource TWSize16}" HeightRequest="{StaticResource TWSize16}" Aspect="AspectFill" />
                                 <VerticalStackLayout Grid.Column="1" Spacing="4">
                                     <Label Text="{Binding DisplayName}" FontAttributes="Bold" />
-                                    <Label Text="{Binding Quantity, StringFormat='Quantity: {0}'}" FontSize="12"
+                                    <Label Text="{Binding Quantity, StringFormat='Quantity: {0}'}" FontSize="{StaticResource TWTextXs}"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                                 </VerticalStackLayout>
                                 <Label Grid.Column="2" Text="{Binding LineTotalText}" VerticalTextAlignment="Center" FontAttributes="Bold"
@@ -59,8 +59,8 @@
                 <Label Grid.Column="1" Text="{Binding SubtotalText, Source={x:Reference Root}}" />
                 <Label Grid.Row="1" Text="Delivery" />
                 <Label Grid.Row="1" Grid.Column="1" Text="{Binding DeliveryText, Source={x:Reference Root}}" />
-                <Label Grid.Row="2" Text="Total" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="18" />
-                <Label Grid.Row="2" Grid.Column="1" Text="{Binding TotalText, Source={x:Reference Root}}" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="18" />
+                <Label Grid.Row="2" Text="Total" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="{StaticResource TWTextLg}" />
+                <Label Grid.Row="2" Grid.Column="1" Text="{Binding TotalText, Source={x:Reference Root}}" FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}" FontSize="{StaticResource TWTextLg}" />
             </Grid>
             <ui:Button Text="Checkout / payment" Command="{Binding CheckoutCommand, Source={x:Reference Root}}" IsEnabled="{Binding CanCheckout, Source={x:Reference Root}}" />
             <Label Text="{Binding CheckoutSummary, Source={x:Reference Root}}" IsVisible="{Binding HasCheckout, Source={x:Reference Root}}" />

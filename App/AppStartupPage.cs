@@ -29,8 +29,8 @@ public sealed class AppStartupPage : ContentPage
         _activityIndicator = new ActivityIndicator
         {
             IsRunning = true,
-            WidthRequest = 36,
-            HeightRequest = 36,
+            WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize9", 36),
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize9", 36),
         };
         _activityIndicator.SetAppThemeColor(ActivityIndicator.ColorProperty,
             (Color)application.Resources["ThemePrimaryLight"],
@@ -75,8 +75,8 @@ public sealed class AppStartupPage : ContentPage
                         new Image
                         {
                             Source = isDarkTheme ? AppEnvironment.DarkLogoAsset : AppEnvironment.LightLogoAsset,
-                            WidthRequest = 96,
-                            HeightRequest = 96,
+                            WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize24", 96),
+                            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize24", 96),
                             Aspect = Aspect.AspectFit,
                         },
                         appNameLabel,

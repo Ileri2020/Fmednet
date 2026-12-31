@@ -7,7 +7,7 @@
              x:Name="Root">
     <VerticalStackLayout Spacing="10" IsVisible="{Binding HasProducts, Source={x:Reference Root}}"
                          ui:TailwindStyle.Classes="w-full max-w-[600px] lg:max-w-[850px] xl:max-w-[1000px] mx-auto mt-10">
-        <Label Text="{Binding Title, Source={x:Reference Root}}" FontSize="20" FontAttributes="Bold"
+        <Label Text="{Binding Title, Source={x:Reference Root}}" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold"
                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
         <CollectionView x:Name="ProductsCarousel" ItemsSource="{Binding Items, Source={x:Reference Root}}" HeightRequest="380">
             <CollectionView.ItemsLayout>

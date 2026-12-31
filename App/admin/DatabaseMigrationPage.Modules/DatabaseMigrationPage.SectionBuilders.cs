@@ -36,7 +36,7 @@ public partial class DatabaseMigrationPage
             {
                 Title = "All categories",
                 ItemsSource = (isQuality ? _categories : _legacyCategories).Select(item => item.Name).Prepend("All categories").ToList(),
-                WidthRequest = 240
+                WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize60", 240)
             };
             _categoryPicker.SelectedIndexChanged += (_, _) =>
             {

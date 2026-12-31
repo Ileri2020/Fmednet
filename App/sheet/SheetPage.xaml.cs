@@ -120,15 +120,13 @@ public partial class SheetPage : RoutedView, IQueryAttributable
                 : [record.ToString()];
             var details = new VerticalStackLayout { Spacing = TailwindScale.Space(1) };
             foreach (var field in fields)
-                details.Children.Add(new Label { Text = field, FontSize = TailwindScale.Text("sm"), TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black) });
+                details.Children.Add(new Label { Text = field, FontSize = TailwindScale.Text("sm"), }.Themed("TextColor", "ThemeForeground"));
             _results.Children.Add(new Border
             {
                 Padding = TailwindScale.Space(2.5),
-                Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(2.5) },
                 Content = details
-            });
+            }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder"));
         }
 
         var paging = new HorizontalStackLayout { Spacing = TailwindScale.Space(2) };
@@ -158,8 +156,7 @@ public partial class SheetPage : RoutedView, IQueryAttributable
             Text = text,
             FontSize = size,
             FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = error ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red) : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        });
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground"));
 
     private void AddResultLabel(string text, double size = 14, bool bold = false, bool error = false) =>
         _results?.Children.Add(new Label
@@ -167,8 +164,7 @@ public partial class SheetPage : RoutedView, IQueryAttributable
             Text = text,
             FontSize = size,
             FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = error ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red) : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        });
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground"));
 
     private static string Summarize(JsonElement value) => value.ValueKind switch
     {

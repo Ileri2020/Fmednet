@@ -9,7 +9,7 @@
             StrokeShape="RoundRectangle 10"
             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSecondaryLight}, Dark={StaticResource ThemeSecondaryDark}}">
         <Label x:Name="BadgeLabel" Text="{Binding Text, Source={x:Reference Root}}"
-               FontSize="12"
+               FontSize="{StaticResource TWTextXs}"
                FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
                TextColor="{AppThemeBinding Light={StaticResource ThemeSecondaryForegroundLight}, Dark={StaticResource ThemeSecondaryForegroundDark}}" />
     </Border>

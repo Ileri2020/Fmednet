@@ -30,7 +30,7 @@
                         <Grid HorizontalOptions="Fill" ui:TailwindStyle.Classes="aspect-square">
                             <ui:CachedImage Source="{Binding ProductImageSource, Source={x:Reference Root}}"
                                             Aspect="AspectFill" />
-                            <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="56" HeightRequest="56"
+                            <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="{StaticResource TWSize14}" HeightRequest="{StaticResource TWSize14}"
                                    HorizontalOptions="Center" VerticalOptions="Center"
                                    IsVisible="{Binding HasNoProductImage, Source={x:Reference Root}}" />
                             <Border HorizontalOptions="Start" VerticalOptions="End" Margin="8"
@@ -38,14 +38,14 @@
                                     Opacity="0.94"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                                 <Label Text="{Binding CategoryName, Source={x:Reference Root}}"
-                                       FontSize="12" FontAttributes="Bold"
+                                       FontSize="{StaticResource TWTextXs}" FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                             </Border>
                             <ui:Button Text="{Binding WishlistButtonText, Source={x:Reference Root}}"
-                                       Variant="Outline" WidthRequest="40" HeightRequest="40" Padding="0"
+                                       Variant="Outline" WidthRequest="{StaticResource TWSize10}" HeightRequest="{StaticResource TWSize10}" Padding="0"
                                        HorizontalOptions="End" VerticalOptions="End" Margin="8"
                                        Command="{Binding WishlistCommand, Source={x:Reference Root}}" />
-                            <Grid WidthRequest="32" HeightRequest="32" HorizontalOptions="End"
+                            <Grid WidthRequest="{StaticResource TWSize8}" HeightRequest="{StaticResource TWSize8}" HorizontalOptions="End"
                                   VerticalOptions="Start" Margin="8" ZIndex="4">
                                 <Button Text="" Padding="0" CornerRadius="16" BorderWidth="1"
                                         BorderColor="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
@@ -58,7 +58,7 @@
                                           Fill="Transparent"
                                           Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                                           StrokeThickness="1.7" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" HorizontalOptions="Center"
+                                    <Ellipse WidthRequest="{StaticResource TWSpacing1_25}" HeightRequest="{StaticResource TWSpacing1_25}" HorizontalOptions="Center"
                                              VerticalOptions="Center" Fill="Transparent"
                                              Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                                              StrokeThickness="1.7" />
@@ -84,7 +84,7 @@
                                 <Border Padding="10,6" HorizontalOptions="Center" VerticalOptions="Center"
                                         StrokeThickness="0" StrokeShape="RoundRectangle 6"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}">
-                                    <Label Text="Out of stock" FontSize="14" FontAttributes="Bold"
+                                    <Label Text="Out of stock" FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
                                 </Border>
                             </Grid>
@@ -100,23 +100,23 @@
                                 </Label.GestureRecognizers>
                             </Label>
                             <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
-                                <Label Text="★★★★★" FontSize="20" FontAttributes="Bold" CharacterSpacing="-0.5"
+                                <Label Text="★★★★★" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold" CharacterSpacing="-0.5"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeAccentSecondaryLight}, Dark={StaticResource ThemeAccentSecondaryDark}}" />
-                                <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
+                                <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="{StaticResource TWTextXs}"
                                        VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                             </HorizontalStackLayout>
                             <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16" FontAttributes="Bold"
                                    FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                            <Grid HeightRequest="44" HorizontalOptions="Fill">
+                            <Grid HeightRequest="{StaticResource TWSize11}" HorizontalOptions="Fill">
                                 <Button Text="" Style="{StaticResource ProductAddToCartButtonStyle}"
                                         HorizontalOptions="Fill" VerticalOptions="Fill"
                                         IsEnabled="{Binding CanAddToCart, Source={x:Reference Root}}"
                                         AutomationProperties.Name="{Binding AddToCartText, Source={x:Reference Root}}"
                                         Command="{Binding AddToCartCommand, Source={x:Reference Root}}" />
                                 <Grid IsVisible="{Binding IsNotControlled, Source={x:Reference Root}}"
-                                      WidthRequest="20" HeightRequest="20" HorizontalOptions="Center"
+                                      WidthRequest="{StaticResource TWSize5}" HeightRequest="{StaticResource TWSize5}" HorizontalOptions="Center"
                                       VerticalOptions="Center" InputTransparent="True"
                                       RowDefinitions="*,4">
                                     <Path Grid.RowSpan="2"
@@ -135,11 +135,11 @@
                                                        Spacing="7" HorizontalOptions="Center" VerticalOptions="Center"
                                                        InputTransparent="True">
                                     <Path Data="M3,4 L21,4 L21,17 L13,17 L8,21 L8,17 L3,17 Z"
-                                          WidthRequest="16" HeightRequest="16" Fill="Transparent"
+                                          WidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}" Fill="Transparent"
                                           Stroke="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}"
                                           StrokeThickness="1.6" />
                                     <Label Text="{Binding AddToCartDisplayText, Source={x:Reference Root}}"
-                                           FontSize="14" FontAttributes="Bold"
+                                           FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
                                 </HorizontalStackLayout>
                             </Grid>
@@ -162,7 +162,7 @@
                         <Grid HorizontalOptions="Fill" ui:TailwindStyle.Classes="aspect-square">
                             <ui:CachedImage Source="{Binding ProductImageSource, Source={x:Reference Root}}"
                                             Aspect="AspectFill" />
-                            <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="56" HeightRequest="56"
+                            <Image Source="{x:Static utility:AppEnvironment.SymbolLogoAsset}" WidthRequest="{StaticResource TWSize14}" HeightRequest="{StaticResource TWSize14}"
                                    HorizontalOptions="Center" VerticalOptions="Center"
                                    IsVisible="{Binding HasNoProductImage, Source={x:Reference Root}}" />
                             <Border HorizontalOptions="Start" VerticalOptions="End" Margin="8"
@@ -170,14 +170,14 @@
                                     Opacity="0.94"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource ThemeSurfaceLight}, Dark={StaticResource ThemeSurfaceDark}}">
                                 <Label Text="{Binding CategoryName, Source={x:Reference Root}}"
-                                       FontSize="12" FontAttributes="Bold"
+                                       FontSize="{StaticResource TWTextXs}" FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                             </Border>
                             <ui:Button Text="{Binding WishlistButtonText, Source={x:Reference Root}}"
-                                       Variant="Outline" WidthRequest="40" HeightRequest="40" Padding="0"
+                                       Variant="Outline" WidthRequest="{StaticResource TWSize10}" HeightRequest="{StaticResource TWSize10}" Padding="0"
                                        HorizontalOptions="End" VerticalOptions="End" Margin="8"
                                        Command="{Binding WishlistCommand, Source={x:Reference Root}}" />
-                            <Grid WidthRequest="32" HeightRequest="32" HorizontalOptions="End"
+                            <Grid WidthRequest="{StaticResource TWSize8}" HeightRequest="{StaticResource TWSize8}" HorizontalOptions="End"
                                   VerticalOptions="Start" Margin="8" ZIndex="4">
                                 <Button Text="" Padding="0" CornerRadius="16" BorderWidth="1"
                                         BorderColor="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
@@ -190,7 +190,7 @@
                                           Fill="Transparent"
                                           Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                                           StrokeThickness="1.7" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" HorizontalOptions="Center"
+                                    <Ellipse WidthRequest="{StaticResource TWSpacing1_25}" HeightRequest="{StaticResource TWSpacing1_25}" HorizontalOptions="Center"
                                              VerticalOptions="Center" Fill="Transparent"
                                              Stroke="{AppThemeBinding Light={StaticResource ThemePrimaryLight}, Dark={StaticResource ThemePrimaryDark}}"
                                              StrokeThickness="1.7" />
@@ -216,7 +216,7 @@
                                 <Border Padding="10,6" HorizontalOptions="Center" VerticalOptions="Center"
                                         StrokeThickness="0" StrokeShape="RoundRectangle 6"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}">
-                                    <Label Text="Out of stock" FontSize="14" FontAttributes="Bold"
+                                    <Label Text="Out of stock" FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveForegroundLight}, Dark={StaticResource ThemeDestructiveForegroundDark}}" />
                                 </Border>
                             </Grid>
@@ -233,23 +233,23 @@
                                 </Label.GestureRecognizers>
                             </Label>
                             <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
-                                <Label Text="★★★★★" FontSize="20" FontAttributes="Bold" CharacterSpacing="-0.5"
+                                <Label Text="★★★★★" FontSize="{StaticResource TWTextXl}" FontAttributes="Bold" CharacterSpacing="-0.5"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeAccentSecondaryLight}, Dark={StaticResource ThemeAccentSecondaryDark}}" />
-                                <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="12"
+                                <Label Text="{Binding RatingText, Source={x:Reference Root}}" FontSize="{StaticResource TWTextXs}"
                                        VerticalTextAlignment="Center"
                                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
                             </HorizontalStackLayout>
                             <Label Text="{Binding PriceText, Source={x:Reference Root}}" FontSize="16" FontAttributes="Bold"
                                    FontFamily="{x:Static utility:AppEnvironment.SemiboldFontFamily}"
                                    TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
-                            <Grid HeightRequest="44" HorizontalOptions="Fill">
+                            <Grid HeightRequest="{StaticResource TWSize11}" HorizontalOptions="Fill">
                                 <Button Text="" Style="{StaticResource ProductAddToCartButtonStyle}"
                                         HorizontalOptions="Fill" VerticalOptions="Fill"
                                         IsEnabled="{Binding CanAddToCart, Source={x:Reference Root}}"
                                         AutomationProperties.Name="{Binding AddToCartText, Source={x:Reference Root}}"
                                         Command="{Binding AddToCartCommand, Source={x:Reference Root}}" />
                                 <Grid IsVisible="{Binding IsNotControlled, Source={x:Reference Root}}"
-                                      WidthRequest="20" HeightRequest="20" HorizontalOptions="Center"
+                                      WidthRequest="{StaticResource TWSize5}" HeightRequest="{StaticResource TWSize5}" HorizontalOptions="Center"
                                       VerticalOptions="Center" InputTransparent="True"
                                       RowDefinitions="*,4">
                                     <Path Grid.RowSpan="2"
@@ -268,11 +268,11 @@
                                                        Spacing="7" HorizontalOptions="Center" VerticalOptions="Center"
                                                        InputTransparent="True">
                                     <Path Data="M3,4 L21,4 L21,17 L13,17 L8,21 L8,17 L3,17 Z"
-                                          WidthRequest="16" HeightRequest="16" Fill="Transparent"
+                                          WidthRequest="{StaticResource TWSize4}" HeightRequest="{StaticResource TWSize4}" Fill="Transparent"
                                           Stroke="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}"
                                           StrokeThickness="1.6" />
                                     <Label Text="{Binding AddToCartDisplayText, Source={x:Reference Root}}"
-                                           FontSize="14" FontAttributes="Bold"
+                                           FontSize="{StaticResource TWTextSm}" FontAttributes="Bold"
                                            TextColor="{AppThemeBinding Light={StaticResource ThemeAccentForegroundLight}, Dark={StaticResource ThemeAccentForegroundDark}}" />
                                 </HorizontalStackLayout>
                             </Grid>

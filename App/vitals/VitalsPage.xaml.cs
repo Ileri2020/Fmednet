@@ -39,7 +39,7 @@ public partial class VitalsPage : RoutedView
             {
                 new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
                 new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 46 },
-                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 24, WidthRequest = 180 },
+                new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize6", 24), WidthRequest = 180 },
                 new EEE.Components.UI.SkeletonPlaceholder { HeightRequest = 110 }
             }
         };
@@ -93,8 +93,7 @@ public partial class VitalsPage : RoutedView
                 Text = "Choose a customer to view saved readings.",
                 VerticalOptions = LayoutOptions.End,
                 FontSize = TailwindScale.Text("sm"),
-                TextColor = TailwindScale.ThemeColor("ThemeMutedForegroundLight", "ThemeMutedForegroundDark", Colors.Gray)
-            };
+            }.Themed("TextColor", "ThemeMutedForeground");
             var selectionGrid = new EEE.Components.UI.TailwindGrid
             {
                 Gap = TailwindScale.Space(4),
@@ -134,12 +133,11 @@ public partial class VitalsPage : RoutedView
         }
     }
 
-    private Label AddFieldLabel(string text) => new()
+    private Label AddFieldLabel(string text) => new Label
     {
         Text = text,
-        FontAttributes = FontAttributes.Bold,
-        TextColor = TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-    };
+        FontAttributes = FontAttributes.Bold
+    }.Themed("TextColor", "ThemeForeground");
 
     private void UpdateCustomerSelectionSummary()
     {
@@ -170,8 +168,6 @@ public partial class VitalsPage : RoutedView
                 _readingList.Children.Add(new Border
                 {
                     Padding = TailwindScale.Space(3),
-                    Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
-                    BackgroundColor = TailwindScale.ThemeColor("ThemeCardLight", "ThemeCardDark", Colors.White),
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = TailwindScale.Space(2.5) },
                     Content = new VerticalStackLayout
                     {
@@ -182,12 +178,12 @@ public partial class VitalsPage : RoutedView
                             new Label { Text = $"Blood pressure {reading.Systolic}/{reading.Diastolic} mmHg · Pulse {reading.Pulse} bpm{bloodSugar}" }
                         }
                     }
-                });
+                }.Themed("BackgroundColor", "ThemeCard").Themed("Stroke", "ThemeBorder"));
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-            _readingList.Children.Add(new Label { Text = $"Unable to load readings: {exception.Message}", TextColor = TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red) });
+            _readingList.Children.Add(new Label { Text = $"Unable to load readings: {exception.Message}", }.Themed("TextColor", "ThemeDestructive"));
         }
     }
 
@@ -253,8 +249,7 @@ public partial class VitalsPage : RoutedView
             Text = text,
             FontSize = size,
             FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
-            TextColor = error ? TailwindScale.ThemeColor("ThemeDestructiveLight", "ThemeDestructiveDark", Colors.Red) : TailwindScale.ThemeColor("ThemeForegroundLight", "ThemeForegroundDark", Colors.Black)
-        });
+        }.Themed("TextColor", error ? "ThemeDestructive" : "ThemeForeground"));
 
     private static Button CreateButton(string text, Func<Task> onClick)
     {

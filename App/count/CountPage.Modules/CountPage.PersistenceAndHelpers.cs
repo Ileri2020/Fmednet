@@ -143,15 +143,13 @@ public partial class CountPage
         _individualLoosePiecesValue = string.Empty;
     }
 
-    private static Border CreateIndividualCard(View content) => new()
+    private static Border CreateIndividualCard(View content) => new Border
     {
         Padding = TailwindScale.Space(3),
-        Stroke = TailwindScale.ThemeColor("ThemeBorderLight", "ThemeBorderDark", Colors.LightGray),
         StrokeThickness = 1,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-        BackgroundColor = TailwindScale.ThemeColor("ThemeSurfaceLight", "ThemeSurfaceDark", Colors.White),
         Content = content
-    };
+    }.Themed("Stroke", "ThemeBorder").Themed("BackgroundColor", "ThemeSurface");
 
     private static AppButton CreateIndividualButton(string text, Func<Task> onClick, bool outline = false)
     {

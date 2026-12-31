@@ -173,7 +173,7 @@ public partial class Button : ContentView
             NativeButton.TextColor = textColor;
         NativeButton.HeightRequest = height;
         NativeButton.WidthRequest = width;
-        NativeButton.MinimumWidthRequest = 44;
+        NativeButton.MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44);
         OnPropertyChanged(nameof(CanClick));
         OnPropertyChanged(nameof(DisplayText));
     }

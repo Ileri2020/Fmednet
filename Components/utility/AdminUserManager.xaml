@@ -28,10 +28,10 @@
 
             <VerticalStackLayout IsVisible="{Binding IsLoading, Source={x:Reference Root}}"
                                  Spacing="{StaticResource TWSpacing2}">
-                <ui:SkeletonPlaceholder HeightRequest="48" />
-                <ui:SkeletonPlaceholder HeightRequest="48" />
-                <ui:SkeletonPlaceholder HeightRequest="48" />
-                <ui:SkeletonPlaceholder HeightRequest="48" />
+                <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize12}" />
+                <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize12}" />
+                <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize12}" />
+                <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize12}" />
             </VerticalStackLayout>
 
             <ScrollView Orientation="Horizontal" IsVisible="{Binding HasLoaded, Source={x:Reference Root}}">

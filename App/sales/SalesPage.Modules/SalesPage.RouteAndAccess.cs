@@ -35,7 +35,12 @@ public partial class SalesPage
         CommerceSessionState.CurrentUserChanged -= OnCurrentUserChanged;
     }
 
-    private async Task RenderAsync()
+    private Task RenderAsync() =>
+        Microsoft.Maui.ApplicationModel.MainThread.IsMainThread
+            ? RenderCoreAsync()
+            : Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(RenderCoreAsync);
+
+    private async Task RenderCoreAsync()
     {
         SalesScroll.IsVisible = true;
         SalesTabTriggerScroll.IsVisible = false;
@@ -44,7 +49,7 @@ public partial class SalesPage
         _multiSalesTab?.SetEmbeddedActive(false);
         SignInRequiredPrompt.IsVisible = false;
         AccessLoading.IsVisible = true;
-        Workspace.Children.Clear();
+        ClearWorkspace();
         try
         {
             var user = await CommerceSessionState.GetOrLoadCurrentUserAsync(PageLayout.ApiBaseUrl);
@@ -71,7 +76,7 @@ public partial class SalesPage
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
         {
-            Workspace.Children.Clear();
+            ClearWorkspace();
             var isForbidden = exception is HttpRequestException { StatusCode: HttpStatusCode.Forbidden };
             var isUnauthorized = exception is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized };
             SetHeading(
@@ -96,6 +101,12 @@ public partial class SalesPage
         {
             AccessLoading.IsVisible = false;
         }
+    }
+
+    private void ClearWorkspace()
+    {
+        foreach (var child in Workspace.Children.ToArray())
+            Workspace.Children.Remove(child);
     }
 
     private void ShowSignInPrompt()

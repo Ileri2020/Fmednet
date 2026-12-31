@@ -11,7 +11,7 @@
                          ui:TailwindStyle.Classes="py-12 md:py-20">
         <VerticalStackLayout Spacing="12" Padding="16,0">
             <VerticalStackLayout Spacing="4">
-                <Label Text="Featured Products" FontSize="24" FontAttributes="Bold"
+                <Label Text="Featured Products" FontSize="{StaticResource TWText2Xl}" FontAttributes="Bold"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}" />
                 <Label Text="Products selected for you by our team"
                        TextColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}" />
@@ -31,12 +31,12 @@
                     <VerticalStackLayout Spacing="10">
                         <ui:SkeletonPlaceholder HeightRequest="164" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="18" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="10" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize2_5}" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="26" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="34" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="36" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize9}" IsActive="True" />
                     </VerticalStackLayout>
                 </Border>
                 <Border WidthRequest="220" HeightRequest="410" Padding="12"
@@ -45,12 +45,12 @@
                     <VerticalStackLayout Spacing="10">
                         <ui:SkeletonPlaceholder HeightRequest="164" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="18" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="10" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize2_5}" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="26" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="34" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="36" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize9}" IsActive="True" />
                     </VerticalStackLayout>
                 </Border>
                 <Border WidthRequest="220" HeightRequest="410" Padding="12"
@@ -59,12 +59,12 @@
                     <VerticalStackLayout Spacing="10">
                         <ui:SkeletonPlaceholder HeightRequest="164" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="18" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="14" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="10" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize2_5}" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="26" IsActive="True" />
                         <ui:SkeletonPlaceholder HeightRequest="34" IsActive="True" />
-                        <ui:SkeletonPlaceholder HeightRequest="36" IsActive="True" />
+                        <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize9}" IsActive="True" />
                     </VerticalStackLayout>
                 </Border>
             </HorizontalStackLayout>

@@ -6,7 +6,7 @@
              x:Name="Root">
     <VerticalStackLayout Spacing="8">
         <HorizontalStackLayout Spacing="6">
-            <Button Text="🔔" FontSize="18" WidthRequest="38" HeightRequest="38" Padding="0"
+            <Button Text="🔔" FontSize="{StaticResource TWTextLg}" WidthRequest="38" HeightRequest="38" Padding="0"
                     BackgroundColor="{StaticResource ThemeTransparent}"
                     TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
                     IsVisible="{Binding IsCompactButtonVisible, Source={x:Reference Root}}"

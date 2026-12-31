@@ -31,19 +31,19 @@ public partial class BlogPage : RoutedView
                     if (child is Button categoryButton)
                     {
                         categoryButton.BackgroundColor = Colors.Transparent;
-                        categoryButton.TextColor = ThemeColor("ThemePrimaryLight", "ThemePrimaryDark", Colors.Blue);
+                        categoryButton.Themed("TextColor", "ThemePrimary");
                     }
                 }
-                button.BackgroundColor = ThemeColor("ThemePrimaryLight", "ThemePrimaryDark", Colors.Blue);
-                button.TextColor = ThemeColor("ThemePrimaryForegroundLight", "ThemePrimaryForegroundDark", Colors.White);
+                button.Themed("BackgroundColor", "ThemePrimary");
+                button.Themed("TextColor", "ThemePrimaryForeground");
             };
             button.Margin = new Thickness(0, 4);
             CategoryButtons.Children.Add(button);
         }
         if (CategoryButtons.Children.FirstOrDefault() is Button generalButton)
         {
-            generalButton.BackgroundColor = ThemeColor("ThemePrimaryLight", "ThemePrimaryDark", Colors.Blue);
-            generalButton.TextColor = ThemeColor("ThemePrimaryForegroundLight", "ThemePrimaryForegroundDark", Colors.White);
+            generalButton.Themed("BackgroundColor", "ThemePrimary");
+            generalButton.Themed("TextColor", "ThemePrimaryForeground");
         }
 
         PostPublisher.ApiBaseUrl = PageLayout.ApiBaseUrl;
@@ -94,18 +94,6 @@ public partial class BlogPage : RoutedView
         }
         CategoryButtons.IsVisible = !isCompact;
         CompactCategoryButtons.IsVisible = isCompact;
-    }
-
-    private static Color ThemeColor(string lightKey, string darkKey, Color fallback)
-    {
-        var dark = Application.Current is { } app
-            && (app.UserAppTheme == AppTheme.Dark
-                || (app.UserAppTheme == AppTheme.Unspecified && app.RequestedTheme == AppTheme.Dark));
-        if (Application.Current is { } current
-            && current.Resources.TryGetValue(dark ? darkKey : lightKey, out var value)
-            && value is Color color)
-            return color;
-        return fallback;
     }
 
     private async Task LoadIdentityAsync()

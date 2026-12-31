@@ -7,11 +7,22 @@ public sealed class RouteFooter : Footer
 {
     public RouteFooter()
     {
-        NavigationRequested += async (_, path) =>
+        NavigationHandler = path =>
         {
-            if (AppShell.Current is { } shell) await shell.SharedLayout.NavigateToAsync(path);
+            var shell = AppShell.Current
+                ?? throw new InvalidOperationException("App navigation is unavailable.");
+            return shell.SharedLayout.NavigateToAsync(path);
         };
-        CategorySelected += (_, category) => AppShell.Current?.SelectFooterCategory(category);
+        CategoryNavigationHandler = category =>
+        {
+            if (string.IsNullOrWhiteSpace(category.Name))
+                throw new InvalidOperationException("The selected category has no name.");
+
+            var shell = AppShell.Current
+                ?? throw new InvalidOperationException("App navigation is unavailable.");
+            var path = $"/store?categoryName={Uri.EscapeDataString(category.Name)}";
+            return shell.SharedLayout.NavigateToAsync(path);
+        };
         RequestFailed += (_, error) => AppShell.Current?.SharedLayout.ShowNotification("Footer unavailable", error.Message);
         Loaded += (_, _) =>
         {

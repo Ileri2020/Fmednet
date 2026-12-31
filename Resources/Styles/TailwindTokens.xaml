@@ -201,9 +201,9 @@
     <Thickness x:Key="TWPadding80">320</Thickness>
     <Thickness x:Key="TWPadding96">384</Thickness>
     <Thickness x:Key="TWButtonPadding">14,10</Thickness>
-    <Shadow x:Key="TWShadowSm" Brush="{StaticResource ThemeShadowLight}" Offset="0,1" Radius="2" Opacity="0.18" />
-    <Shadow x:Key="TWShadowMd" Brush="{StaticResource ThemeShadowLight}" Offset="0,4" Radius="8" Opacity="0.2" />
-    <Shadow x:Key="TWShadowLg" Brush="{StaticResource ThemeShadowLight}" Offset="0,10" Radius="18" Opacity="0.24" />
+    <Shadow x:Key="TWShadowSm" Brush="{AppThemeBinding Light={StaticResource ThemeShadowLight}, Dark={StaticResource ThemeShadowDark}}" Offset="0,1" Radius="2" Opacity="0.18" />
+    <Shadow x:Key="TWShadowMd" Brush="{AppThemeBinding Light={StaticResource ThemeShadowLight}, Dark={StaticResource ThemeShadowDark}}" Offset="0,4" Radius="8" Opacity="0.2" />
+    <Shadow x:Key="TWShadowLg" Brush="{AppThemeBinding Light={StaticResource ThemeShadowLight}, Dark={StaticResource ThemeShadowDark}}" Offset="0,10" Radius="18" Opacity="0.24" />
 
     <Style x:Key="TWLabelXs" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextXs}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>
     <Style x:Key="TWLabelSm" TargetType="Label"><Setter Property="FontSize" Value="{StaticResource TWTextSm}" /><Setter Property="LineHeight" Value="{StaticResource TWLeadingNormal}" /></Style>

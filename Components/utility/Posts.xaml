@@ -22,18 +22,18 @@
             <Border Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="{StaticResource TWPadding4}">
                 <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
-                    <ui:SkeletonPlaceholder HeightRequest="20" WidthRequest="220" />
-                    <ui:SkeletonPlaceholder HeightRequest="14" HorizontalOptions="Fill" />
-                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="280" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" WidthRequest="220" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" HorizontalOptions="Fill" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="280" />
                     <ui:SkeletonPlaceholder HeightRequest="180" HorizontalOptions="Fill" />
                 </VerticalStackLayout>
             </Border>
             <Border Stroke="{AppThemeBinding Light={StaticResource ThemeBorderLight}, Dark={StaticResource ThemeBorderDark}}"
                     StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="{StaticResource TWPadding4}">
                 <VerticalStackLayout Spacing="{StaticResource TWSpacing2}">
-                    <ui:SkeletonPlaceholder HeightRequest="20" WidthRequest="180" />
-                    <ui:SkeletonPlaceholder HeightRequest="14" HorizontalOptions="Fill" />
-                    <ui:SkeletonPlaceholder HeightRequest="14" WidthRequest="250" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize5}" WidthRequest="180" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" HorizontalOptions="Fill" />
+                    <ui:SkeletonPlaceholder HeightRequest="{StaticResource TWSize3_5}" WidthRequest="250" />
                     <ui:SkeletonPlaceholder HeightRequest="180" HorizontalOptions="Fill" />
                 </VerticalStackLayout>
             </Border>

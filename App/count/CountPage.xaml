@@ -25,7 +25,7 @@
                                TextColor="{AppThemeBinding Light={StaticResource ThemeForegroundLight}, Dark={StaticResource ThemeForegroundDark}}"
                                PlaceholderColor="{AppThemeBinding Light={StaticResource ThemeMutedForegroundLight}, Dark={StaticResource ThemeMutedForegroundDark}}"
                                BackgroundColor="{AppThemeBinding Light={StaticResource ThemeBackgroundLight}, Dark={StaticResource ThemeBackgroundDark}}" />
-                        <Label x:Name="CountBarcodeStatus" IsVisible="False" FontSize="12"
+                        <Label x:Name="CountBarcodeStatus" IsVisible="False" FontSize="{StaticResource TWTextXs}"
                                TextColor="{AppThemeBinding Light={StaticResource ThemeDestructiveLight}, Dark={StaticResource ThemeDestructiveDark}}" />
                     </VerticalStackLayout>
                 </ui:Dialog.BodyContent>

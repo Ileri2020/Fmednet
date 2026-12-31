@@ -249,11 +249,11 @@ public partial class CountPage
             Text = "📷",
             Style = (Style)Application.Current!.Resources["ThemeButtonOutline"],
             Padding = Thickness.Zero,
-            FontSize = 18,
+            FontSize = EEE.Components.UI.TailwindScale.Text("lg"),
             CornerRadius = 6,
-            MinimumWidthRequest = 44,
-            WidthRequest = 44,
-            HeightRequest = 44
+            MinimumWidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44),
+            WidthRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44),
+            HeightRequest = EEE.Components.UI.TailwindScale.ResourceNumber("TWSize11", 44)
         };
         button.Clicked += async (_, _) =>
         {

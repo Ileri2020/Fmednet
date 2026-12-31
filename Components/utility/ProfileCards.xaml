@@ -5,7 +5,7 @@
              xmlns:ui="clr-namespace:EEE.Components.UI"
              x:Class="EEE.Components.Utility.ProfileCards"
              x:Name="Root">
-    <ui:Card WidthRequest="224" CardPadding="0">
+    <ui:Card WidthRequest="{StaticResource TWSize56}" CardPadding="0">
         <ui:Card.BodyContent>
             <VerticalStackLayout Spacing="0">
                 <Grid HeightRequest="116" BackgroundColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}">
@@ -14,7 +14,7 @@
                                HorizontalOptions="Center" VerticalOptions="Center" />
                 </Grid>
                 <VerticalStackLayout Padding="12" Spacing="4">
-                    <Label Text="{Binding Name, Source={x:Reference Root}}" FontSize="18" FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
+                    <Label Text="{Binding Name, Source={x:Reference Root}}" FontSize="{StaticResource TWTextLg}" FontFamily="{x:Static utility:AppEnvironment.RegularFontFamily}"
                            HorizontalTextAlignment="Center"
                            TextColor="{AppThemeBinding Light={StaticResource ThemeAccentLight}, Dark={StaticResource ThemeAccentDark}}" />
                     <Label Text="{Binding Title, Source={x:Reference Root}}" FontSize="13"

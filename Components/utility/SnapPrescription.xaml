@@ -19,7 +19,7 @@
                                        IsVisible="{Binding HasImage, Source={x:Reference Root}}"
                                        Command="{Binding RemoveImageCommand, Source={x:Reference Root}}" />
                         </HorizontalStackLayout>
-                        <ui:CachedImage Source="{Binding ImagePath, Source={x:Reference Root}}" HeightRequest="160" Aspect="AspectFit"
+                        <ui:CachedImage Source="{Binding ImagePath, Source={x:Reference Root}}" HeightRequest="{StaticResource TWSize40}" Aspect="AspectFit"
                                         IsVisible="{Binding HasImage, Source={x:Reference Root}}" />
                         <ui:TextArea Placeholder="Or type your prescription or product list"
                                      Text="{Binding ManualText, Source={x:Reference Root}, Mode=TwoWay}"

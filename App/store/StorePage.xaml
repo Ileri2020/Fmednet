@@ -10,13 +10,13 @@
     <app:RouteLayout x:Name="PageLayout" CurrentPath="/store">
         <Grid ui:TailwindStyle.Classes="w-full p-2 md:p-4">
             <utility:Stocks x:Name="StoreProducts"
-                            MaximumWidthRequest="1280"
+                            MaximumWidthRequest="{StaticResource TWMaxWidthScreenXl}"
                             HorizontalOptions="Center"
                             ApiBaseUrl="{Binding ApiBaseUrl, Source={x:Reference PageLayout}}"
                             UserRole="visitor"
                             IsAdmin="False">
                 <utility:Stocks.HeaderContent>
-                    <VerticalStackLayout Padding="{StaticResource TWPadding2}" Spacing="{StaticResource TWSpacing3_5}" HorizontalOptions="FillAndExpand" MaximumWidthRequest="1280">
+                    <VerticalStackLayout Padding="{StaticResource TWPadding2}" Spacing="{StaticResource TWSpacing3_5}" HorizontalOptions="FillAndExpand" MaximumWidthRequest="{StaticResource TWMaxWidthScreenXl}">
                         <Border Padding="10" StrokeThickness="0" StrokeShape="RoundRectangle 12"
                             BackgroundColor="{AppThemeBinding Light={StaticResource ThemeFeatureTileLight}, Dark={StaticResource ThemeFeatureTileDark}}">
                         <ui:TailwindGrid Gap="{StaticResource TWSpacing3}"
@@ -80,8 +80,8 @@
                                       ShowTrigger="False"
                                       ZIndex="110" />
             <Button ImageSource="{Binding StoreCardLayoutIcon, Source={x:Reference StoreRoot}}"
-                    WidthRequest="52"
-                    HeightRequest="52"
+                    WidthRequest="{StaticResource TWSpacing13}"
+                    HeightRequest="{StaticResource TWSpacing13}"
                     Padding="14"
                     CornerRadius="6"
                     HorizontalOptions="End"
