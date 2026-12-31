@@ -128,14 +128,22 @@ public partial class RootLayout
     private async Task NavigateBottomTabAsync(string route)
     {
 #if ANDROID
+        var navigationTimer = System.Diagnostics.Stopwatch.StartNew();
+        System.Diagnostics.Debug.WriteLine($"Android bottom-tab command received: {route}");
         foreach (var (tabRoute, controls) in _bottomTabItems)
             if (controls.Border.IsVisible)
                 controls.Icon.Opacity = string.Equals(tabRoute, route, StringComparison.OrdinalIgnoreCase) ? 1 : 0.68;
 
         await Task.Delay(16);
-#endif
         if (AppShell.Current is { } shell)
             await shell.NavigateTabAsync(route);
+        navigationTimer.Stop();
+        System.Diagnostics.Debug.WriteLine(
+            $"Android bottom-tab command completed: {route} in {navigationTimer.ElapsedMilliseconds} ms");
+#else
+        if (AppShell.Current is { } shell)
+            await shell.NavigateTabAsync(route);
+#endif
     }
 
     private static bool IsDesktopDataModePage(string path) =>

@@ -126,6 +126,9 @@ public partial class RootLayout
             && previousPresenter is not null
             && RouteContent.Children.Contains(previousPresenter)
             && (targetIsPrepared || _preparedRoutePresenters.Contains(previousPresenter));
+#if ANDROID
+        shouldAnimate = false;
+#endif
         var transitionDirection = targetOrder.GetValueOrDefault()
             > previousOrder.GetValueOrDefault(-1) ? 1 : -1;
         var transitionVersion = Interlocked.Increment(ref _routeTransitionVersion);
@@ -140,7 +143,15 @@ public partial class RootLayout
             _activeRouteView = pageContent as RoutedView;
             _activePageOrder = targetOrder;
             if (!shouldAnimate)
-                ActivateRouteView(_activeRouteView);
+            {
+                var targetRouteView = _activeRouteView;
+                Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(32), () =>
+                {
+                    if (transitionVersion == Interlocked.Read(ref _routeTransitionVersion)
+                        && ReferenceEquals(presenter, _activePagePresenter))
+                        ActivateRouteView(targetRouteView);
+                });
+            }
 #else
             _activeRouteView?.SetRouteActive(false);
             _activePagePresenter = presenter;

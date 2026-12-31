@@ -87,6 +87,7 @@
                                                 UserRole="{Binding CurrentUserRole, Source={x:Reference Root}}" />
                         <Button Text="{Binding ThemeToggleText, Source={x:Reference Root}}"
                                 Command="{Binding ToggleThemeCommand, Source={x:Reference Root}}"
+                                Opacity="{Binding ThemeToggleOpacity, Source={x:Reference Root}}"
                                 Style="{StaticResource ThemeButtonGhost}"
                                 WidthRequest="38"
                                 HeightRequest="38"

@@ -155,6 +155,39 @@ public partial class RootLayout
         _navigationEventsSubscribed = false;
     }
 
+    private async Task ToggleThemeAsync()
+    {
+#if ANDROID
+        var themeTimer = System.Diagnostics.Stopwatch.StartNew();
+        System.Diagnostics.Debug.WriteLine("Android theme-toggle command received");
+        if (_isThemeChanging)
+        {
+            themeTimer.Stop();
+            System.Diagnostics.Debug.WriteLine(
+                $"Android theme-toggle command ignored while busy after {themeTimer.ElapsedMilliseconds} ms");
+            return;
+        }
+
+        _isThemeChanging = true;
+        OnPropertyChanged(nameof(ThemeToggleOpacity));
+        try
+        {
+            await Task.Delay(32);
+            AppSettings.SetThemePreference(AppState.Current.IsDark ? "Light" : "Dark");
+        }
+        finally
+        {
+            _isThemeChanging = false;
+            OnPropertyChanged(nameof(ThemeToggleOpacity));
+            themeTimer.Stop();
+            System.Diagnostics.Debug.WriteLine(
+                $"Android theme-toggle command completed in {themeTimer.ElapsedMilliseconds} ms");
+        }
+#else
+        AppSettings.SetThemePreference(AppState.Current.IsDark ? "Light" : "Dark");
+#endif
+    }
+
     private void OnApiNotificationRequested(string title, string description) =>
         ShowNotification(title, description);
 

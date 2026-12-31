@@ -108,6 +108,7 @@ public partial class RootLayout : ContentView
     private bool _sessionChecked;
     private bool _isMobileSearchLayout;
     private bool _isMobileSearchOpen;
+    private bool _isThemeChanging;
     private bool _responsiveLayoutUpdateQueued;
     private bool _notificationErrorShown;
     private bool _apiNotificationsSubscribed;
@@ -192,10 +193,7 @@ public partial class RootLayout : ContentView
             IsDrawerOpen = false;
             await NavigateToAsync("/home");
         });
-        ToggleThemeCommand = new Command(() =>
-        {
-            AppSettings.SetThemePreference(AppState.Current.IsDark ? "Light" : "Dark");
-        });
+        ToggleThemeCommand = new Command(async () => await ToggleThemeAsync());
         ToggleDesktopDataModeCommand = new Command(async () =>
         {
             var nextMode = DesktopDataModeState.Mode == DesktopDataMode.Online
@@ -420,6 +418,7 @@ public partial class RootLayout : ContentView
     public string CurrentUserAvatarUrl => !string.IsNullOrEmpty(CommerceSessionState.CurrentUser?.AvatarUrl) ? CommerceSessionState.CurrentUser.AvatarUrl : AppEnvironment.DefaultAvatarUrl;
     public string CurrentUserInitials => !string.IsNullOrWhiteSpace(CommerceSessionState.CurrentUser?.Name) ? CommerceSessionState.CurrentUser.Name[0].ToString().ToUpperInvariant() : "HC";
     public string ThemeToggleText => AppState.Current.IsDark ? "☀️" : "🌙";
+    public double ThemeToggleOpacity => _isThemeChanging ? 0.6 : 1;
     public bool ShowAdvert =>
         !CurrentPath.StartsWith("/stock", StringComparison.OrdinalIgnoreCase)
         && !CurrentPath.StartsWith("/sales", StringComparison.OrdinalIgnoreCase)

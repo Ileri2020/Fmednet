@@ -22,6 +22,9 @@ public static class TailwindStyle
 #if ANDROID
     private static double _androidViewportWidth;
     private static double _androidViewportHeight;
+    private static readonly object ThemeObserversLock = new();
+    private static readonly HashSet<ClassObserver> LiveThemeObservers = [];
+    private static bool _themeChangedHandlerAttached;
 #endif
 
     public static string GetClasses(BindableObject view) => (string)view.GetValue(ClassesProperty);
@@ -122,7 +125,9 @@ public static class TailwindStyle
         private int? _flexOrder;
         private bool _gridPlacementCaptured;
         private bool _flexOrderCaptured;
+#if !ANDROID
         private Application? _themeApplication;
+#endif
         private readonly double _stackSpacing;
         private readonly double _gridColumnSpacing;
         private readonly double _gridRowSpacing;
@@ -371,6 +376,20 @@ public static class TailwindStyle
             }
 
             var application = Application.Current;
+#if ANDROID
+            if (application is null)
+                return;
+
+            lock (ThemeObserversLock)
+            {
+                if (!_themeChangedHandlerAttached)
+                {
+                    application.RequestedThemeChanged += OnApplicationRequestedThemeChanged;
+                    _themeChangedHandlerAttached = true;
+                }
+                LiveThemeObservers.Add(this);
+            }
+#else
             if (ReferenceEquals(application, _themeApplication))
                 return;
             DetachTheme();
@@ -378,14 +397,20 @@ public static class TailwindStyle
                 return;
             _themeApplication = application;
             _themeApplication.RequestedThemeChanged += OnRequestedThemeChanged;
+#endif
         }
 
         private void DetachTheme()
         {
+#if ANDROID
+            lock (ThemeObserversLock)
+                LiveThemeObservers.Remove(this);
+#else
             if (_themeApplication is null)
                 return;
             _themeApplication.RequestedThemeChanged -= OnRequestedThemeChanged;
             _themeApplication = null;
+#endif
         }
 
         private void AttachRouteRoot()
@@ -435,6 +460,18 @@ public static class TailwindStyle
                 ApplyThemeColorsOnly(theme);
             Reapply();
         }
+
+#if ANDROID
+        private static void OnApplicationRequestedThemeChanged(object? sender, AppThemeChangedEventArgs args)
+        {
+            ClassObserver[] observers;
+            lock (ThemeObserversLock)
+                observers = LiveThemeObservers.ToArray();
+
+            foreach (var observer in observers)
+                observer.OnRequestedThemeChanged(sender, args);
+        }
+#endif
 
         private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs args)
         {
