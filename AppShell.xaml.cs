@@ -295,11 +295,14 @@ public partial class AppShell : ContentPage
         return target;
     }
 
-    private void OnRouteDataChanged() =>
+    private void OnRouteDataChanged(Uri? mutationUri) =>
         MainThread.BeginInvokeOnMainThread(() =>
         {
-            foreach (var view in _views.Values)
-                view.MarkInitialLoadStale();
+            foreach (var (route, view) in _views)
+            {
+                if (UtilityApi.MutationAffectsRoute(mutationUri, route))
+                    view.MarkInitialLoadStale();
+            }
         });
 
     private bool ShowRoute(string target)

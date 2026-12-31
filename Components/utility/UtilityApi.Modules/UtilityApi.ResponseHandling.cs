@@ -54,7 +54,7 @@ internal static partial class UtilityApi
             response = await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
             if (method != HttpMethod.Get && IsRouteDataMutation(uri))
             {
-                InvalidateApiResponseCache();
+                InvalidateApiResponseCache(uri);
 #if INVENTORY_LOCAL_DB
                 if (DesktopDataModeState.Mode != DesktopDataMode.Offline)
                     await DesktopSyncDatabase.ClearApiResponsesAsync();

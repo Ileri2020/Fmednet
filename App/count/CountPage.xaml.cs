@@ -213,8 +213,11 @@ public partial class CountPage : RoutedView, IQueryAttributable
             IsEnabled = false
         };
 
-    private void OnCountRouteDataChanged()
+    private void OnCountRouteDataChanged(Uri? mutationUri)
     {
+        if (!UtilityApi.MutationAffectsRoute(mutationUri, "count"))
+            return;
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
             _countModeViews.Clear();

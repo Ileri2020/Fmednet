@@ -198,8 +198,11 @@ public partial class StockPage
             button.IsEnabled = enabled;
     }
 
-    private void OnStockRouteDataChanged()
+    private void OnStockRouteDataChanged(Uri? mutationUri)
     {
+        if (!UtilityApi.MutationAffectsRoute(mutationUri, "stock"))
+            return;
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
             _stockModeViews.Clear();

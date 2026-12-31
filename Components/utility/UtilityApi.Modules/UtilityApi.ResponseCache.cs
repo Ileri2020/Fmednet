@@ -15,16 +15,94 @@ namespace EEE.Components.Utility;
 
 internal static partial class UtilityApi
 {
+    private const string PersistentApiCacheDirectoryName = "public-catalog-cache-v2";
 
-    internal static void InvalidateApiResponseCache()
+    internal static void InvalidateApiResponseCache(Uri? mutationUri = null)
     {
         lock (ApiResponseCacheLock)
         {
             Interlocked.Increment(ref _apiResponseCacheVersion);
-            ApiResponseCache.Clear();
+            if (mutationUri is null)
+                ApiResponseCache.Clear();
+            else
+            {
+                foreach (var cacheKey in ApiResponseCache.Keys.ToArray())
+                {
+                    if (TryGetUriFromCacheKey(cacheKey, out var cachedUri)
+                        && DoesMutationAffectCachedResponse(mutationUri, cachedUri))
+                        ApiResponseCache.Remove(cacheKey);
+                }
+            }
         }
-        _ = ClearPersistentApiResponseCacheAsync();
-        RouteDataChanged?.Invoke();
+        _ = InvalidatePersistentApiResponseCacheAsync(mutationUri);
+        RouteDataChanged?.Invoke(mutationUri);
+    }
+
+    internal static bool MutationAffectsRoute(Uri? mutationUri, string route)
+    {
+        if (mutationUri is null)
+            return true;
+
+        route = route.Split('?', 2)[0].Trim('/');
+        var path = mutationUri.AbsolutePath;
+        if (path.Contains("/api/desktop-sync", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("/api/admin/database-migration", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (path.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
+        {
+            var model = GetQueryValue(mutationUri.Query, "model");
+            return model?.ToLowerInvariant() switch
+            {
+                "product" => route is "home" or "store" or "product" or "sales" or "multisales"
+                    or "stock" or "count" or "admin" or "analytics",
+                "featuredproduct" or "heavilydiscountedproduct" => route is "home" or "store" or "admin",
+                "category" or "brand" or "activeingredient" or "healthconcern" =>
+                    route is "home" or "store" or "admin",
+                "post" => route is "blog" or "admin",
+                "cart" => route is "cart" or "admin",
+                _ => route == "admin"
+            };
+        }
+
+        if (path.Contains("/api/inventory/", StringComparison.OrdinalIgnoreCase))
+        {
+            var endpoint = path[(path.IndexOf("/api/inventory/", StringComparison.OrdinalIgnoreCase) + 15)..];
+            if (endpoint.StartsWith("sales", StringComparison.OrdinalIgnoreCase))
+                return route is "sales" or "multisales" or "stock" or "count" or "analytics";
+            if (endpoint.StartsWith("stock-counts", StringComparison.OrdinalIgnoreCase))
+                return route is "stock" or "count" or "analytics";
+            if (endpoint.StartsWith("customers", StringComparison.OrdinalIgnoreCase))
+                return route is "sales" or "multisales" or "vitals";
+            if (endpoint.StartsWith("companies", StringComparison.OrdinalIgnoreCase)
+                || endpoint.StartsWith("shelves", StringComparison.OrdinalIgnoreCase))
+                return route is "stock" or "count";
+            if (endpoint.StartsWith("stock/product-image", StringComparison.OrdinalIgnoreCase))
+                return route is "home" or "store" or "product" or "sales" or "multisales"
+                    or "stock" or "count" or "admin";
+            if (endpoint.StartsWith("stock", StringComparison.OrdinalIgnoreCase))
+                return route is "stock" or "sales" or "multisales" or "count" or "analytics";
+            if (endpoint.StartsWith("count", StringComparison.OrdinalIgnoreCase))
+                return route is "count" or "stock" or "sales" or "multisales" or "analytics";
+            if (endpoint.StartsWith("products", StringComparison.OrdinalIgnoreCase))
+                return route is "home" or "store" or "product" or "sales" or "multisales"
+                    or "stock" or "count" or "admin" or "analytics";
+            if (endpoint.StartsWith("expenses", StringComparison.OrdinalIgnoreCase))
+                return route is "expenses" or "analytics";
+            if (endpoint.StartsWith("vitals", StringComparison.OrdinalIgnoreCase))
+                return route is "vitals" or "analytics";
+            return route is "sales" or "multisales" or "stock" or "count" or "analytics";
+        }
+
+        if (path.StartsWith("/api/expenses", StringComparison.OrdinalIgnoreCase))
+            return route is "expenses" or "analytics";
+        if (path.StartsWith("/api/vitals", StringComparison.OrdinalIgnoreCase))
+            return route is "vitals" or "analytics";
+        if (path.StartsWith("/api/stock", StringComparison.OrdinalIgnoreCase))
+            return route is "stock" or "sales" or "multisales" or "count" or "analytics";
+        if (path.StartsWith("/api/sheet", StringComparison.OrdinalIgnoreCase))
+            return route == "sheet";
+        return false;
     }
 
     private static bool CanPersistPublicCatalogResponse(Uri uri)
@@ -55,7 +133,7 @@ internal static partial class UtilityApi
     private static string GetPersistentApiResponseCachePath(string cacheKey)
     {
         var cacheKeyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey)));
-        return Path.Combine(FileSystem.AppDataDirectory, AppEnvironment.AppSlug, "public-catalog-cache", $"{cacheKeyHash}.json");
+        return Path.Combine(FileSystem.AppDataDirectory, AppEnvironment.AppSlug, PersistentApiCacheDirectoryName, $"{cacheKeyHash}.json");
     }
 
     private static async Task<CachedApiResponse?> TryReadPersistentApiResponseAsync(
@@ -121,16 +199,37 @@ internal static partial class UtilityApi
         }
     }
 
-    private static async Task ClearPersistentApiResponseCacheAsync()
+    private static async Task InvalidatePersistentApiResponseCacheAsync(Uri? mutationUri)
     {
         await PersistentCacheGate.WaitAsync();
         try
         {
-            var directory = Path.Combine(FileSystem.AppDataDirectory, AppEnvironment.AppSlug, "public-catalog-cache");
+            var directory = Path.Combine(FileSystem.AppDataDirectory, AppEnvironment.AppSlug, PersistentApiCacheDirectoryName);
             if (!Directory.Exists(directory))
                 return;
             foreach (var path in Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly))
-                File.Delete(path);
+            {
+                if (mutationUri is null)
+                {
+                    File.Delete(path);
+                    continue;
+                }
+
+                try
+                {
+                    var payload = await File.ReadAllTextAsync(path);
+                    var saved = JsonSerializer.Deserialize<PersistentCachedApiResponse>(payload, JsonOptions);
+                    if (saved?.RequestUri is not null
+                        && Uri.TryCreate(saved.RequestUri, UriKind.Absolute, out var cachedUri)
+                        && DoesMutationAffectCachedResponse(mutationUri, cachedUri))
+                        File.Delete(path);
+                }
+                catch (Exception exception) when (
+                    exception is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    Debug.WriteLine($"Unable to inspect a saved API cache entry during invalidation: {exception.Message}");
+                }
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -277,7 +376,7 @@ internal static partial class UtilityApi
                 DateTimeOffset.UtcNow.Add(ApiResponseCacheLifetime));
             StoreCachedApiResponse(cacheKey, cachedResponse);
             if (CanPersistPublicCatalogResponse(uri))
-                await WritePersistentApiResponseAsync(cacheKey, cachedResponse, cacheVersion);
+                await WritePersistentApiResponseAsync(cacheKey, uri, cachedResponse, cacheVersion);
     }
 
     private static void StoreCachedApiResponse(string cacheKey, CachedApiResponse cachedResponse)
@@ -296,6 +395,7 @@ internal static partial class UtilityApi
 
     private static async Task WritePersistentApiResponseAsync(
         string cacheKey,
+        Uri uri,
         CachedApiResponse response,
         long cacheVersion)
     {
@@ -313,7 +413,8 @@ internal static partial class UtilityApi
                 response.Body,
                 response.ContentHeaders,
                 response.StatusCode,
-                DateTimeOffset.UtcNow);
+                DateTimeOffset.UtcNow,
+                uri.AbsoluteUri);
             var payload = JsonSerializer.Serialize(saved, JsonOptions);
             await File.WriteAllTextAsync(temporaryPath, payload);
             if (cacheVersion == Interlocked.Read(ref _apiResponseCacheVersion))
@@ -354,6 +455,103 @@ internal static partial class UtilityApi
         var remaining = files.Where(file => file.Exists && file.LastWriteTimeUtc >= expiration).ToList();
         foreach (var file in remaining.Take(Math.Max(0, remaining.Count - MaximumPersistentApiResponses)))
             file.Delete();
+    }
+
+    private static bool TryGetUriFromCacheKey(string cacheKey, out Uri uri)
+    {
+        var keyParts = cacheKey.Split('|', 4);
+        if (keyParts.Length == 4
+            && Uri.TryCreate(keyParts[3], UriKind.Absolute, out var parsedUri)
+            && parsedUri is not null)
+        {
+            uri = parsedUri;
+            return true;
+        }
+
+        uri = null!;
+        return false;
+    }
+
+    private static bool DoesMutationAffectCachedResponse(Uri mutationUri, Uri cachedUri)
+    {
+        if (!string.Equals(
+                mutationUri.GetLeftPart(UriPartial.Authority),
+                cachedUri.GetLeftPart(UriPartial.Authority),
+                StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var mutationPath = mutationUri.AbsolutePath;
+        var cachedPath = cachedUri.AbsolutePath;
+        if (mutationPath.EndsWith("/api/admin/database-migration", StringComparison.OrdinalIgnoreCase)
+            || mutationPath.Contains("/api/desktop-sync", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (mutationPath.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
+        {
+            var model = GetQueryValue(mutationUri.Query, "model");
+            if (cachedPath.EndsWith("/api/homepage", StringComparison.OrdinalIgnoreCase))
+            {
+                return new[] { "product", "featuredProduct", "heavilyDiscountedProduct",
+                        "category", "brand", "activeIngredient", "healthConcern" }
+                    .Contains(model, StringComparer.OrdinalIgnoreCase);
+            }
+
+            if (cachedPath.EndsWith("/api/dbhandler", StringComparison.OrdinalIgnoreCase))
+                return string.Equals(
+                    model, GetQueryValue(cachedUri.Query, "model"), StringComparison.OrdinalIgnoreCase);
+
+            if (string.Equals(model, "product", StringComparison.OrdinalIgnoreCase)
+                && cachedPath.Contains("/api/inventory/", StringComparison.OrdinalIgnoreCase))
+                return cachedPath.EndsWith("/api/inventory/products", StringComparison.OrdinalIgnoreCase)
+                    || cachedPath.EndsWith("/api/inventory/products/availability", StringComparison.OrdinalIgnoreCase)
+                    || cachedPath.EndsWith("/api/inventory/sales/catalog", StringComparison.OrdinalIgnoreCase);
+
+            return false;
+        }
+
+        if (mutationPath.Contains("/api/inventory/", StringComparison.OrdinalIgnoreCase))
+        {
+            if (cachedPath.EndsWith("/api/analytics", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (!cachedPath.Contains("/api/inventory/", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var inventoryPrefix = "/api/inventory/";
+            var mutationEndpoint = mutationPath[(mutationPath.IndexOf(inventoryPrefix, StringComparison.OrdinalIgnoreCase) + inventoryPrefix.Length)..];
+            var cachedEndpoint = cachedPath[(cachedPath.IndexOf(inventoryPrefix, StringComparison.OrdinalIgnoreCase) + inventoryPrefix.Length)..];
+            if (mutationEndpoint.StartsWith("sales", StringComparison.OrdinalIgnoreCase))
+                return cachedEndpoint.StartsWith("sales/catalog", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("products", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("stock", StringComparison.OrdinalIgnoreCase);
+            if (mutationEndpoint.StartsWith("stock-counts", StringComparison.OrdinalIgnoreCase))
+                return cachedEndpoint.StartsWith("stock-counts", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("products/availability", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("sales/catalog", StringComparison.OrdinalIgnoreCase);
+            if (mutationEndpoint.StartsWith("count", StringComparison.OrdinalIgnoreCase))
+                return cachedEndpoint.StartsWith("count", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("stock-counts", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("products/availability", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("sales/catalog", StringComparison.OrdinalIgnoreCase);
+            if (mutationEndpoint.StartsWith("stock", StringComparison.OrdinalIgnoreCase))
+                return cachedEndpoint.StartsWith("stock", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("products", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("sales/catalog", StringComparison.OrdinalIgnoreCase);
+            if (mutationEndpoint.StartsWith("products", StringComparison.OrdinalIgnoreCase))
+                return cachedEndpoint.StartsWith("products", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("sales/catalog", StringComparison.OrdinalIgnoreCase)
+                    || cachedEndpoint.StartsWith("stock", StringComparison.OrdinalIgnoreCase);
+
+            return false;
+        }
+
+        if (mutationPath.StartsWith("/api/expenses", StringComparison.OrdinalIgnoreCase)
+            || mutationPath.StartsWith("/api/vitals", StringComparison.OrdinalIgnoreCase)
+            || mutationPath.StartsWith("/api/stock", StringComparison.OrdinalIgnoreCase))
+            return cachedPath.StartsWith(mutationPath, StringComparison.OrdinalIgnoreCase)
+                || cachedPath.EndsWith("/api/analytics", StringComparison.OrdinalIgnoreCase);
+
+        return cachedPath.Equals(mutationPath, StringComparison.OrdinalIgnoreCase)
+            || cachedPath.StartsWith(mutationPath.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsRouteDataMutation(Uri uri)

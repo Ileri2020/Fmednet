@@ -10,10 +10,13 @@ namespace EEE.ClientApp.Pages;
 
 public partial class HomePage : RoutedView
 {
-    private readonly HashSet<DeferredContentView> _activatedHomeSections = [];
+    private readonly HashSet<DeferredContentView> _homeSectionsApplying = [];
+    private readonly Dictionary<DeferredContentView, int> _appliedHomeDataVersions = [];
     private DeferredContentView[] _deferredHomeSections = [];
     private bool _sectionActivationQueued;
     private bool _homeDataLoaded;
+    private HomePageData? _homePageData;
+    private int _homeDataVersion;
 
     public HomePage() : this(new MainViewModel())
     {
@@ -96,27 +99,17 @@ public partial class HomePage : RoutedView
             using var response = await UtilityApi.SendAsync(
                 HttpMethod.Get, uri, (object?)null, useLocalData: false);
             var data = await UtilityApi.ReadJsonAsync<HomePageData>(response.Content);
-            await MainThread.InvokeOnMainThreadAsync(async () =>
+            await MainThread.InvokeOnMainThreadAsync(() =>
             {
                 HomeHero.ApplyHomeSearchFilters(
                     data.Categories,
                     data.Brands.Select(brand => new DiscoveryBrand { Id = brand.Id, Name = brand.Name }));
-                await HomeCommonMedications.ApplyHomeDataAsync(
-                    data.Products,
-                    data.FeaturedProducts.Select(item => new CommerceFeaturedProduct
-                    {
-                        Id = item.Id,
-                        ProductId = item.ProductId
-                    }));
-                HomeDiscounted.ApplyHomeData(data.DiscountedProducts);
-                HomePartnerBrands.ApplyHomeData(data.Brands);
-                HomeCategories.ApplyHomeData(data.Categories);
-                HomeIngredients.ApplyHomeData(data.Ingredients);
-                HomeProducts.ApplyHomeData(data.FeaturedProducts);
+                _homePageData = data;
+                _homeDataVersion++;
+                _homeDataLoaded = true;
                 HomeLoadingShell.IsVisible = false;
                 HomeLoadError.IsVisible = false;
             });
-            _homeDataLoaded = true;
             QueueNearbySectionActivation();
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException or TaskCanceledException)
@@ -209,11 +202,13 @@ public partial class HomePage : RoutedView
 
     private void ActivateNearbySections()
     {
-        if (!_homeDataLoaded)
+        if (!_homeDataLoaded || _homePageData is null)
             return;
 
         var viewportHeight = HomeScroll.Height;
         if (viewportHeight <= 0)
+            return;
+        if (_homeSectionsApplying.Count > 0)
             return;
 
         var scrollTop = HomeScroll.ScrollY;
@@ -223,9 +218,7 @@ public partial class HomePage : RoutedView
 
         foreach (var section in _deferredHomeSections)
         {
-            if (_activatedHomeSections.Contains(section)
-                || !section.IsVisible
-                || section.Bounds.Height <= 0)
+            if (!section.IsVisible)
                 continue;
 
             var sectionTop = GetVerticalOffset(section, HomeContent);
@@ -236,10 +229,61 @@ public partial class HomePage : RoutedView
             if (!isNearViewport)
                 continue;
 
-            _activatedHomeSections.Add(section);
-            section.IsLoadEnabled = true;
-        }
+            if (_appliedHomeDataVersions.TryGetValue(section, out var appliedVersion)
+                && appliedVersion == _homeDataVersion)
+                continue;
 
+            _homeSectionsApplying.Add(section);
+            _ = ApplyHomeSectionDataAsync(section, _homePageData, _homeDataVersion);
+            return;
+        }
+    }
+
+    private async Task ApplyHomeSectionDataAsync(DeferredContentView section, HomePageData data, int version)
+    {
+        var applied = false;
+        try
+        {
+            if (ReferenceEquals(section, HomeCommonMedications))
+            {
+                await HomeCommonMedications.ApplyHomeDataAsync(
+                    data.Products,
+                    data.FeaturedProducts.Select(item => new CommerceFeaturedProduct
+                    {
+                        Id = item.Id,
+                        ProductId = item.ProductId
+                    }));
+            }
+            else if (ReferenceEquals(section, HomeDiscounted))
+                HomeDiscounted.ApplyHomeData(data.DiscountedProducts);
+            else if (ReferenceEquals(section, HomePartnerBrands))
+                HomePartnerBrands.ApplyHomeData(data.Brands);
+            else if (ReferenceEquals(section, HomeCategories))
+                HomeCategories.ApplyHomeData(data.Categories);
+            else if (ReferenceEquals(section, HomeIngredients))
+                HomeIngredients.ApplyHomeData(data.Ingredients);
+            else if (ReferenceEquals(section, HomeProducts))
+                HomeProducts.ApplyHomeData(data.FeaturedProducts);
+
+            section.IsLoadEnabled = true;
+            _appliedHomeDataVersions[section] = version;
+            applied = true;
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or ArgumentException or JsonException
+                or TaskCanceledException or IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Unable to populate a homepage section: {exception.Message}");
+            PageLayout.ShowNotification(
+                "Home section unavailable",
+                "This homepage section couldn't be displayed. Scroll back to try again.");
+        }
+        finally
+        {
+            _homeSectionsApplying.Remove(section);
+            if ((applied || version != _homeDataVersion) && IsLoaded)
+                QueueNearbySectionActivation();
+        }
     }
 
     private static double? GetVerticalOffset(VisualElement element, VisualElement ancestor)

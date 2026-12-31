@@ -29,7 +29,7 @@ internal static partial class UtilityApi
     };
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     internal static event Action<string, string>? UserNotificationRequested;
-    internal static event Action? RouteDataChanged;
+    internal static event Action<Uri?>? RouteDataChanged;
     private static readonly AsyncLocal<ApiRequestScope?> CurrentRequestScope = new();
 #if INVENTORY_LOCAL_DB
     private static string DesktopUserKey => $"{AppEnvironment.AppSlug}.desktop.signed-in-user.v1";
@@ -122,7 +122,8 @@ internal static partial class UtilityApi
         byte[] Body,
         Dictionary<string, string[]> ContentHeaders,
         HttpStatusCode StatusCode,
-        DateTimeOffset StoredAtUtc);
+        DateTimeOffset StoredAtUtc,
+        string? RequestUri = null);
 
 
 
