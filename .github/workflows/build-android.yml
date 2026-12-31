@@ -51,8 +51,6 @@ jobs:
           -c Release
           --artifacts-path "$RUNNER_TEMP/healthclique-artifacts/${{ matrix.flavor }}"
           -p:PublishReadyToRun=false
-          -p:PublishTrimmed=false
-          -p:RunAOTCompilation=false
           -p:AndroidPackageFormats=apk
           -p:RuntimeIdentifier=android-arm64
           -p:AndroidAppFlavor=${{ matrix.flavor }}

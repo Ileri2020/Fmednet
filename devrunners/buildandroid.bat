@@ -78,7 +78,7 @@ set "APP_FLAVOR=%~1"
 set "APP_ARTIFACTS_DIR=%ARTIFACTS_DIR%\%APP_FLAVOR%"
 if exist "%APP_ARTIFACTS_DIR%" rmdir /s /q "%APP_ARTIFACTS_DIR%"
 pushd "%PROJECT_DIR%"
-"%DOTNET%" publish "%PROJECT%" -f "%FRAMEWORK%" -c Release --artifacts-path "%APP_ARTIFACTS_DIR%" -p:PublishReadyToRun=false -p:PublishTrimmed=false -p:RunAOTCompilation=false -p:AndroidPackageFormats=apk -p:RuntimeIdentifier=%ANDROID_RUNTIME_IDENTIFIER% %PUBLISH_ARGS% -p:AndroidAppFlavor=%APP_FLAVOR%
+"%DOTNET%" publish "%PROJECT%" -f "%FRAMEWORK%" -c Release --artifacts-path "%APP_ARTIFACTS_DIR%" -p:PublishReadyToRun=false -p:AndroidPackageFormats=apk -p:RuntimeIdentifier=%ANDROID_RUNTIME_IDENTIFIER% %PUBLISH_ARGS% -p:AndroidAppFlavor=%APP_FLAVOR%
 set "RESULT=%ERRORLEVEL%"
 popd
 if not "%RESULT%"=="0" exit /b %RESULT%
