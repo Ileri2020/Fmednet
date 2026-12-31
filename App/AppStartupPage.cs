@@ -1,6 +1,7 @@
 using EEE;
 using EEE.Components.Utility;
 using Microsoft.Maui.Controls;
+using TailwindStyle = EEE.Components.UI.TailwindStyle;
 
 namespace EEE.ClientApp.Pages;
 
@@ -114,6 +115,9 @@ public sealed class AppStartupPage : ContentPage
             window = Application.Current?.Windows
                 .FirstOrDefault(candidate => ReferenceEquals(candidate.Page, this))
                 ?? throw new InvalidOperationException("The startup page is not attached to an application window.");
+#if ANDROID
+            TailwindStyle.InitializeAndroidViewport(window.Width, window.Height);
+#endif
 #if WINDOWS
             if (DesktopSessionDefaults.Enabled
                 && CommerceSessionState.CurrentUser is null

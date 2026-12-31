@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using EEE.Components.Utility;
+using Microsoft.Maui.Devices;
 using Microsoft.Maui.Controls.Shapes;
 
 namespace EEE.Components.UI;
 
 /// <summary>
 /// A small, global Tailwind utility adapter for MAUI XAML. It applies native layout
-/// values and reevaluates responsive variants when the available window changes.
+/// values and reevaluates responsive variants as the window changes on resizable platforms.
+/// Android fixes its viewport and applies each view's layout once at startup.
 /// Values are device-independent units, matching MAUI layout measurements.
 /// </summary>
 public static class TailwindStyle
@@ -16,9 +18,41 @@ public static class TailwindStyle
         "Classes", typeof(string), typeof(TailwindStyle), string.Empty, propertyChanged: OnClassesChanged);
 
     private static readonly ConditionalWeakTable<Microsoft.Maui.Controls.View, ClassObserver> Observers = new();
+#if ANDROID
+    private static double _androidViewportWidth;
+    private static double _androidViewportHeight;
+#endif
 
     public static string GetClasses(BindableObject view) => (string)view.GetValue(ClassesProperty);
     public static void SetClasses(BindableObject view, string value) => view.SetValue(ClassesProperty, value);
+
+#if ANDROID
+    public static void InitializeAndroidViewport(double windowWidth, double windowHeight)
+    {
+        if (_androidViewportWidth > 0 && _androidViewportHeight > 0)
+            return;
+
+        var display = DeviceDisplay.MainDisplayInfo;
+        var density = display.Density > 0 ? display.Density : 1;
+        _androidViewportWidth = windowWidth > 0 ? windowWidth : display.Width / density;
+        _androidViewportHeight = windowHeight > 0 ? windowHeight : display.Height / density;
+
+        if (_androidViewportWidth <= 0 || _androidViewportHeight <= 0)
+            throw new InvalidOperationException("The Android viewport could not be determined at startup.");
+    }
+#endif
+
+    internal static double GetViewportWidth(double fallback)
+    {
+#if ANDROID
+        return _androidViewportWidth > 0
+            ? _androidViewportWidth
+            : fallback;
+#else
+        var width = Application.Current?.Windows.FirstOrDefault()?.Width ?? 0;
+        return width > 0 ? width : fallback;
+#endif
+    }
 
     private static void OnClassesChanged(BindableObject bindable, object oldValue, object newValue)
     {
@@ -40,6 +74,9 @@ public static class TailwindStyle
         private double _appliedWindowWidth = double.NaN;
         private double _appliedWindowHeight = double.NaN;
         private double _appliedViewWidth = double.NaN;
+#if ANDROID
+        private bool _androidInitialLayoutApplied;
+#endif
         private AppTheme? _appliedTheme;
         private readonly double _width;
         private readonly double _height;
@@ -178,6 +215,11 @@ public static class TailwindStyle
         {
             if (_applying || !_hasSnapshot || !_view.IsLoaded) return;
             AttachParent();
+#if ANDROID
+            var currentTheme = CurrentTheme();
+            if (_androidInitialLayoutApplied && _appliedClasses == _classes && _appliedTheme == currentTheme)
+                return;
+#endif
             _applying = true;
             try
             {
@@ -187,6 +229,12 @@ public static class TailwindStyle
                 if (parentWidth <= 0) parentWidth = width;
                 var availableHeight = (_view.Parent as VisualElement)?.Height ?? 0;
                 var tokens = ApplicableTokens(width).ToArray();
+#if ANDROID
+                if (_view.Parent is VisualElement parent
+                    && (parent.Width <= 0
+                        || (tokens.Any(IsParentRelativeHeightToken) && parent.Height <= 0)))
+                    return;
+#endif
                 var tokenKey = string.Join("|", tokens.Select(item => $"{item.MinWidth}:{item.Token}"));
                 var theme = CurrentTheme();
                 var sameStyle = _appliedClasses == _classes && _appliedTokens == tokenKey && _appliedTheme == theme;
@@ -209,6 +257,9 @@ public static class TailwindStyle
                     _appliedWindowHeight = windowHeight;
                     _appliedViewWidth = _view.Width;
                     _appliedTheme = theme;
+#if ANDROID
+                    _androidInitialLayoutApplied = true;
+#endif
                     return;
                 }
 
@@ -236,9 +287,19 @@ public static class TailwindStyle
                 _appliedWindowWidth = width;
                 _appliedWindowHeight = windowHeight;
                 _appliedViewWidth = _view.Width;
+#if ANDROID
+                _androidInitialLayoutApplied = true;
+#endif
             }
             finally { _applying = false; }
         }
+
+#if ANDROID
+        private static bool IsParentRelativeHeightToken((string Token, double MinWidth) item) =>
+            item.Token is "h-full" or "min-h-full" or "max-h-full"
+            || item.Token.Contains('%')
+            || item.Token.Contains("vh", StringComparison.OrdinalIgnoreCase);
+#endif
 
         private static bool IsRelativeSizeToken(string token) =>
             token.EndsWith("-full", StringComparison.Ordinal) || token.Contains('%') || token.Contains('/')
@@ -980,7 +1041,16 @@ public static class TailwindStyle
             value = name.Length == 0 ? 0 : TailwindScale.ResourceNumber($"TWText{name}", 16);
             return name.Length > 0;
         }
-        private static double WindowWidth() => Application.Current?.Windows.FirstOrDefault()?.Width ?? 0;
-        private static double WindowHeight() => Application.Current?.Windows.FirstOrDefault()?.Height ?? 0;
+        private static double WindowWidth() => GetViewportWidth(0);
+        private static double WindowHeight()
+        {
+#if ANDROID
+            return _androidViewportHeight > 0
+                ? _androidViewportHeight
+                : Application.Current?.Windows.FirstOrDefault()?.Height ?? 0;
+#else
+            return Application.Current?.Windows.FirstOrDefault()?.Height ?? 0;
+#endif
+        }
     }
 }

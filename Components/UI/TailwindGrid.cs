@@ -38,7 +38,7 @@ public sealed class TailwindGrid : Grid
     {
         base.OnSizeAllocated(width, height);
         if (width <= 0) return;
-        var windowWidth = Application.Current?.Windows.FirstOrDefault()?.Width ?? 0;
+        var windowWidth = TailwindStyle.GetViewportWidth(width);
         var columns = ColumnsForWidth(windowWidth > 0 ? windowWidth : width);
         if (!_layoutReady || columns != _activeColumns)
             QueueReflow(width);
@@ -69,8 +69,8 @@ public sealed class TailwindGrid : Grid
 
     private void QueueReflow(double allocatedWidth = 0)
     {
-        var windowWidth = Application.Current?.Windows.FirstOrDefault()?.Width ?? 0;
-        var width = windowWidth > 0 ? windowWidth : allocatedWidth > 0 ? allocatedWidth : Width;
+        var fallbackWidth = allocatedWidth > 0 ? allocatedWidth : Width;
+        var width = TailwindStyle.GetViewportWidth(fallbackWidth);
         if (width > 0) _pendingColumns = ColumnsForWidth(width);
         if (_reflowQueued || !IsLoaded) return;
         _reflowQueued = true;

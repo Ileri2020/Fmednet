@@ -133,6 +133,9 @@ public partial class AppShell : ContentPage
         Content = SharedLayout;
         try
         {
+#if ANDROID
+            await WarmStartupRouteViewsAsync(warmRouteData: false);
+#endif
 #if ANDROID_NORMAL_APP
             await ResetAsync("home");
 #else
@@ -144,10 +147,14 @@ public partial class AppShell : ContentPage
             SharedLayout.IsStartupPreparing = false;
         }
         _started = true;
+#if ANDROID
+        _ = WarmStartupRouteViewsAsync(prepareLayouts: false);
+#else
         _ = WarmStartupRouteViewsAsync();
+#endif
     }
 
-    private async Task WarmStartupRouteViewsAsync()
+    private async Task WarmStartupRouteViewsAsync(bool prepareLayouts = true, bool warmRouteData = true)
     {
         await Task.Yield();
         var routesToPrepare = GetPreMountRoutes();
@@ -161,16 +168,26 @@ public partial class AppShell : ContentPage
             var activatedForWarmup = false;
             try
             {
-                var layoutReady = Task.CompletedTask;
-                await MainThread.InvokeOnMainThreadAsync(() =>
+                if (prepareLayouts)
                 {
-                    var view = GetRouteView(route);
-                    preparedView = view;
-                    SharedLayout.PrepareRouteView(order, view);
-                    layoutReady = SharedLayout.SetRouteViewWarming(view, true);
-                });
-                await layoutReady;
-                if (ShouldWarmRouteData(route))
+                    var layoutReady = Task.CompletedTask;
+                    await MainThread.InvokeOnMainThreadAsync(() =>
+                    {
+                        var view = GetRouteView(route);
+                        preparedView = view;
+                        SharedLayout.PrepareRouteView(order, view);
+                        layoutReady = SharedLayout.SetRouteViewWarming(view, true);
+                    });
+                    await layoutReady;
+                }
+                else
+                    await MainThread.InvokeOnMainThreadAsync(() =>
+                    {
+                        if (_views.TryGetValue(route, out var view))
+                            preparedView = view;
+                    });
+
+                if (warmRouteData && preparedView is not null && ShouldWarmRouteData(route))
                 {
                     if (!string.Equals(route, CurrentRoute.Split('?', 2)[0], StringComparison.OrdinalIgnoreCase))
                     {
@@ -190,12 +207,13 @@ public partial class AppShell : ContentPage
             }
             finally
             {
-                if (preparedView is { } view)
+                if (preparedView is { } view && (prepareLayouts || activatedForWarmup))
                     await MainThread.InvokeOnMainThreadAsync(() =>
                     {
                         if (activatedForWarmup)
                             view.SetRouteActive(false);
-                        SharedLayout.SetRouteViewWarming(view, false);
+                        if (prepareLayouts)
+                            SharedLayout.SetRouteViewWarming(view, false);
                     });
             }
 
