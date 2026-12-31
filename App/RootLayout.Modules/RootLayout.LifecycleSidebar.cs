@@ -53,8 +53,14 @@ public partial class RootLayout
         UpdateNavigationItems();
         if (!_sessionChecked)
         {
-            _sessionChecked = true;
-            _ = InitializeRootContextAsync();
+#if ANDROID
+            if (IsStartupPreparing)
+                _startupContextPending = true;
+            else
+                _ = StartRootContextInitializationAsync();
+#else
+            _ = StartRootContextInitializationAsync();
+#endif
         }
         else
         {

@@ -19,7 +19,7 @@ Run `devrunners\buildwindows.bat` to publish the Windows executable, or `devrunn
 
 The Android normal app contains customer-facing routes and does not include the local SQLite database or database-sync page. The Inventory app contains sales, stock, expenses, stock counts, administration, and the staff/admin local database-sync workflow. Windows desktop builds keep both route groups and the existing sync workflow. Inventory Android sync data is encrypted at rest with a key held by Android secure storage. Shared customer pages in the normal app retain their role-gated inline administration/editing controls.
 
-Product API responses are shared across pages and navigation tabs in a three-hour in-memory cache. Uncached or explicitly refreshed product requests retry transient network/server failures up to three total attempts; successful sales, stock, count, and product changes invalidate the cache. Only the Inventory Android and Windows builds persist API snapshots for offline inventory use.
+Public homepage and catalog responses are shared across pages and navigation tabs in a three-hour in-memory cache and saved for up to seven days for offline startup. Inventory Android and Windows builds also persist local inventory responses for offline inventory use. Uncached or explicitly refreshed product requests retry transient network/server failures up to three total attempts; successful sales, stock, count, and product changes invalidate the relevant cache.
 
 ### GitHub Actions builds
 
@@ -75,7 +75,7 @@ Parts accept nested MAUI views as content. The compound roots keep their bindabl
 
 ### Tailwind-style native layout utilities
 
-`TailwindStyle` is the global XAML utility adapter. Use `ui:TailwindStyle.Classes` on MAUI views/layouts, or the `Classes` property on the shared `Button`, `Card`, `Input`, and `Badge` controls. Windows recalculates `sm`, `md`, `lg`, `xl`, and `2xl` variants when the window or parent width changes. Android captures its logical viewport at startup and prepares route layouts before showing the initial page; each view's responsive styles are then applied once its parent has a usable size, avoiding first-navigation reflow.
+`TailwindStyle` is the global XAML utility adapter. Use `ui:TailwindStyle.Classes` on MAUI views/layouts, or the `Classes` property on the shared `Button`, `Card`, `Input`, and `Badge` controls. Windows recalculates `sm`, `md`, `lg`, `xl`, and `2xl` variants when the window or parent width changes. Android shows the initial page first, then prepares route layouts in the background without starting hidden-route data loads during layout preparation; each view's responsive styles are applied once its parent has a usable size, avoiding first-navigation reflow.
 
 ```xml
 <ui:TailwindGrid Columns="1" MediumColumns="2" LargeColumns="4" Gap="16"

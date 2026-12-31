@@ -133,9 +133,6 @@ public partial class AppShell : ContentPage
         Content = SharedLayout;
         try
         {
-#if ANDROID
-            await WarmStartupRouteViewsAsync(warmRouteData: false);
-#endif
 #if ANDROID_NORMAL_APP
             await ResetAsync("home");
 #else
@@ -148,10 +145,26 @@ public partial class AppShell : ContentPage
         }
         _started = true;
 #if ANDROID
-        _ = WarmStartupRouteViewsAsync(prepareLayouts: false);
+        UtilityApi.BeginStartupRoutePreparation();
+        _ = PrepareAndroidStartupAsync();
 #else
         _ = WarmStartupRouteViewsAsync();
 #endif
+    }
+
+    private async Task PrepareAndroidStartupAsync()
+    {
+        try
+        {
+            await Task.Delay(500);
+            await WarmStartupRouteViewsAsync(warmRouteData: false);
+        }
+        finally
+        {
+            UtilityApi.CompleteStartupRoutePreparation();
+        }
+        await SharedLayout.StartDeferredStartupContextAsync();
+        await WarmStartupRouteViewsAsync(prepareLayouts: false);
     }
 
     private async Task WarmStartupRouteViewsAsync(bool prepareLayouts = true, bool warmRouteData = true)
@@ -166,6 +179,7 @@ public partial class AppShell : ContentPage
 
             RoutedView? preparedView = null;
             var activatedForWarmup = false;
+            IDisposable? startupPreRenderScope = null;
             try
             {
                 if (prepareLayouts)
@@ -176,6 +190,7 @@ public partial class AppShell : ContentPage
                         var view = GetRouteView(route);
                         preparedView = view;
                         SharedLayout.PrepareRouteView(order, view, route);
+                        startupPreRenderScope = UtilityApi.EnterStartupRoutePreRender();
                         layoutReady = SharedLayout.SetRouteViewWarming(view, true);
                     });
                     await layoutReady;
@@ -215,6 +230,7 @@ public partial class AppShell : ContentPage
                         if (prepareLayouts)
                             SharedLayout.SetRouteViewWarming(view, false);
                     });
+                startupPreRenderScope?.Dispose();
             }
 
             if (order + 1 < routesToPrepare.Count)

@@ -16,6 +16,9 @@ namespace EEE.Components.Utility;
 internal static partial class UtilityApi
 {
     private const string PersistentApiCacheDirectoryName = "public-catalog-cache-v2";
+    private static readonly ConcurrentDictionary<string, Uri> DeferredPersistentRefreshes = new(StringComparer.Ordinal);
+    private static int _startupRoutePreparationInProgress;
+    private static TaskCompletionSource<bool> _startupRoutePreparationCompleted = CreateCompletedSignal();
 
     internal static void InvalidateApiResponseCache(Uri? mutationUri = null)
     {
@@ -126,8 +129,7 @@ internal static partial class UtilityApi
                 return false;
         }
 
-        return CommerceSessionState.HasCheckedSession
-            && CommerceSessionState.CurrentUser is null;
+        return CommerceSessionState.CurrentUser is null;
     }
 
     private static string GetPersistentApiResponseCachePath(string cacheKey)
@@ -176,9 +178,57 @@ internal static partial class UtilityApi
 
     private static void StartPersistentApiResponseRefresh(Uri uri, string cacheKey)
     {
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+            return;
+        if (Volatile.Read(ref _startupRoutePreparationInProgress) != 0)
+        {
+            DeferredPersistentRefreshes.TryAdd(cacheKey, uri);
+            if (Volatile.Read(ref _startupRoutePreparationInProgress) == 0
+                && DeferredPersistentRefreshes.TryRemove(cacheKey, out var deferredUri))
+                StartPersistentApiResponseRefresh(deferredUri, cacheKey);
+            return;
+        }
         if (!PersistentRefreshes.TryAdd(cacheKey, 0))
             return;
         _ = RefreshPersistentApiResponseAsync(uri, cacheKey);
+    }
+
+    internal static void BeginStartupRoutePreparation()
+    {
+        _startupRoutePreparationCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _startupRoutePreparationInProgress, 1);
+    }
+
+    internal static void CompleteStartupRoutePreparation()
+    {
+        Interlocked.Exchange(ref _startupRoutePreparationInProgress, 0);
+        Volatile.Read(ref _startupRoutePreparationCompleted).TrySetResult(true);
+        foreach (var (cacheKey, uri) in DeferredPersistentRefreshes.ToArray())
+        {
+            if (DeferredPersistentRefreshes.TryRemove(cacheKey, out var deferredUri))
+                StartPersistentApiResponseRefresh(deferredUri, cacheKey);
+        }
+    }
+
+    internal static IDisposable EnterStartupRoutePreRender()
+    {
+        var previous = StartupRoutePreRenderContext.Value;
+        StartupRoutePreRenderContext.Value = true;
+        return new StartupRoutePreRenderScope(previous);
+    }
+
+    private static readonly AsyncLocal<bool> StartupRoutePreRenderContext = new();
+
+    private sealed class StartupRoutePreRenderScope(bool previous) : IDisposable
+    {
+        public void Dispose() => StartupRoutePreRenderContext.Value = previous;
+    }
+
+    private static TaskCompletionSource<bool> CreateCompletedSignal()
+    {
+        var signal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        signal.SetResult(true);
+        return signal;
     }
 
     private static async Task RefreshPersistentApiResponseAsync(Uri uri, string cacheKey)

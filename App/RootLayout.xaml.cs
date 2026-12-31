@@ -44,7 +44,8 @@ public partial class RootLayout : ContentView
                 {
                     layout.UpdateNavigationItems();
                     layout.UpdateChromeContext();
-                    _ = layout.RefreshOfflineSyncStatusAsync();
+                    if (!layout.IsStartupPreparing)
+                        _ = layout.RefreshOfflineSyncStatusAsync();
                 }
             });
     public static readonly BindableProperty IsCartOpenProperty =
@@ -106,6 +107,7 @@ public partial class RootLayout : ContentView
 
     private bool _navigationEventsSubscribed;
     private bool _sessionChecked;
+    private bool _startupContextPending;
     private bool _isMobileSearchLayout;
     private bool _isMobileSearchOpen;
     private bool _isThemeChanging;
@@ -383,6 +385,26 @@ public partial class RootLayout : ContentView
     public bool ShowBottomTabs => IsCompactLayout;
     public bool ShowDesktopHeaderSearch => !IsMobileSearchLayout && CanShowHeaderSearch(CurrentPath);
     public bool ShowDrawerQuickFind => !IsInventoryPage(CurrentPath);
+
+    internal async Task StartDeferredStartupContextAsync()
+    {
+        if (!_startupContextPending)
+            return;
+
+        _startupContextPending = false;
+        await StartRootContextInitializationAsync();
+        PageAdvert.LoadAfterStartup();
+    }
+
+    private Task StartRootContextInitializationAsync()
+    {
+        if (_sessionChecked)
+            return Task.CompletedTask;
+
+        _sessionChecked = true;
+        return InitializeRootContextAsync();
+    }
+
     public bool IsCartOpen { get => (bool)GetValue(IsCartOpenProperty); set => SetValue(IsCartOpenProperty, value); }
     public bool IsStartupPreparing
     {

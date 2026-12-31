@@ -22,6 +22,7 @@ public partial class Advert : ContentView
     public static readonly BindableProperty StatusMessageProperty = BindableProperty.Create(nameof(StatusMessage), typeof(string), typeof(Advert), string.Empty);
 
     private IDisposable? _rotationRegistration;
+    private bool _startupLoadPending;
 
     public Advert()
     {
@@ -34,7 +35,15 @@ public partial class Advert : ContentView
         RefreshCommand = new Command(async () => await LoadAsync(), () => CanModify);
         SaveCommand = new Command<AdvertText>(async advert => await SaveAsync(advert), advert => CanModify && advert is not null);
         DeleteCommand = new Command<AdvertText>(async advert => await DeleteAsync(advert), advert => CanModify && advert is not null);
-        Loaded += async (_, _) => await LoadAsync();
+        Loaded += async (_, _) =>
+        {
+            if (AppShell.Current?.SharedLayout.IsStartupPreparing == true)
+            {
+                _startupLoadPending = true;
+                return;
+            }
+            await LoadAsync();
+        };
         Unloaded += (_, _) => StopRotation();
     }
 
@@ -60,6 +69,15 @@ public partial class Advert : ContentView
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
     public event Action<object?, Exception>? OperationFailed;
+
+    internal void LoadAfterStartup()
+    {
+        if (!_startupLoadPending)
+            return;
+
+        _startupLoadPending = false;
+        _ = LoadAsync();
+    }
 
     private static void OnLoadingChanged(BindableObject bindable, object oldValue, object newValue)
     {

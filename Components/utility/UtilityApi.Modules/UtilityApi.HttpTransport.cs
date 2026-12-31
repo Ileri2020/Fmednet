@@ -64,6 +64,12 @@ internal static partial class UtilityApi
                 }
             }
 
+            if (StartupRoutePreRenderContext.Value
+                && Volatile.Read(ref _startupRoutePreparationInProgress) != 0)
+            {
+                await Volatile.Read(ref _startupRoutePreparationCompleted).Task.WaitAsync(cancellationToken);
+            }
+
             response = await SendRequestWithRetriesAsync(
                 method, uri, body, cancellationToken, useLocalData, cacheKey is not null);
             response = await ProcessSuccessfulResponseAsync(method, uri, response, cancellationToken);
