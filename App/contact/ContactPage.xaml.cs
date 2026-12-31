@@ -1,3 +1,4 @@
+using System.Net;
 using EEE.Components.Utility;
 using Microsoft.Maui.Layouts;
 using TailwindStyle = EEE.Components.UI.TailwindStyle;
@@ -42,8 +43,32 @@ public partial class ContactPage : RoutedView
         if (_mapSourceInitialized)
             return;
 
-        PharmacyMap.Source = new UrlWebViewSource { Url = AppEnvironment.PharmacyMapEmbedUrl };
+        PharmacyMap.Source = new HtmlWebViewSource
+        {
+            Html = BuildPharmacyMapDocument(),
+            BaseUrl = AppEnvironment.Origin
+        };
         _mapSourceInitialized = true;
+    }
+
+    private static string BuildPharmacyMapDocument()
+    {
+        var mapUrl = WebUtility.HtmlEncode(AppEnvironment.PharmacyMapEmbedUrl);
+        return $$"""
+            <!doctype html>
+            <html>
+            <head>
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <style>
+                html, body, iframe { width: 100%; height: 100%; margin: 0; border: 0; }
+                body { overflow: hidden; }
+              </style>
+            </head>
+            <body>
+              <iframe src="{{mapUrl}}" title="FutureMed Pharmacy location" loading="lazy" allowfullscreen></iframe>
+            </body>
+            </html>
+            """;
     }
 
     protected override void OnSizeAllocated(double width, double height)
